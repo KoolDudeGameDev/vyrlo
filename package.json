@@ -17,6 +17,7 @@
     "build": "tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
     "dev": "node scripts/dev.mjs",
     "setup:faces": "node scripts/setup-faces.mjs",
+    "setup:gpu": "node scripts/setup-gpu.mjs",
     "package:source": "node scripts/package-source.mjs",
     "automate": "node scripts/automation-cli.mjs",
     "setup:references": "node scripts/prepare-references.mjs"

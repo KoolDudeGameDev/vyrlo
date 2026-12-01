@@ -1,9 +1,24 @@
 """JSON-lines progress + word timestamps. All downloads/caches stay in this project."""
-import os,pathlib,sys,json,argparse,math,wave,hashlib
+import os,pathlib,sys,json,argparse,math,wave,hashlib,re
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 for name,value in {'HF_HOME':ROOT/'.cache/huggingface','HF_HUB_CACHE':ROOT/'.cache/huggingface/hub','TMP':ROOT/'.cache/tmp','TEMP':ROOT/'.cache/tmp','XDG_CACHE_HOME':ROOT/'.cache','MPLCONFIGDIR':ROOT/'.cache/matplotlib','PYTHONPYCACHEPREFIX':ROOT/'.cache/pycache'}.items():os.environ[name]=str(value)
 os.environ['HF_HUB_DISABLE_SYMLINKS_WARNING']='1'
 def event(**kw):print(json.dumps(kw,ensure_ascii=False),flush=True)
+# Errors that mean the graphics card can't run speech (missing CUDA libraries, a driver problem, no memory left).
+GPU_ERROR=re.compile(r'cuda|cudnn|cublas|out of memory|dll|gpu|device',re.I)
+def speech_device(requested='auto'):
+    """'cuda' or 'cpu'. auto = the choice `npm run setup:gpu` saved in .cache/speech.json (cpu when missing)."""
+    if requested in ('cpu','cuda'):return requested
+    try:return 'cuda' if json.loads((ROOT/'.cache/speech.json').read_text(encoding='utf-8')).get('device')=='cuda' else 'cpu'
+    except Exception:return 'cpu'
+def add_cuda_dlls():
+    """setup:gpu installs cuBLAS and cuDNN as pip wheels (site-packages/nvidia/*/bin); Windows only finds their DLLs
+    when those folders are on PATH or registered as DLL directories."""
+    if os.name!='nt':return
+    import site
+    for base in site.getsitepackages():
+        for folder in pathlib.Path(base,'nvidia').glob('*/bin'):
+            os.add_dll_directory(str(folder));os.environ['PATH']=str(folder)+os.pathsep+os.environ.get('PATH','')
 def write_json_atomic(output,value):
     target=pathlib.Path(output);partial=target.with_name(target.name+'.partial')
     partial.write_text(json.dumps(value,ensure_ascii=False),encoding='utf-8')
@@ -176,6 +191,7 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('audio');ap.add_argument('output');ap.add_argument('--model',default='small');ap.add_argument('--language',default='auto');ap.add_argument('--min-words',type=int,default=8)
     ap.add_argument('--draft',action='store_true',help='fast pass for finding moments: no word alignment, greedy decoding')
     ap.add_argument('--regions',help='JSON list of {start,end}: transcribe only these stretches')
+    ap.add_argument('--device',choices=['auto','cpu','cuda'],default='auto')
     ap.add_argument('--threads',type=int,default=4);a=ap.parse_args()
     from faster_whisper import WhisperModel
     import numpy as np
@@ -188,19 +204,29 @@ def main():
         regions=merge_regions(json.loads(pathlib.Path(a.regions).read_text(encoding='utf-8')),len(full)/16000)
         if not regions:raise RuntimeError('No stretches of the stream to transcribe')
         samples=join_regions(full,regions);identity['regions']=regions
-    event(stage='transcribe',progress=0,message=f'Loading {a.model}; first use may download a model')
+    device=speech_device(a.device)
+    event(stage='transcribe',progress=0,message=f"Loading {a.model}{' on the graphics card' if device=='cuda' else ''}; first use may download a model")
     local=ROOT/'.cache/models'/a.model
-    model=WhisperModel(str(local) if (local/'model.bin').exists() else a.model,device='cpu',compute_type='int8',cpu_threads=max(1,min(16,a.threads)),num_workers=1,download_root=str(ROOT/'.cache/huggingface/hub'))
-    if a.draft:
-        # Draft pass: faster-whisper's batched pipeline decodes several speech chunks at once. Measured on a real
-        # stream it drafted 30 min of audio in 46 s, against 159 s unbatched (and 120 s with three processes).
-        # Not used for the final pass: there it found ~9% fewer words than the standard decoder.
-        from faster_whisper import BatchedInferencePipeline
-        model=DraftModel(BatchedInferencePipeline(model=model))
+    def build(device):
+        if device=='cuda':add_cuda_dlls()
+        model=WhisperModel(str(local) if (local/'model.bin').exists() else a.model,device=device,compute_type='float16' if device=='cuda' else 'int8',cpu_threads=max(1,min(16,a.threads)),num_workers=1,download_root=str(ROOT/'.cache/huggingface/hub'))
+        if a.draft:
+            # Draft pass: faster-whisper's batched pipeline decodes several speech chunks at once. Measured on a real
+            # stream it drafted 30 min of audio in 46 s, against 159 s unbatched (and 120 s with three processes).
+            # Not used for the final pass: there it found ~9% fewer words than the standard decoder.
+            from faster_whisper import BatchedInferencePipeline
+            model=DraftModel(BatchedInferencePipeline(model=model))
+        return model
     # FFmpeg already decoded this canonical PCM file. Pass its samples directly;
     # newer PyAV releases removed a file-decoder keyword used by faster-whisper.
     checkpoint=pathlib.Path(a.output).with_suffix('.checkpoint.json')
-    out=transcribe_with_checkpoint(model,samples,checkpoint,identity,min_words=max(0,a.min_words),draft=a.draft)
+    run=lambda device:transcribe_with_checkpoint(build(device),samples,checkpoint,identity,min_words=max(0,a.min_words),draft=a.draft)
+    try:out=run(device)
+    except Exception as e:
+        # The graphics card failed (driver, memory): finish on the processor, resuming from the saved checkpoint.
+        if device!='cuda' or not GPU_ERROR.search(str(e)):raise
+        event(stage='transcribe',progress=0,message=f'Graphics card speech failed ({str(e)[:160]}); using the processor')
+        out=run('cpu')
     if regions:out=to_stream_time(out,regions);out['duration']=len(full)/16000;out['coverage']=[[r['start'],r['end']] for r in regions]
     if a.draft:out['draft']=True
     # Loudness always covers the whole stream, even when only parts of it were transcribed.

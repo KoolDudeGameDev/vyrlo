@@ -7,7 +7,7 @@
 //  3. transcribes only those windows with the chosen model, for titles and captions.
 // The transcript records `coverage`; a moment added by hand outside it is transcribed on demand (ensureTranscribed).
 import fs from 'node:fs';import path from 'node:path';
-import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';
+import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';import {speechDefaults} from './speech.mjs';
 import {pickClips} from './selection.mjs';import {streamPeople} from './people.mjs';import {loadCrowd,crowdFile} from './twitch-clips.mjs';
 
 const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:d;};
@@ -55,7 +55,8 @@ export function balancedGroups(regions,parts=FINAL_PARTS){
 }
 /** Transcribe the chosen windows with the job's model, a group per process, and join them into transcript.json. */
 async function finalPass({audio,transcriptFile,folder,options,regions,total,duration,signal,update,runWorker}){
- const groups=balancedGroups(regions),done=new Array(groups.length).fill(0),threads=groups.length>1?'4':'6';
+ // One process on a graphics card: three copies of the model would not fit in its memory.
+ const groups=balancedGroups(regions,speechDefaults().device==='cuda'?1:FINAL_PARTS),done=new Array(groups.length).fill(0),threads=groups.length>1?'4':'6';
  const report=()=>{const sum=done.reduce((a,b)=>a+b,0);update(.65+.35*Math.min(1,sum/total),`Transcribing likely moments · ${Math.round(sum/60)} of ${Math.round(total/60)} min`);};
  const outputs=await Promise.all(groups.map(async(group,k)=>{
   const out=path.join(folder,`transcript-part-${k+1}.json`),file=path.join(folder,`scan-regions-${k+1}.json`);
