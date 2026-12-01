@@ -1,6 +1,6 @@
 {
-  "name": "open-clip-editor",
-  "version": "0.3.0",
+  "name": "vyrlo",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Local YouTube and long-video clipping, captions and creator editing",

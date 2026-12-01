@@ -57,7 +57,7 @@ export function UiSwitcher(){
  }
  const current=UI_DESIGNS.find(d=>d.id===design)!;
  return <div className="ui-switch" ref={box}>
-  <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} title="Change how OpenClip looks" onClick={()=>setOpen(o=>!o)}><Palette size={15} aria-hidden="true"/><span>{current.name}</span></button>
+  <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} title="Change how Vyrlo looks" onClick={()=>setOpen(o=>!o)}><Palette size={15} aria-hidden="true"/><span>{current.name}</span></button>
   {open&&<div className="ui-switch-menu" role="menu" aria-label="App design" onKeyDown={arrows}>
    <p>App design</p>
    {UI_DESIGNS.map(d=><button key={d.id} type="button" role="menuitemradio" aria-checked={d.id===design} className="ui-option" onClick={()=>choose(d.id)}>

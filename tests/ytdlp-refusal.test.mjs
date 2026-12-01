@@ -3,7 +3,7 @@ import {refusalKind,errorDetail,explainRefusal,updateDownloader,resetDownloaderU
 import {inspectSource} from '../server/remote.mjs';import {run} from '../server/process.mjs';
 
 // The exact stderr a user got (yt-dlp on Windows, 2026-11): YouTube refused the connection, not the video.
-const BOT=`D:\\open-clip-editor\\.venv\\Scripts\\python.exe failed (1): WARNING: [youtube] No title found in player responses; falling back to title from initial data. Other metadata may also be missing
+const BOT=`D:\\vyrlo\\.venv\\Scripts\\python.exe failed (1): WARNING: [youtube] No title found in player responses; falling back to title from initial data. Other metadata may also be missing
 ERROR: [youtube] 5tdj53ioJ-c: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies`;
 
 test('a bot check is explained as a connection problem, without cookie advice',()=>{
@@ -12,7 +12,7 @@ test('a bot check is explained as a connection problem, without cookie advice',(
  assert.match(msg,/blocking downloads from this internet connection/);
  assert.match(msg,/VPN/);assert.match(msg,/Retry/);
  assert.doesNotMatch(msg,/private|subscriber-only|region-locked/i,'not blamed on the video');
- assert.doesNotMatch(msg,/cookies?/i,'OpenClip never uses cookies');
+ assert.doesNotMatch(msg,/cookies?/i,'Vyrlo never uses cookies');
  assert.doesNotMatch(msg,/python\.exe|WARNING/,'no raw command dump');
  assert.equal(errorDetail(BOT),'[youtube] 5tdj53ioJ-c: Sign in to confirm you’re not a bot.');
 });
