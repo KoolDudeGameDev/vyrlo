@@ -3,12 +3,13 @@ export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 export const VERSION=JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'),'utf8')).version;
 export const WORK=path.join(ROOT,'work');export const CACHE=path.join(ROOT,'.cache');
 /**
- * PATH with the installer's portable Node and FFmpeg (runtime\node, runtime\ffmpeg\bin) in front, when they exist.
+ * PATH with the installer's portable Node, FFmpeg and uv (runtime\node, runtime\ffmpeg\bin, runtime\uv) in front,
+ * when they exist.
  * A source checkout has no runtime folder and keeps its PATH unchanged.
  */
 export function runtimePath(root=ROOT,env=process.env){
  const key=Object.keys(env).find(k=>k.toUpperCase()==='PATH')||'PATH',rest=String(env[key]||''),have=new Set(rest.split(path.delimiter).map(p=>p.toLowerCase()));
- const dirs=[path.join(root,'runtime','node'),path.join(root,'runtime','ffmpeg','bin')].filter(d=>fs.existsSync(d)&&!have.has(d.toLowerCase()));
+ const dirs=[path.join(root,'runtime','node'),path.join(root,'runtime','ffmpeg','bin'),path.join(root,'runtime','uv')].filter(d=>fs.existsSync(d)&&!have.has(d.toLowerCase()));
  return [...dirs,rest].filter(Boolean).join(path.delimiter);
 }
 process.env.PATH=runtimePath();
