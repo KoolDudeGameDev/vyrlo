@@ -1,25 +1,54 @@
-// "Check for updates": compares this copy with GitHub using git (read-only: fetch, never pull), and lists what's new.
-import fs from 'node:fs';import path from 'node:path';
-import {run} from './process.mjs';import {ROOT} from './config.mjs';
+// "Check for updates": compares this copy's version with the newest release on the public releases repo and, on
+// request, downloads that release's installer and runs it. The installer replaces the app files (never work\, .cache\,
+// .venv\ or .env) and starts Vyrlo again when it's done.
+import fs from 'node:fs';import path from 'node:path';import {spawn} from 'node:child_process';
+import {ROOT,VERSION} from './config.mjs';
 
-export const REPO_URL='https://github.com/KoolDudeGameDev/vyrlo-releases';
-const git=(args,opts={})=>run('git',args,{cwd:ROOT,timeout:45000,...opts}).then(r=>String(r.stdout).trim());
+export const RELEASES_REPO='KoolDudeGameDev/vyrlo-releases';
+export const REPO_URL=`https://github.com/${RELEASES_REPO}`;
+const LATEST=`https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
+const INSTALLER=/^Vyrlo-Setup-[\w.-]+\.exe$/,DOWNLOADS=`https://github.com/${RELEASES_REPO}/releases/download/`;
 
-/** {status:'current'|'behind'|'ahead'|'diverged'|'unknown', current, latest, behind, ahead, commits, dependencies, dirty, message} */
-export async function checkUpdates({runGit=git}={}){
- if(!fs.existsSync(path.join(ROOT,'.git')))return {status:'unknown',message:'This copy was not downloaded with git, so it can’t check by itself. Download the newest version from GitHub.',repo:REPO_URL};
- try{
-  const upstream=await runGit(['rev-parse','--abbrev-ref','--symbolic-full-name','@{u}']).catch(()=>'origin/master');
-  await runGit(['fetch','--quiet',upstream.split('/')[0]||'origin']);
-  const [current,latest]=await Promise.all([runGit(['rev-parse','--short','HEAD']),runGit(['rev-parse','--short',upstream])]);
-  const [behind,ahead]=(await runGit(['rev-list','--left-right','--count',`${upstream}...HEAD`])).split(/\s+/).map(Number);
-  const log=behind?await runGit(['log','--format=%h%x09%s%x09%cr','-n','15',`HEAD..${upstream}`]):'';
-  const commits=log?log.split('\n').map(l=>{const [hash,subject,when]=l.split('\t');return {hash,subject,when};}):[];
-  // New packages mean `npm ci` too; local edits mean `git pull` may refuse.
-  const changed=behind?(await runGit(['diff','--name-only',`HEAD...${upstream}`])).split('\n'):[];
-  const dependencies=changed.some(f=>/^(package(-lock)?\.json|workers\/requirements\.txt)$/.test(f));
-  const dirty=!!(await runGit(['status','--porcelain','--untracked-files=no']));
-  const status=behind&&ahead?'diverged':behind?'behind':ahead?'ahead':'current';
-  return {status,current,latest,behind,ahead,commits,dependencies,python:changed.includes('workers/requirements.txt'),dirty,repo:REPO_URL};
- }catch(e){return {status:'unknown',message:`Couldn’t reach GitHub to check (${String(e.message).split('\n')[0].slice(0,160)}). Check your internet connection and try again.`,repo:REPO_URL};}
+/** -1, 0 or 1, comparing dotted version numbers (a leading v is ignored). */
+export function compareVersions(a,b){
+ const parts=v=>String(v).replace(/^v/i,'').split(/[.-]/).map(n=>Number.parseInt(n,10)||0);
+ const x=parts(a),y=parts(b);
+ for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d<0?-1:1;}
+ return 0;
+}
+
+/** {status:'current'|'available'|'source'|'unknown', current, latest?, notes?, asset?:{name,url,size}, message?, repo} */
+export async function checkUpdates({fetchImpl=fetch,version=VERSION,root=ROOT}={}){
+ const base={current:version,repo:REPO_URL};
+ if(fs.existsSync(path.join(root,'.git')))return {...base,status:'source',message:'This copy runs from source code. Update it with git pull, then npm run build.'};
+ let response;
+ try{response=await fetchImpl(LATEST,{headers:{accept:'application/vnd.github+json','user-agent':'Vyrlo'},signal:AbortSignal.timeout(15000)});}
+ catch{return {...base,status:'unknown',message:'Couldn’t reach GitHub to check for updates. Check your internet connection and try again.'};}
+ if(response.status===404)return {...base,status:'unknown',message:'There is no release to update to yet.'};
+ if(!response.ok)return {...base,status:'unknown',message:`GitHub didn’t answer the update check (error ${response.status}). Try again in a few minutes.`};
+ const release=await response.json(),latest=String(release.tag_name||'').replace(/^v/i,'');
+ const found=(release.assets||[]).find(a=>INSTALLER.test(a.name));
+ const asset=found&&{name:found.name,url:found.browser_download_url,size:found.size};
+ if(!latest||compareVersions(latest,version)<=0)return {...base,status:'current',latest:latest||version};
+ if(!asset)return {...base,status:'unknown',latest,message:`Version ${latest} is out, but its installer isn’t ready yet. Try again later.`};
+ return {...base,status:'available',latest,notes:String(release.body||'').trim(),asset,page:release.html_url};
+}
+
+/** Starts the installer a few seconds after this server has exited, so no Vyrlo file is in use while it copies. */
+function startInstaller(file){
+ spawn('powershell',['-NoProfile','-WindowStyle','Hidden','-Command','Start-Sleep -Seconds 3; Start-Process -FilePath $env:VYRLO_SETUP -ArgumentList "/SILENT /SUPPRESSMSGBOXES /NORESTART"'],
+  {env:{...process.env,VYRLO_SETUP:file},detached:true,stdio:'ignore',windowsHide:true}).unref();
+}
+
+/** Downloads asset into .cache\tmp, checks its size, starts it and exits. Throws (nothing started) on any problem. */
+export async function installUpdate({asset,root=ROOT,busy,fetchImpl=fetch,spawnImpl=startInstaller,exit=()=>setTimeout(()=>process.exit(0),500)}){
+ if(!asset||!INSTALLER.test(String(asset.name))||!String(asset.url).startsWith(DOWNLOADS))throw new Error('That download is not a Vyrlo installer.');
+ if(busy)throw new Error('A job is still running. Wait for it to finish (or cancel it), then update.');
+ const response=await fetchImpl(asset.url,{headers:{'user-agent':'Vyrlo'}});
+ if(!response.ok)throw new Error(`The update didn’t download (error ${response.status}). Try again.`);
+ const bytes=Buffer.from(await response.arrayBuffer());
+ if(Number.isFinite(asset.size)&&bytes.length!==asset.size)throw new Error('The update download is incomplete. Check your internet connection and try again.');
+ const folder=path.join(root,'.cache','tmp'),file=path.join(folder,asset.name);
+ fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(file,bytes);
+ spawnImpl(file);exit();
 }

@@ -9,7 +9,7 @@ import {validateClipEdits} from './clip-edits.mjs';import {clipTraits,refreshLes
 // Sound and publishing routes live in their own modules.
 import {registerSoundRoutes} from './sounds.mjs';import {registerCreatorRoutes} from './creators.mjs';import {registerPublishRoutes} from './publish-routes.mjs';
 import {TikTokClient,TikTokDrafts,registerTikTokRoutes,tiktokVideoError} from './tiktok.mjs';
-import {YouTubeClient,uploadBody} from './youtube.mjs';import {AutomationStore,AutomationEngine,validateRecipe} from './automation.mjs';import {enrichClip,publicationMetadata,normalizeTemplateMeta} from './context.mjs';import {renderCompilation} from './compilation.mjs';import {rawClip} from './raw.mjs';import {checkUpdates} from './updates.mjs';import {applyCampaignMeta,campaignReady} from './campaign.mjs';import {loadEnv,envStatus} from './env.mjs';import {validateCut,renderCut,cutWords,CAPTION_MAX_SECONDS} from './cut.mjs';import {ensureSection,readSections} from './remote.mjs';
+import {YouTubeClient,uploadBody} from './youtube.mjs';import {AutomationStore,AutomationEngine,validateRecipe} from './automation.mjs';import {enrichClip,publicationMetadata,normalizeTemplateMeta} from './context.mjs';import {renderCompilation} from './compilation.mjs';import {rawClip} from './raw.mjs';import {checkUpdates,installUpdate} from './updates.mjs';import {applyCampaignMeta,campaignReady} from './campaign.mjs';import {loadEnv,envStatus} from './env.mjs';import {validateCut,renderCut,cutWords,CAPTION_MAX_SECONDS} from './cut.mjs';import {ensureSection,readSections} from './remote.mjs';
 const busyStatuses=['queued','running','exporting'];
 // The page Google's sign-in returns to: says whether it worked and, if not, what to do.
 const escapeHtml=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,6 +69,8 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.get('/api/templates/:id/reference/timeline',(req,res)=>res.json(references.timeline(req.params.id)));
  app.get('/api/templates/:id/reference/:kind',(req,res)=>{if(!['video','poster'].includes(req.params.kind))throw fail('Invalid reference file kind');const info=references.info(req.params.id);if(!info?.available)throw fail('Load this original reference first',404);res.set('Cache-Control','private, max-age=3600');res.sendFile(references.file(req.params.id,req.params.kind),{dotfiles:'allow'});});
  app.get('/api/update',async(req,res)=>res.json(await checkUpdates()));
+ // Runs the newest installer from the releases repo (never a URL from the request), then this server exits.
+ app.post('/api/update/install',async(req,res)=>{const check=await checkUpdates();if(check.status!=='available')throw fail(check.message||'Vyrlo is already up to date',409);const busy=!!queue.active||queue.tasks.length>0||[...queue.renders.values()].some(r=>r.active)||!!posting.active;try{await installUpdate({asset:check.asset,busy});}catch(e){throw fail(e.message,409);}res.json({ok:true,version:check.latest});});
  app.get('/api/youtube/status',(req,res)=>res.json(youtube.status()));
  app.get('/api/autopost',(req,res)=>res.json({...loadAutopost(store.root),connected:client.status().connected}));
  app.put('/api/autopost',(req,res)=>{let s;try{s=saveAutopost(store.root,req.body||{});}catch(e){throw fail(e.message);}if(s.enabled&&!client.status().connected)return res.status(409).json({...s,error:'Saved. Connect YouTube in Automation so the clips can upload.'});res.json(s);});

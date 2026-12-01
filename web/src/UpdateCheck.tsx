@@ -1,35 +1,37 @@
 import {useRef,useState} from 'react';
-import {RefreshCw,Loader2,Check,X,Copy,ArrowUpRight,CircleAlert} from 'lucide-react';
+import {RefreshCw,Loader2,Check,X,ArrowUpRight,CircleAlert,Download} from 'lucide-react';
 
-type Result={status:'current'|'behind'|'ahead'|'diverged'|'unknown';current?:string;latest?:string;behind?:number;ahead?:number;commits?:{hash:string;subject:string;when:string}[];dependencies?:boolean;python?:boolean;dirty?:boolean;message?:string;repo:string};
+type Result={status:'current'|'available'|'source'|'unknown';current:string;latest?:string;notes?:string;message?:string;page?:string;repo:string};
+const RELEASES='https://github.com/KoolDudeGameDev/vyrlo-releases/releases';
 
-/** Top-bar "Check for updates": asks the server to compare this copy with GitHub, then shows what's new and how to update. */
+/** Top-bar "Check for updates": compares this copy with the newest Vyrlo release and installs it with one click. */
 export default function UpdateCheck(){
- const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[copied,setCopied]=useState(false);
- async function check(){setBusy(true);setCopied(false);setResult(null);dialog.current?.showModal();
-  try{const r=await fetch('/api/update');if(!r.headers.get('content-type')?.includes('json'))throw new Error('Restart Vyrlo (Ctrl+C, then npm start) to use the update check.');setResult(await r.json());}
-  catch(e){setResult({status:'unknown',message:(e as Error).message,repo:'https://github.com/KoolDudeGameDev/vyrlo-releases'});}finally{setBusy(false);}}
- const steps=result?.status==='behind'||result?.status==='diverged'?['git pull',...(result.dependencies?['npm ci']:[]),...(result.python?['npm run setup']:[]),'npm run build']:[];
+ const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[installing,setInstalling]=useState<'no'|'yes'|'done'>('no'),[error,setError]=useState('');
+ async function check(){setBusy(true);setResult(null);setError('');setInstalling('no');dialog.current?.showModal();
+  try{const r=await fetch('/api/update');if(!r.headers.get('content-type')?.includes('json'))throw new Error('Restart Vyrlo to use the update check.');setResult(await r.json());}
+  catch(e){setResult({status:'unknown',current:'',message:(e as Error).message,repo:RELEASES});}finally{setBusy(false);}}
+ async function install(){setInstalling('yes');setError('');
+  try{const r=await fetch('/api/update/install',{method:'POST'});const body=await r.json().catch(()=>({}));if(!r.ok)throw new Error(body.error||'The update did not start.');setInstalling('done');}
+  catch(e){setError((e as Error).message);setInstalling('no');}}
  const close=()=>dialog.current?.close();
  return <>
-  <button type="button" className="update-button" onClick={check} disabled={busy} title="Compare this copy with the newest version on GitHub">{busy?<Loader2 className="spin" size={14}/>:<RefreshCw size={14}/>}Check for updates</button>
-  <dialog ref={dialog} className="update-dialog" aria-labelledby="update-title" onClick={e=>{if(e.target===e.currentTarget)close();}}>
-   <button type="button" className="tip-close" aria-label="Close" onClick={close}><X size={18}/></button>
+  <button type="button" className="update-button" onClick={check} disabled={busy} title="Check for a newer version of Vyrlo">{busy?<Loader2 className="spin" size={14}/>:<RefreshCw size={14}/>}Check for updates</button>
+  <dialog ref={dialog} className="update-dialog" aria-labelledby="update-title" onClick={e=>{if(e.target===e.currentTarget&&installing==='no')close();}}>
+   {installing==='no'&&<button type="button" className="tip-close" aria-label="Close" onClick={close}><X size={18}/></button>}
    <h2 id="update-title"><RefreshCw size={20}/>Updates</h2>
-   {!result?<p className="update-status"><Loader2 className="spin" size={16}/>Checking GitHub…</p>:
+   {!result?<p className="update-status"><Loader2 className="spin" size={16}/>Checking for updates…</p>:
     result.status==='current'?<p className="update-status ok"><Check size={18}/>You’re on the newest version ({result.current}).</p>:
-    result.status==='ahead'?<p className="update-status ok"><Check size={18}/>You’re up to date, with {result.ahead} change{result.ahead===1?'':'s'} of your own not on GitHub yet ({result.current}).</p>:
-    result.status==='unknown'?<><p className="update-status warn"><CircleAlert size={18}/>{result.message}</p><a className="secondary" href={result.repo} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15}/>Open Vyrlo on GitHub</a></>:
+    result.status==='source'?<p className="update-status ok"><Check size={18}/>{result.message}</p>:
+    result.status==='unknown'?<><p className="update-status warn"><CircleAlert size={18}/>{result.message}</p><a className="secondary" href={RELEASES} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15}/>Open Vyrlo releases</a></>:
+    installing==='done'?<p className="update-status new"><Loader2 className="spin" size={18}/>Updating to {result.latest}… Vyrlo closes, installs the update and opens again by itself in a minute or two. Your projects and settings stay as they are.</p>:
     <>
-     <p className="update-status new"><RefreshCw size={18}/>{result.behind} update{result.behind===1?'':'s'} available ({result.current} → {result.latest}).</p>
-     {!!result.commits?.length&&<ul className="update-list">{result.commits.map(c=><li key={c.hash}><strong>{c.subject}</strong><small>{c.when}</small></li>)}</ul>}
-     <p className="update-help">Stop Vyrlo (Ctrl+C in its terminal), run these in the Vyrlo folder, then start it again with <code>npm start</code>:</p>
-     <pre className="update-steps">{steps.join('\n')}</pre>
-     <button type="button" className="secondary" onClick={()=>navigator.clipboard.writeText(steps.join('\n')).then(()=>setCopied(true)).catch(()=>{})}>{copied?<Check size={15}/>:<Copy size={15}/>}{copied?'Copied':'Copy commands'}</button>
-     {result.dirty&&<p className="update-help warn">You changed some Vyrlo files yourself. If <code>git pull</code> refuses, save your changes first (<code>git stash</code>), then run it again.</p>}
-     {result.status==='diverged'&&<p className="update-help warn">Your copy also has {result.ahead} change{result.ahead===1?'':'s'} of your own, so git will merge them with the update.</p>}
+     <p className="update-status new"><RefreshCw size={18}/>Version {result.latest} is available (you have {result.current}).</p>
+     {!!result.notes&&<pre className="update-steps">{result.notes}</pre>}
+     <p className="update-help">Vyrlo closes while it updates and opens again by itself. Your projects, settings and connected accounts are kept.</p>
+     {error&&<p className="update-help warn">{error}</p>}
+     <button type="button" className="primary" onClick={install} disabled={installing==='yes'}>{installing==='yes'?<Loader2 className="spin" size={15}/>:<Download size={15}/>}{installing==='yes'?'Downloading the update…':'Update now'}</button>
     </>}
-   <p className="tip-by"><a href={result?.repo||'https://github.com/KoolDudeGameDev/vyrlo-releases'} target="_blank" rel="noopener noreferrer">What’s new on GitHub</a></p>
+   <p className="tip-by"><a href={result?.page||RELEASES} target="_blank" rel="noopener noreferrer">What’s new in Vyrlo</a></p>
   </dialog>
  </>;
 }
