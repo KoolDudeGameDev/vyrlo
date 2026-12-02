@@ -1,9 +1,9 @@
 // A project: header with the flow stations, then clip list | slate and preview | inspector. Below the fold: the
 // whole-stream timeline and the longer videos made from this stream.
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors,Play,Pause,Volume2,VolumeX,Maximize} from 'lucide-react';
 import type {Job,Clip,Health} from '../types';
-import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO,playSegments,toSource,outputLength} from '../logic.mjs';
+import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logic.mjs';
 import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
 import StreamSummary from '../StreamSummary';import ReadyCheck from '../ReadyCheck';import CampaignCard from '../Campaign';
 import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapButton} from '../StreamTimeline';
@@ -46,14 +46,13 @@ function clipState(job:Job,c:Clip,jobBusy:boolean):[string,string]{
 export default function ProjectScreen(p:Props){
  const {job,health,jobBusy}=p;
  const [selectedId,setSelectedId]=useState<string|null>(job.clips[0]?.id||null),[confirmClip,setConfirmClip]=useState<string|null>(null),[tab,setTab]=useState<'details'|'template'|'checks'>('details');
- const [snap,setSnap]=useState(false);
  const clip=job.clips.find(c=>c.id===selectedId)||job.clips[0]||null;
  useEffect(()=>{if(!job.clips.some(c=>c.id===selectedId))setSelectedId(job.clips[0]?.id||null);},[job.id,job.clips.map(c=>c.id).join()]);
  // A clip whose video changed while the clipper looked elsewhere stays lit until it is selected.
  const seen=useRef<Record<string,string>>({}),[lit,setLit]=useState<Set<string>>(new Set());
  useEffect(()=>{const next=new Set(lit);let changed=false;for(const c of job.clips){const at=job.exports.find(e=>e.clipId===c.id)?.createdAt||'';
   if(!(c.id in seen.current)){seen.current[c.id]=at;continue;}
-  if(at&&at!==seen.current[c.id]){seen.current[c.id]=at;if(c.id===clip?.id){setSnap(true);setTimeout(()=>setSnap(false),520);}else{next.add(c.id);changed=true;}}}
+  if(at&&at!==seen.current[c.id]){seen.current[c.id]=at;if(c.id!==clip?.id){next.add(c.id);changed=true;}}}
   if(changed)setLit(next);},[job.exports]);
  const pick=(c:Clip)=>{setSelectedId(c.id);setConfirmClip(null);if(lit.has(c.id)){const n=new Set(lit);n.delete(c.id);setLit(n);}};
  const kept=job.clips.filter(c=>c.kept),downloads=downloadableIds(job),ready=readyClips(job),current=station(job,jobBusy);
@@ -105,7 +104,7 @@ export default function ProjectScreen(p:Props){
     </div>
    </aside>
 
-   {clip&&<ClipStage {...p} clip={clip} index={job.clips.indexOf(clip)} snap={snap} confirm={confirmClip===clip.id} setConfirm={v=>setConfirmClip(v?clip.id:null)}/>}
+   {clip&&<ClipStage {...p} clip={clip} index={job.clips.indexOf(clip)} confirm={confirmClip===clip.id} setConfirm={v=>setConfirmClip(v?clip.id:null)}/>}
 
    {clip&&<aside className="pj-inspector" aria-label="Clip details">
     <div className="tabs" role="tablist">{(['details','template','checks'] as const).map(t=><button key={t} type="button" role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t==='details'?'Hook & title':t==='template'?'Template':'Checks'}</button>)}</div>
@@ -150,25 +149,14 @@ export default function ProjectScreen(p:Props){
 function Field({label,aside,children}:React.PropsWithChildren<{label:string;aside?:React.ReactNode}>){return <div className="pj-field"><div className="field-head"><span className="label">{label}</span>{aside}</div>{children}</div>;}
 
 /** The selected clip: its slate, the video, and what to do with it. */
-function ClipStage(p:Props&{clip:Clip;index:number;snap:boolean;confirm:boolean;setConfirm:(v:boolean)=>void}){
+function ClipStage(p:Props&{clip:Clip;index:number;confirm:boolean;setConfirm:(v:boolean)=>void}){
  const {job,clip:c,jobBusy}=p,out=job.exports.find(e=>e.clipId===c.id),ok=!!out&&!c.dirty;
  const template=p.health?.templates.find(t=>t.id===c.settings?.editTemplate)?.name||'Custom';
  return <section className="pj-stage" aria-label={`Clip ${p.index+1}`}>
-  <div className={`slate ${p.snap?'snap':''}`} translate="no">
-   <i className="slate-stripe" aria-hidden="true"/>
-   <dl>
-    <div><dt>Clip</dt><dd className="num">{pad(p.index+1)}</dd></div>
-    <div><dt>Template</dt><dd title={template}>{template}</dd></div>
-    <div><dt>In</dt><dd className="num">{secs(c.start)}</dd></div>
-    <div><dt>Out</dt><dd className="num">{secs(c.end)}</dd></div>
-    <div><dt>Length</dt><dd className="num">{formatTime(out?.duration??c.end-c.start)}</dd></div>
-   </dl>
-  </div>
-  <div className={`pj-player ${String(c.settings?.outputFormat||job.options.outputFormat)==='video'?'wide':''}`}>
-   {out?<ClipPlayer key={out.createdAt} label={`Preview ${c.title}`} src={exportUrl(job,c)} poster={out.sidecars?.includes('jpg')?exportUrl(job,c)+'&type=jpg':undefined} start={c.start} end={c.end} cuts={c.cuts} parts={c.parts} coldOpen={!!c.settings?.coldOpen}/>:
-    <div className={`pj-pending ${c.exportError?'failed':''}`}>{c.exportError?<><CircleAlert size={26}/><strong>This edit didn’t render</strong><small>{c.exportError}</small><button className="btn" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><RotateCcw size={14}/>Render again</button></>:jobBusy?<><Loader2 className="spin" size={26}/><strong>Editing this clip…</strong></>:<><Film size={26}/><strong>Not edited yet</strong><button className="btn" onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><Scissors size={14}/>Edit now</button></>}</div>}
+  <p className="pj-slate" translate="no"><span className="num">Clip {pad(p.index+1)}</span><span className="pj-slate-tpl" title={template}>{template}</span><span className="num" title="In and out on the stream">{secs(c.start)}–{secs(c.end)}</span><span className="num" title="Length of the video">{formatTime(out?.duration??c.end-c.start)}</span></p>
+  {out?<ClipPlayer key={out.createdAt} wide={String(c.settings?.outputFormat||job.options.outputFormat)==='video'} label={`Preview ${c.title}`} src={exportUrl(job,c)} poster={out.sidecars?.includes('jpg')?exportUrl(job,c)+'&type=jpg':undefined}/>:
+   <div className={`pj-player ${String(c.settings?.outputFormat||job.options.outputFormat)==='video'?'wide':''}`}><div className={`pj-pending ${c.exportError?'failed':''}`}>{c.exportError?<><CircleAlert size={26}/><strong>This edit didn’t render</strong><small>{c.exportError}</small><button className="btn" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><RotateCcw size={14}/>Render again</button></>:jobBusy?<><Loader2 className="spin" size={26}/><strong>Editing this clip…</strong></>:<><Film size={26}/><strong>Not edited yet</strong><button className="btn" onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><Scissors size={14}/>Edit now</button></>}</div></div>}
    {c.render&&<div className="pj-rendering" role="status"><Loader2 className="spin" size={18}/><strong>{c.render.state==='rendering'?`Updating · ${Math.round((c.render.progress||0)*100)}%`:'Waiting to update'}</strong><span className="pj-bar"><i style={{width:`${Math.round((c.render.progress||0)*100)}%`}}/></span><button type="button" className="btn-text btn-sm" onClick={()=>p.action(`/api/jobs/${job.id}/clips/${c.id}/render/cancel`,{})}><X size={13}/>Stop</button></div>}
-  </div>
   <div className="pj-actions">
    {c.dirty&&!c.render?<button className="btn-primary" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><RotateCcw size={15}/>Update video</button>:
     <a className="btn-primary" aria-disabled={!ok} href={ok?exportUrl(job,c)+'&download=1':undefined} title={ok?'Download this clip (D)':'Render the clip first'}><Download size={15}/>Download MP4</a>}
@@ -183,21 +171,17 @@ function ClipStage(p:Props&{clip:Clip;index:number;snap:boolean;confirm:boolean;
  </section>;
 }
 
-/** The clip's video with Vyrlo's own transport: play, the playhead as source timecode between the clip's in and out. */
-function ClipPlayer({src,poster,label,start,end,cuts,parts,coldOpen}:{src:string;poster?:string;label:string;start:number;end:number;cuts?:Clip['cuts'];parts?:Clip['parts'];coldOpen:boolean}){
+/** The clip's video with Vyrlo's own transport: elapsed time, the bar from 0 to the clip's length. In and out on the stream are on the slate. */
+function ClipPlayer({src,poster,label,wide}:{src:string;poster?:string;label:string;wide:boolean}){
  const v=useRef<HTMLVideoElement>(null),[t,setT]=useState(0),[d,setD]=useState(0),[playing,setPlaying]=useState(false),[muted,setMuted]=useState(false);
  const toggle=()=>{const el=v.current;if(!el)return;if(el.paused)el.play().catch(()=>{});else el.pause();};
- // Player time → source time through the clip's cuts and parts. The renderer can also tighten pauses, add freezes or a
- // cold open; when the video's length shows that happened, the mapping isn't exact, so show the time in the video instead.
- const segments=useMemo(()=>playSegments(start,end,cuts||[],parts||[]),[start,end,cuts,parts]),exact=!coldOpen&&!!d&&Math.abs(d-outputLength(segments))<.3;
- return <div className="pj-preview" onKeyDown={e=>{if(e.key===' '&&!typing(e.target)){e.preventDefault();toggle();}}}>
-  <video ref={v} aria-label={label} src={src} poster={poster} playsInline preload="metadata" muted={muted} onClick={toggle} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setT(e.currentTarget.currentTime)} onLoadedMetadata={e=>setD(e.currentTarget.duration)}/>
+ return <div className={`pj-preview ${wide?'wide':''}`} onKeyDown={e=>{if(e.key===' '&&!typing(e.target)){e.preventDefault();toggle();}}}>
+  <div className={`pj-player ${wide?'wide':''}`}><video ref={v} aria-label={label} src={src} poster={poster} playsInline preload="metadata" muted={muted} onClick={toggle} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setT(e.currentTarget.currentTime)} onLoadedMetadata={e=>setD(e.currentTarget.duration)}/></div>
   <div className="pj-transport">
    <button type="button" className="icon-btn" aria-label={playing?'Pause':'Play'} title={playing?'Pause (Space)':'Play (Space)'} onClick={toggle}>{playing?<Pause size={16}/>:<Play size={16}/>}</button>
-   <span className="tc num" title="Clip in, on the source">{clock(start)}</span>
-   <input type="range" aria-label="Position in the clip" min={0} max={d||0} step={0.04} value={t} onChange={e=>{const el=v.current;if(el){el.currentTime=e.target.valueAsNumber;setT(e.target.valueAsNumber);}}}/>
-   <span className="tc num" title="Clip out, on the source">{clock(end)}</span>
-   <span className="tc num pj-playhead" title={exact?'Playhead, on the source':'Time in the video'}>{exact?clock(toSource(t,segments)):formatTime(t)}</span>
+   <span className="tc num pj-playhead" title="Time in the clip">{formatTime(Math.min(t,d||t))}</span>
+   <input type="range" aria-label="Position in the clip" min={0} max={d||1} step={0.04} value={Math.min(t,d||0)} onChange={e=>{const el=v.current;if(el){el.currentTime=e.target.valueAsNumber;setT(e.target.valueAsNumber);}}}/>
+   <span className="tc num" title="Length of the clip">{formatTime(d)}</span>
    <button type="button" className="icon-btn" aria-label={muted?'Unmute':'Mute'} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</button>
    <button type="button" className="icon-btn" aria-label="Full screen" title="Full screen" onClick={()=>v.current?.requestFullscreen?.().catch(()=>{})}><Maximize size={15}/></button>
   </div>

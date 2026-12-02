@@ -34,7 +34,6 @@
  --fs-3:13.5px;/* body, controls */
  --fs-4:15px;  /* row titles */
  --fs-5:18px;  /* screen and project titles */
- --fs-6:22px;  /* slate figures */
  --lh:1.4;
  --track-label:.08em;
 
@@ -54,6 +53,4 @@
  --shadow-button:inset 0 1px 0 rgb(255 255 255 / .07),0 1px 2px rgb(0 0 0 / .3);
  --shadow-pop:0 12px 32px -8px rgb(0 0 0 / .6),0 2px 6px rgb(0 0 0 / .35);
 
- /* The clapper stripe: only on the active slate and the export moment. */
- --clapper:repeating-linear-gradient(-45deg,var(--chalk) 0 9px,#101113 9px 18px);
 }
