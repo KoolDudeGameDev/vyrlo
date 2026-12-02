@@ -122,3 +122,7 @@
 /* Problems with the settings file itself, above the provider list. */
 .st-problems{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid color-mix(in srgb,var(--sync) 40%,var(--line));border-radius:var(--r);background:var(--sync-soft);font-size:var(--fs-3)}
 .st-problems>svg{flex:none;margin-top:2px;color:var(--sync)}.st-problems ul{margin:var(--s1) 0 0;padding-left:1.1em;color:var(--chalk-2)}
+
+/* An inline link inside a sentence, such as an empty state's way out. */
+.link-button{display:inline;padding:0;border:0;background:none;color:var(--sync);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.link-button:hover{color:var(--sync-hover)}

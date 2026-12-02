@@ -14,8 +14,8 @@ function state(j:Job):[string,string]{
  return ['Done','ok'];
 }
 
-export default function ProjectsTable({jobs,photoVersion,onOpen}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void}){
- if(!jobs.length)return <p className="ph-empty">No projects yet. Paste a link above to start your first one.</p>;
+export default function ProjectsTable({jobs,photoVersion,onOpen,onNew}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void}){
+ if(!jobs.length)return <p className="ph-empty">No projects yet. Start one with <button type="button" className="link-button" onClick={onNew}>New project</button>.</p>;
  return <section className="ph-projects" aria-labelledby="ph-projects-title">
   <h2 id="ph-projects-title">Projects <span className="num">{jobs.length}</span></h2>
   <table className="ph-table">
