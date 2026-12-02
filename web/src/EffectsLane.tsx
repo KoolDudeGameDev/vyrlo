@@ -101,7 +101,9 @@ export function CutsAndParts({cuts,parts,words,onRestore,onParts,playhead,ClockI
 
 type Music={name:string;label:string};
 /** Cold open, loop ending, swear words, automatic effects, manual crop and music. */
-export function EngagementControls({value,onChange,playhead,show}:{value:Value;onChange:(v:Value)=>void;playhead:()=>number;show:'quick'|'advanced'}){
+/** Quick: cold open and automatic effects. Advanced: loop ending and crop (`part` look), swear words (`part` sound); no part shows both. */
+export function EngagementControls({value,onChange,playhead,show,part}:{value:Value;onChange:(v:Value)=>void;playhead:()=>number;show:'quick'|'advanced';part?:'look'|'sound'}){
+ const look=!part||part==='look',sound=!part||part==='sound';
  const tall=value.outputFormat!=='video'&&value.framing!=='fit'&&value.framing!=='editorial';
  if(show==='quick')return <div className="engage-controls">
   <label className="check-option"><input type="checkbox" checked={!!value.coldOpen} onChange={e=>onChange({...value,coldOpen:e.target.checked})}/>Cold open · start with the payoff, then rewind</label>
@@ -109,9 +111,9 @@ export function EngagementControls({value,onChange,playhead,show}:{value:Value;o
   <label className="check-option"><input type="checkbox" checked={value.autoEffects!==false} onChange={e=>onChange({...value,autoEffects:e.target.checked})}/>Automatic effects · zooms and accents on speech beats</label>
  </div>;
  return <div className="engage-controls">
-  <label className="check-option"><input type="checkbox" checked={!!value.loopEnding} onChange={e=>onChange({...value,loopEnding:e.target.checked})}/>Loop ending · end tight so the Short replays smoothly</label>
-  <fieldset className="segmented"><legend className="field-label">Swear words in the audio</legend>{([['keep','Keep'],['beep','Beep'],['mute','Mute']] as const).map(([v,l])=><label key={v} className={(value.profanityAudio||'keep')===v?'chosen':''}><input type="radio" name="profanity-audio" checked={(value.profanityAudio||'keep')===v} onChange={()=>onChange({...value,profanityAudio:v})}/>{l}</label>)}</fieldset>
-  {tall&&<div className="crop-control"><label><span className="field-label">Crop position · {value.cropX==null?'automatic':`${Math.round(Number(value.cropX)*100)}% from left`}</span><input type="range" aria-label="Manual crop position" min={0} max={1} step={.01} value={value.cropX==null?.5:Number(value.cropX)} onChange={e=>onChange({...value,cropX:e.target.valueAsNumber})}/></label>{value.cropX!=null&&<button type="button" className="text-button" onClick={()=>onChange({...value,cropX:null})}>Reset to automatic</button>}<small>Use this when face tracking misses a mask or helmet. It overrides the framing for the whole clip.</small></div>}
+  {look&&<label className="check-option"><input type="checkbox" checked={!!value.loopEnding} onChange={e=>onChange({...value,loopEnding:e.target.checked})}/>Loop ending · end tight so the Short replays smoothly</label>}
+  {sound&&<fieldset className="segmented"><legend className="field-label">Swear words in the audio</legend>{([['keep','Keep'],['beep','Beep'],['mute','Mute']] as const).map(([v,l])=><label key={v} className={(value.profanityAudio||'keep')===v?'chosen':''}><input type="radio" name="profanity-audio" checked={(value.profanityAudio||'keep')===v} onChange={()=>onChange({...value,profanityAudio:v})}/>{l}</label>)}</fieldset>}
+  {look&&tall&&<div className="crop-control"><label><span className="field-label">Crop position · {value.cropX==null?'automatic':`${Math.round(Number(value.cropX)*100)}% from left`}</span><input type="range" aria-label="Manual crop position" min={0} max={1} step={.01} value={value.cropX==null?.5:Number(value.cropX)} onChange={e=>onChange({...value,cropX:e.target.valueAsNumber})}/></label>{value.cropX!=null&&<button type="button" className="text-button" onClick={()=>onChange({...value,cropX:null})}>Reset to automatic</button>}<small>Use this when face tracking misses a mask or helmet. It overrides the framing for the whole clip.</small></div>}
  </div>;
 }
 

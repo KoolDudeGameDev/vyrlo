@@ -13,3 +13,49 @@
 .style-shelf-note{font-size:var(--fs-2);color:var(--chalk-2)}
 .style-shelf .btn-text.on{color:var(--sync)}
 .new-style{margin-bottom:var(--s3);border-bottom:0;padding-bottom:0}
+
+/* The clip editor page ("Studio"): header with Save, preview and trim on the left, the tools on the right, status below.
+   The page fills the screen; each column scrolls on its own. */
+.ed{display:flex;flex-direction:column;height:calc(100vh - 28px);min-height:560px;background:var(--panel)}
+.ed-head{flex:none;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);border-bottom:1px solid var(--line);background:var(--shell)}
+.ed-title{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--s3)}
+.ed-title span{flex:none;font-size:var(--fs-2);font-weight:600;color:var(--chalk-3)}
+.ed-title h1{min-width:0;font-size:var(--fs-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-error{display:flex;align-items:center;gap:var(--s2);margin:0;padding:var(--s2) var(--s5);border-bottom:1px solid color-mix(in srgb,var(--take) 45%,transparent);background:var(--take-soft);font-size:var(--fs-2);color:var(--chalk)}
+.ed-error .icon-btn{margin-left:auto;width:24px;height:24px}
+.ed-body{flex:1;display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);min-height:0}
+.ed-stage{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s5);border-right:1px solid var(--line)}
+/* The 9:16 preview takes the height left after the trim controls, so they stay in view at 1366 x 768. */
+.ed .live-frame.edited.tall{width:auto;height:clamp(260px,calc(100vh - 360px),600px);max-width:100%}
+.ed-field{display:grid;gap:6px}.ed-field input{width:100%}
+.ed-stage .clock-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.ed-tools{min-height:0;display:flex;flex-direction:column}
+.ed-tools .tabs{flex:none;padding:0 var(--s5);border-bottom:1px solid var(--line)}
+.ed-panel{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:var(--s3);padding:var(--s4) var(--s5);overscroll-behavior:contain}
+.ed-panel[hidden]{display:none}
+.ed-section{border:1px solid var(--line);border-radius:var(--r);background:var(--panel-2)}
+.ed-section>summary{display:flex;align-items:center;gap:var(--s3);min-height:44px;padding:0 var(--s4);cursor:pointer;list-style:none}
+.ed-section>summary::-webkit-details-marker{display:none}
+.ed-section>summary::before{content:"";flex:none;width:6px;height:6px;border-right:1.5px solid var(--chalk-3);border-bottom:1.5px solid var(--chalk-3);transform:rotate(-45deg);transition:transform var(--t-fast)}
+.ed-section[open]>summary::before{transform:rotate(45deg)}
+.ed-section>summary:hover .ed-section-name{color:var(--chalk)}
+.ed-section-name{flex:none;font-size:var(--fs-3);font-weight:600;color:var(--chalk-2)}
+.ed-section[open] .ed-section-name{color:var(--chalk)}
+.ed-section-value{flex:1;min-width:0;font-size:var(--fs-2);color:var(--chalk-3);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-section-body{display:grid;gap:var(--s3);padding:var(--s1) var(--s4) var(--s4);border-top:1px solid var(--line)}
+.ed-section-body .template-section{margin:0;padding:0;border:0}
+.ed-section-body .template-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.ed-section-body .hook-field{display:grid;gap:6px;margin:0}
+.ed-section-body textarea,.ed-section-body .hook-field input{width:100%}
+.ed-foot{flex:none;display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;min-height:44px;padding:var(--s1) var(--s5);border-top:1px solid var(--line);background:var(--shell);font-size:var(--fs-2)}
+.ed-foot-gap{flex:1}
+.ed-status{color:var(--chalk-2)}.ed-status.warn{color:var(--roll)}.ed-status.bad{color:var(--take)}
+.ed-foot .fit-note{padding:2px var(--s1) 2px var(--s3)}
+@media (max-width:1100px){
+ .ed{height:auto;min-height:calc(100vh - 28px)}
+ .ed-body{grid-template-columns:minmax(0,1fr)}
+ .ed-stage{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+ .ed-panel{overflow:visible}
+ .ed .live-frame.edited.tall{height:min(60vh,520px)}
+}
+.ed-foot .footer-ready{margin-right:0}.ed-foot .footer-ready-panel{left:auto;right:0}
