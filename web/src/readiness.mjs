@@ -34,9 +34,12 @@ export function readiness(clip,job,exportInfo){
  else if(words(hook).length>9)add('hook',`Hook is ${words(hook).length} words`,'warn','Keep the on-screen hook to 9 words or fewer');
  else if(host&&![host.name,host.short].filter(Boolean).some(n=>nameRe(n).test(hook)))add('hook',`Hook doesn't name ${host.short||host.name}`,'warn',`Say who did it, like “${host.short||host.name} …”`);
  else add('hook','Short hook that says who','pass');
- // 3. Length that suits the format.
- const length=playLength(clip),moment=job?.moments?.[s.editTemplate||job?.options?.editTemplate];
- if(format!=='video'&&length>60)add('length',`Plays for ${Math.round(length)} s`,'fail','Cut it to 60 seconds or less');
+ // 3. Length that suits the format. A current export's own duration wins over the estimate. A clipper's Shorts edit plays up
+ // to 90 s (3 minutes when kept longer); past 1 min YouTube blocks a Short once it gets a copyright claim.
+ const current=!!exportInfo&&!clip.dirty&&Number(exportInfo.duration)>0,length=current?Number(exportInfo.duration):playLength(clip);
+ const moment=job?.moments?.[s.editTemplate||job?.options?.editTemplate],most=clip.allowLong?180:90;
+ if(format!=='video'&&length>most+.05)add('length',`Plays for ${Math.round(length)} s`,'fail',clip.allowLong?'Keep it under 3 minutes':'Cut it to 90 seconds or less, or choose Keep it longer in the editor');
+ else if(format!=='video'&&length>60.05)add('length',`Plays for ${Math.round(length)} s`,'warn','Over 1 min: YouTube blocks a Short this long if it gets a copyright claim (game music, songs). Cut it to 60 s if it has any.');
  else if(moment)add('length',`Plays for ${Math.round(length)} s`,length<moment.play[0]-2?'warn':'pass',`${moment.label}s play ${moment.play[0]}–${moment.play[1]} s; add setup before the payoff`);
  else if(length<20)add('length',`Plays for ${Math.round(length)} s`,'warn','Very short clips rarely hold attention; add setup');
  else if(format==='shorts'&&length<40&&!raw)add('length',`Plays for ${Math.round(length)} s`,'warn','Add setup: about a minute gives viewers the context before the payoff');
@@ -52,7 +55,8 @@ export function readiness(clip,job,exportInfo){
  // 6. A strong first line or a cold open (soft check).
  const opening=spoken.slice(0,8).map(w=>w.text).join(' ');
  const early=(clip.effects||[]).some(e=>e.at>=clip.start&&outputTime(clip,e.at)<=3);
- if(s.coldOpen||early||STRONG.test(opening))add('opening',s.coldOpen?'Cold open':early?'Effect in the first 3 seconds':'Strong first line','pass');
+ if(s.coldOpen&&!raw){/* check 1 already says it opens on the payoff */}
+ else if(s.coldOpen||early||STRONG.test(opening))add('opening',s.coldOpen?'Cold open':early?'Effect in the first 3 seconds':'Strong first line','pass');
  else add('opening','Slow start','warn','Turn on the cold open or add a zoom or sound in the first 3 seconds');
  // 7. The title is a who-did-what line, not a raw transcript quote.
  const title=String(clip.title||'').trim(),said=norm(clip.sourceContext?.transcript||spoken.map(w=>w.text).join(' '));

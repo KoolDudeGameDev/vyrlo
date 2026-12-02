@@ -60,24 +60,28 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  async function submit(exportNow:boolean){setError('');try{await onSave({start,end,title,wordEdits:{...Object.fromEntries(Object.keys(clip.wordEdits||{}).filter(k=>!(k in edits)).map(k=>[k,null])),...edits},settings:{...effects,style},cuts:normalizeCuts(cuts,start,end),parts,effects:effectsInside(fx,start,end,parts),allowLong:long,metadata:metadataEdited?{...uploadMetadata,tags:uploadMetadata.tags.map(t=>t.trim()).filter(Boolean)}:undefined},exportNow);}catch(e){setError((e as Error).message);}}
  async function autoLabels(){setLabelBusy(true);setError('');try{const r=await api<{labels:Effect[];effects:Effect[]}>(`/api/jobs/${job.id}/clips/${clip.id}/labels/ai`,{method:'POST',body:JSON.stringify({start,end,effects:fx})});setFx(r.effects);if(!r.labels.length)setError('The AI found no physical action to label in this clip.');}catch(e){setError((e as Error).message);}finally{setLabelBusy(false);}}
  async function newHook(){setHookBusy(true);setError('');try{const r=await api<{hook:string;titleOptions?:string[]}>(`/api/jobs/${job.id}/clips/${clip.id}/hook/ai`,{method:'POST',body:JSON.stringify({start,end,title})});setEffects({...effects,hookEnabled:true,hookText:r.hook});if(r.titleOptions?.length)setTitleOptions(o=>[...new Set([...r.titleOptions!,...o])]);}catch(e){setError((e as Error).message);}finally{setHookBusy(false);}}
- // Shorts: an edit past 58 s is shortened by the clip finder's rule (drop setup, keep the payoff) as one undo step, unless the
- // clipper keeps it longer (allowLong, up to 3 minutes). An undone fit is never redone for the same range.
- const wide=effects.outputFormat==='video',[long,setLong]=useState(clip.allowLong===true),[fitNote,setFitNote]=useState<{to:number;key:string}|null>(null),declined=useRef(new Set<string>());
+ // Shorts: a clipper's edit plays up to 90 s as it is (Reels, 90 s clips); nothing is shortened on its own. Past 90 s the
+ // footer offers "Fit to 90 s" (the clip finder's rule: drop setup, keep the payoff; one undo step) or "Keep it longer"
+ // (allowLong, up to 3 minutes).
+ const wide=effects.outputFormat==='video',[long,setLong]=useState(clip.allowLong===true),[fitNote,setFitNote]=useState<{to:number;key:string}|null>(null);
  // The server's played length for a range, once asked, wins over the editor's looser estimate.
  // Keyed on everything that changes how long the edit plays: the range, cuts, parts, freezes and replays, and the settings
  // that add time (cold open, skull ending, reveal hold) or trim it (pauses, loop ending).
  const lengthKey=(s:number,e:number,c:Range[],f:Effect[])=>JSON.stringify([s,e,c,parts,f.filter(x=>x.type==='freeze'||x.type==='replay').map(x=>[x.at,x.duration]),LENGTH_KEYS.map(k=>(effects as Record<string,unknown>)[k])]);
- const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>60.05,fitLive=useRef(0),[fitStuck,setFitStuck]=useState('');
- // Fit to 60 s (manual) explains when nothing can be fitted; the automatic fit stays quiet.
- async function fitNow(manual=false){const id=++fitLive.current,key=rangeKey,sent=effectsInside(fx,start,end,parts);setFitStuck('');try{const r=await api<{start:number;end:number;played:number;fitted:boolean;cuts:Range[];effects:Effect[]}>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:sent,settings:{...effects,style}})});
-  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.played});if(manual&&r.played>60.05)setFitStuck(key);return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);declined.current.add(key);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
-  set(d=>({start:r.start,end:r.end,cuts:r.cuts,fx:fitEffects(d.fx,sent,r.effects,r.start,r.end,parts)}));}catch(e){if(manual)setError((e as Error).message);}}
- // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any
- // edit past 50 s (or past 90 s of source) and fits it when it really plays over a minute.
- useEffect(()=>{if(wide||long||!loaded||!words.length||(played<=50&&end-start<=90)||declined.current.has(rangeKey)||measured?.key===rangeKey)return;const timer=setTimeout(fitNow,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,long,loaded,wide,played>50]);
+ const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>90.05,overMinute=!wide&&plays>60.05,fitLive=useRef(0),[fitStuck,setFitStuck]=useState('');
+ type Fit={start:number;end:number;played:number;measured:number;fitted:boolean;cuts:Range[];effects:Effect[]};
+ const askFit=(sent:unknown[])=>api<Fit>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:sent,settings:{...effects,style}})});
+ // Fit to 90 s: shortens the edit, or says why it can't.
+ async function fitNow(){const id=++fitLive.current,key=rangeKey,sent=effectsInside(fx,start,end,parts);setFitStuck('');try{const r=await askFit(sent);
+  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.measured});if(r.measured>90.05)setFitStuck(key);return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
+  set(d=>({start:r.start,end:r.end,cuts:r.cuts,fx:fitEffects(d.fx,sent,r.effects,r.start,r.end,parts)}));}catch(e){setError((e as Error).message);}}
+ // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any edit
+ // past 55 s (or past 90 s of source), kept-longer ones too, so the length shown is the length it plays. Measuring changes nothing.
+ async function measure(){const id=++fitLive.current,key=rangeKey;try{const r=await askFit(effectsInside(fx,start,end,parts));if(id===fitLive.current)setMeasured({key,played:r.measured});}catch{/* the estimate stands */}}
+ useEffect(()=>{if(wide||!loaded||!words.length||(played<=55&&end-start<=90)||measured?.key===rangeKey)return;const timer=setTimeout(measure,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,loaded,wide,played>55]);
  const keepLonger=()=>{if(fitNote?.key===rangeKey)undo();setLong(true);setFitNote(null);};
  const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20),wide||long?180:90);
- const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over the 60 s Shorts limit.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'');
+ const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over 90 s. Fit it, or keep it longer.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'');
  const pickRange=pick&&words[pick.a]&&words[pick.b]?{start:words[pick.a].start,end:words[pick.b].end}:null,pickInside=!!pickRange&&pickRange.start>=start-.01&&pickRange.end<=end+.01,pickOutside=!!pickRange&&(pickRange.end<=start||pickRange.start>=end);
  function cutPicked(){if(!pickRange||!pickInside)return;set({cuts:normalizeCuts([...cuts,pickRange],start,end)});setPick(null);secondClick.current=false;}
  function partFromPick(){if(!pickRange||!pickOutside||parts.length>=3)return;set({parts:[...parts,{start:Number(pickRange.start.toFixed(2)),end:Number(pickRange.end.toFixed(2))}]});setPick(null);secondClick.current=false;}
@@ -112,7 +116,7 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
   else if(FX_KEYS[k])addFx(FX_KEYS[k]);
   else if((e.key==='Delete'||e.key==='Backspace')&&selectedFx){e.preventDefault();setFx(fx.filter(x=>x.id!==selectedFx));setSelectedFx(null);}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&v&&!(e.target as HTMLElement).closest('[role=tablist]')){e.preventDefault();v.currentTime=Math.max(0,v.currentTime+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:.1));}}
- const draft:Clip={...clip,start,end,title,settings:{...effects,style},cuts,parts,effects:fx,wordEdits:edits};
+ const draft:Clip={...clip,start,end,title,settings:{...effects,style},cuts,parts,effects:fx,wordEdits:edits,allowLong:long,dirty:clip.dirty||canUndo};
  // "Reset style": the project's own look (what new clips in it get), keeping this clip's trims, cuts and words.
  const projectLook={...job.options,hookText:'',contextText:onScreen(String(job.options.contextText??''),job.title)} as Partial<Settings>&EngagementSettings,projectStyle=String(job.options.style);
  const styleChanged=style!==projectStyle||[...new Set([...Object.keys(projectLook),'hookEnabled','editTemplate'])].some(k=>JSON.stringify((effects as Record<string,unknown>)[k]??null)!==JSON.stringify((projectLook as Record<string,unknown>)[k]??null));
@@ -183,10 +187,10 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
    </div>
   </div>
   <footer className="ed-foot">
-   <span className={problem?'ed-status bad':overShorts?'ed-status warn':'ed-status'} role="status">{problem||(overShorts?`${playsText} · over the 60 s Shorts limit`:`${playsText}${wide?'':' · fits Shorts'}${cutSeconds?` · ${cutSeconds.toFixed(1)} s cut`:''}${parts.length?` · ${parts.length} extra part${parts.length===1?'':'s'}`:''}`)}</span>
-   {fitNote?.key===rangeKey&&<span className="fit-note"><span>Shortened to {Math.round(fitNote.to)} s to fit Shorts</span><button type="button" className="btn-text btn-sm" onClick={undo}>Undo</button><button type="button" className="btn-text btn-sm" onClick={keepLonger}>Keep it longer</button></span>}
-   {fitStuck===rangeKey&&overShorts&&<span className="fit-note" role="status">Can’t get this under a minute without cutting into the payoff. Trim it by hand, or keep it longer.</span>}
-   {overShorts&&!trimProblem&&plays<=180.05&&<span className="fit-actions"><button type="button" className="btn btn-sm" onClick={()=>{declined.current.delete(rangeKey);setLong(false);fitNow(true);}}>Fit to 60 s</button>{!long&&<button type="button" className="btn-text btn-sm" title="Keep it up to 3 minutes; YouTube allows longer Shorts" onClick={keepLonger}>Keep it longer</button>}</span>}
+   <span className={problem?'ed-status bad':overMinute?'ed-status warn':'ed-status'} role="status">{problem||(`${playsText}${wide?'':overShorts?' · kept longer than 90 s':overMinute?' · over 1 min: YouTube blocks a Short this long if it gets a copyright claim':' · fits Shorts'}${cutSeconds?` · ${cutSeconds.toFixed(1)} s cut`:''}${parts.length?` · ${parts.length} extra part${parts.length===1?'':'s'}`:''}`)}</span>
+   {fitNote?.key===rangeKey&&<span className="fit-note"><span>Shortened to {Math.round(fitNote.to)} s</span><button type="button" className="btn-text btn-sm" onClick={undo}>Undo</button><button type="button" className="btn-text btn-sm" onClick={keepLonger}>Keep it longer</button></span>}
+   {fitStuck===rangeKey&&overShorts&&<span className="fit-note" role="status">Can’t get this under 90 s without cutting into the payoff. Trim it by hand, or keep it longer.</span>}
+   {overShorts&&!trimProblem&&plays<=180.05&&<span className="fit-actions"><button type="button" className="btn btn-sm" onClick={()=>{setLong(false);fitNow();}}>Fit to 90 s</button>{!long&&<button type="button" className="btn-text btn-sm" title="Keep it up to 3 minutes; YouTube allows longer Shorts" onClick={keepLonger}>Keep it longer</button>}</span>}
    <span className="ed-foot-gap"/>
    <details className="footer-ready"><summary><ReadyCheck clip={draft} job={job} compact/><span>Checklist</span></summary><div className="footer-ready-panel"><ReadyCheck clip={draft} job={job}/></div></details>
    {styleChanged&&<button type="button" className="btn-text btn-sm" title="Template, captions, hook and look go back to this project's defaults. Trims and cuts stay." onClick={resetStyle}><RotateCcw size={14}/>Reset style</button>}

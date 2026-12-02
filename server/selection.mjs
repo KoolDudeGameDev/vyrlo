@@ -2,8 +2,10 @@ import {chatSignal} from './twitch-chat.mjs';import {lessonBonus} from './learni
 import {randomUUID} from 'node:crypto';
 import {laugh,strong,clipCue,clamp,maskProfanity,dropProfanity,loudness,cueSums,categoryScores} from './moments.mjs';import {clipPeople} from './people.mjs';import {EDIT_TEMPLATES} from './templates.mjs';import {crowdWeight} from './twitch-clips.mjs';
 const CATEGORIES=['funny','highlight','clippable'];
-/** Shorts play at most 60 s (longer ones are blocked worldwide once a Content ID claim lands); the source window may run to 90 s because pauses are trimmed. */
-export const PLAY_MAX=60,SPAN_MAX=90;
+/** The clip finder keeps Shorts to 60 s played (longer ones are blocked worldwide once a Content ID claim lands); the source
+ * window may run to 90 s because pauses are trimmed. A clipper's own edit may play up to EDIT_MAX (Reels, 90 s clips); past
+ * that the editor offers to shorten it or keep it longer (up to 3 minutes). */
+export const PLAY_MAX=60,SPAN_MAX=90,EDIT_MAX=90;
 const MAX_CANDIDATES=30;
 /**
  * Templates built around one kind of moment (the meme edits) carry a `moment` shape: played length `play` [lo,hi] s,

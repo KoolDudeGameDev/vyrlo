@@ -37,10 +37,10 @@ const json=(method,body)=>({method,headers:{'content-type':'application/json'},b
 
 test('PATCH accepts cuts, parts and effects, checks the played length, and marks the clip for re-export',async t=>{
  const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}`;
- let r=await fetch(url,json('PATCH',{start:100,end:170,cuts:[{start:110,end:130}],effects:[{id:'z1',type:'zoom',at:105,sound:'impact/hit_01'}]}));assert.equal(r.status,200,await r.clone().text());
+ let r=await fetch(url,json('PATCH',{start:100,end:200,cuts:[{start:110,end:130}],effects:[{id:'z1',type:'zoom',at:105,sound:'impact/hit_01'}]}));assert.equal(r.status,200,await r.clone().text());
  let clip=await r.json();assert.equal(clip.cuts.length,1);assert.equal(clip.effects[0].type,'zoom');assert.equal(clip.dirty,true);
- r=await fetch(url,json('PATCH',{start:100,end:170}));assert.equal(r.status,200,'70 s span plays 50 s thanks to the kept cut');assert.equal((await r.json()).cuts.length,1);
- r=await fetch(url,json('PATCH',{cuts:[]}));assert.equal(r.status,400);assert.match((await r.json()).error,/plays for 70 seconds/);
+ r=await fetch(url,json('PATCH',{start:100,end:200}));assert.equal(r.status,200,'100 s span plays 80 s thanks to the kept cut');assert.equal((await r.json()).cuts.length,1);
+ r=await fetch(url,json('PATCH',{cuts:[]}));assert.equal(r.status,400);assert.match((await r.json()).error,/plays for 100 seconds/);
  r=await fetch(url,json('PATCH',{start:100,end:125,parts:[{start:400,end:410}]}));assert.equal(r.status,200);clip=await r.json();assert.deepEqual(clip.parts,[{start:400,end:410}]);assert.ok(clip.words.some(w=>w.start>=400),'part words are kept for captions');
  r=await fetch(url,json('PATCH',{effects:[{id:'bad',type:'zoom',at:50}]}));assert.equal(r.status,400);assert.match((await r.json()).error,/inside the clip/);
  r=await fetch(url,json('PATCH',{start:0,end:200}));assert.equal(r.status,400);
@@ -74,28 +74,30 @@ test('music library lists, serves and accepts tracks with safe names',async t=>{
  assert.ok(fs.readdirSync(path.join(store.root,'music-library')).every(n=>!n.startsWith('incoming-')),'no leftovers');
 });
 
-test('fit shortens an edit to 60 s by moving the start, keeps the payoff, and saves nothing',async t=>{
+test('fit shortens an edit to 90 s by moving the start, keeps the payoff, reports the length before, and saves nothing',async t=>{
  const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}/fit`;
  store.update(job.id,{clips:store.get(job.id).clips.map(c=>({...c,peakAt:70}))});
- // The stored payoff sits at 170 s on the source (100 + 70); a 90 s span plays about 90 s.
- let r=await fetch(url,json('POST',{start:100,end:190,cuts:[{start:105,end:107}],effects:[{id:'z1',type:'zoom',at:104},{id:'z2',type:'zoom',at:175}]}));assert.equal(r.status,200,await r.clone().text());
- const fit=await r.json();assert.equal(fit.fitted,true);assert.ok(fit.played<=60&&fit.played>50,`plays ${fit.played}`);
- assert.ok(fit.start>100&&fit.start<=162,'the start moved later, at least 8 s before the payoff');assert.equal(fit.end,190,'the ending stays');
+ // The stored payoff sits at 170 s on the source (100 + 70); a 100 s span plays about 100 s.
+ let r=await fetch(url,json('POST',{start:100,end:200,cuts:[{start:105,end:107}],effects:[{id:'z1',type:'zoom',at:104},{id:'z2',type:'zoom',at:175}]}));assert.equal(r.status,200,await r.clone().text());
+ const fit=await r.json();assert.equal(fit.fitted,true);assert.ok(fit.played<=90&&fit.played>80,`plays ${fit.played}`);assert.ok(fit.measured>95,`measured before ${fit.measured}`);
+ assert.ok(fit.start>100&&fit.start<=162,'the start moved later, at least 8 s before the payoff');assert.equal(fit.end,200,'the ending stays');
  assert.deepEqual(fit.cuts,[],'a cut before the new start goes');assert.deepEqual(fit.effects.map(e=>e.id),['z2'],'effects before the new start go');
  assert.equal(store.get(job.id).clips[0].start,100,'fit is read-only');
- r=await fetch(url,json('POST',{start:100,end:140}));const short=await r.json();assert.equal(short.fitted,false);assert.equal(short.start,100);assert.ok(short.played<=40);
+ r=await fetch(url,json('POST',{start:100,end:140}));const short=await r.json();assert.equal(short.fitted,false);assert.equal(short.start,100);assert.ok(short.played<=40);assert.equal(short.measured,short.played);
+ r=await fetch(url,json('POST',{start:100,end:175}));const mid=await r.json();assert.equal(mid.fitted,false,'75 s plays as it is: no shortening under 90 s');assert.ok(mid.measured>70);
  r=await fetch(url,json('POST',{start:100,end:400}));assert.equal(r.status,400,'over 3 minutes of source is refused');
 });
 
-test('PATCH over 60 s needs allowLong, which keeps up to 3 minutes and is stored on the clip',async t=>{
+test('PATCH: a Short may play up to 90 s; past that it needs allowLong, which keeps up to 3 minutes and is stored on the clip',async t=>{
  const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}`;
- let r=await fetch(url,json('PATCH',{start:100,end:190}));assert.equal(r.status,400);assert.match((await r.json()).error,/between 10 and 60/);
- r=await fetch(url,json('PATCH',{start:100,end:190,allowLong:true}));assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).allowLong,true);
+ let r=await fetch(url,json('PATCH',{start:100,end:175}));assert.equal(r.status,200,'75 s is fine without keeping it longer: '+await r.clone().text());assert.notEqual((await r.json()).allowLong,true);
+ r=await fetch(url,json('PATCH',{start:100,end:200}));assert.equal(r.status,400);assert.match((await r.json()).error,/between 10 and 90/);
+ r=await fetch(url,json('PATCH',{start:100,end:200,allowLong:true}));assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).allowLong,true);
  r=await fetch(url,json('PATCH',{title:'Still long'}));assert.equal(r.status,200,'the stored choice holds for later saves');
  r=await fetch(url,json('PATCH',{allowLong:'yes'}));assert.equal(r.status,400);
- r=await fetch(url,json('PATCH',{allowLong:false}));assert.equal(r.status,400,'turning it off re-applies the 60 s rule');
+ r=await fetch(url,json('PATCH',{allowLong:false}));assert.equal(r.status,400,'turning it off re-applies the 90 s rule');
  r=await fetch(url,json('PATCH',{start:100,end:300,allowLong:true}));assert.equal(r.status,400,'over 3 minutes is refused');
- assert.equal(store.get(job.id).clips[0].end,190);
+ assert.equal(store.get(job.id).clips[0].end,200);
 });
 
 test('moving the start keeps the payoff on the same moment of the stream',async t=>{
@@ -113,23 +115,24 @@ test('fit also keeps a Shorts edit within 90 s of source, keeping the payoff',as
  fs.writeFileSync(path.join(store.folder(job.id),'transcript.json'),JSON.stringify({words,duration:600}));
  store.update(job.id,{clips:store.get(job.id).clips.map(c=>({...c,peakAt:80}))});// payoff at 180 s
  const r=await fetch(url,json('POST',{start:100,end:200}));assert.equal(r.status,200,await r.clone().text());const fit=await r.json();
- assert.equal(fit.fitted,true);assert.ok(fit.end-fit.start<=90,`span ${fit.end-fit.start}`);assert.ok(fit.start<=180&&fit.end>=180,'the payoff stays inside');assert.ok(fit.played<=60);
+ assert.equal(fit.fitted,true);assert.ok(fit.end-fit.start<=90,`span ${fit.end-fit.start}`);assert.ok(fit.start<=180&&fit.end>=180,'the payoff stays inside');assert.ok(fit.played<=90);
 });
 
-test('a style or template that pushes a Short past 60 s applies as it is: same range and effects, kept longer',async t=>{
+test('a style or template that pushes a Short past 90 s applies as it is: same range and effects, kept longer',async t=>{
  const {store,app,job,clipId}=fixture(t),base=await listen(t,app),{playedLength}=await import('../server/edl.mjs');
  const words=JSON.parse(fs.readFileSync(path.join(store.folder(job.id),'transcript.json'),'utf8')).words,longId=randomUUID();
  const zoom={id:'z',type:'zoom',at:101,duration:.5},shortId=randomUUID();
- const reset=end=>store.update(job.id,{clips:[{...store.get(job.id).clips[0],start:100,end,peakAt:50,effects:[zoom],dirty:false},{id:shortId,start:300,end:330,title:'Short',kept:true,settings:{editTemplate:'context-hit'},dirty:false}]});
- // The skull ending adds about 3 s: 100–159 plays 59 s before, 61.9 s after.
- reset(159);let r=await fetch(`${base}/api/styles`,json('POST',{name:'Skull',settings:{skullEnding:true}}));const style=await r.json();
+ const reset=end=>store.update(job.id,{clips:[{...store.get(job.id).clips[0],start:100,end,peakAt:50,effects:[zoom],allowLong:false,dirty:false},{id:shortId,start:300,end:330,title:'Short',kept:true,settings:{editTemplate:'context-hit'},dirty:false}]});
+ // The skull ending adds about 3 s: 100–188 plays 88 s before, 90.9 s after; 100–159 (61.9 s after) needs nothing.
+ reset(188);let r=await fetch(`${base}/api/styles`,json('POST',{name:'Skull',settings:{skullEnding:true}}));const style=await r.json();
  r=await fetch(`${base}/api/jobs/${job.id}/styles/apply`,json('POST',{styleId:style.id,clipIds:[clipId,shortId]}));assert.equal(r.status,200,await r.clone().text());
- let [c,short]=(await r.json()).clips;assert.equal(c.settings.skullEnding,true);assert.ok(playedLength(words,c,c.settings)>60,'it really plays past a minute');
- assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,159,['z']],'range and effects untouched');assert.equal(c.allowLong,true,'kept longer, so the editor won\'t shorten it or block Save');
- assert.notEqual(short.allowLong,true,'a clip still under a minute is not marked');
+ let [c,short]=(await r.json()).clips;assert.equal(c.settings.skullEnding,true);assert.ok(playedLength(words,c,c.settings)>90,'it really plays past 90 s');
+ assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,188,['z']],'range and effects untouched');assert.equal(c.allowLong,true,'kept longer, so the editor won\'t shorten it or block Save');
+ assert.notEqual(short.allowLong,true,'a clip still under 90 s is not marked');
+ reset(159);r=await fetch(`${base}/api/jobs/${job.id}/styles/apply`,json('POST',{styleId:style.id,clipIds:[clipId]}));c=(await r.json()).clips[0];assert.notEqual(c.allowLong,true,'61.9 s is within 90 s');
  // The Skull Ending template adds the same.
- reset(159);r=await fetch(`${base}/api/jobs/${job.id}/templates`,json('POST',{templateId:'skull-ending',clipIds:[clipId]}));assert.equal(r.status,200,await r.clone().text());
- c=(await r.json()).clips[0];assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,159,['z']]);assert.equal(c.allowLong,true);
+ reset(188);r=await fetch(`${base}/api/jobs/${job.id}/templates`,json('POST',{templateId:'skull-ending',clipIds:[clipId]}));assert.equal(r.status,200,await r.clone().text());
+ c=(await r.json()).clips[0];assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,188,['z']]);assert.equal(c.allowLong,true);
  // And saving it from the editor afterwards is accepted.
- r=await fetch(`${base}/api/jobs/${job.id}/clips/${clipId}`,json('PATCH',{start:100,end:159}));assert.equal(r.status,200,await r.clone().text());
+ r=await fetch(`${base}/api/jobs/${job.id}/clips/${clipId}`,json('PATCH',{start:100,end:188}));assert.equal(r.status,200,await r.clone().text());
 });

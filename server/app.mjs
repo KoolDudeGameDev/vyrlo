@@ -5,7 +5,7 @@ import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from '.
 import {EDIT_TEMPLATES,CAPTION_FONTS,applyTemplate} from './templates.mjs';import {CAPTION_STYLES} from './captions.mjs';import {run} from './process.mjs';import {randomUUID} from 'node:crypto';
 import {PostingQueue} from './posting.mjs';import {UploadLog,guardUploads} from './upload-log.mjs';import {SUMMARY_FORMATS} from './summary.mjs';import {writeMetadataAI,metadataProvider} from './metadata-ai.mjs';import {streamPeople,clipPeople} from './people.mjs';import {probe} from './process.mjs';
 
-import {validateClipEdits} from './clip-edits.mjs';import {styleBook} from './styles.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength,fitPlayed} from './edl.mjs';import {PLAY_MAX,SPAN_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
+import {validateClipEdits} from './clip-edits.mjs';import {styleBook} from './styles.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength,fitPlayed} from './edl.mjs';import {SPAN_MAX,EDIT_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
 // Sound and publishing routes live in their own modules.
 import {registerSoundRoutes} from './sounds.mjs';import {registerCreatorRoutes} from './creators.mjs';import {registerPublishRoutes} from './publish-routes.mjs';
 import {TikTokClient,TikTokDrafts,registerTikTokRoutes,tiktokVideoError} from './tiktok.mjs';
@@ -184,7 +184,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.patch('/api/jobs/:id/clips/:clipId',(req,res)=>{
   const job=get(req);editable(job);const index=job.clips.findIndex(c=>c.id===req.params.clipId);if(index<0)throw fail('Clip not found',404);const old=job.clips[index],body=req.body;let start=body.start??old.start,end=body.end??old.end;
   if(typeof start!=='number'||typeof end!=='number'||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>job.metadata.duration||end<=start||end-start>180)throw fail('Choose a range of up to 3 minutes within the source');
-  // Cuts and extra parts are source ranges; the 60 s rule applies to what plays after pause trimming, not to the span.
+  // Cuts and extra parts are source ranges; the 90 s rule applies to what plays after pause trimming, not to the span.
   const moments=validateClipEdits(body,{...old,start,end},{duration:job.metadata.duration}),cuts=moments.cuts??(old.cuts||[]).filter(c=>c.start>=start&&c.end<=end),parts=moments.parts??old.parts??[];
   // Meme templates make shorter clips (from 10 s); everything else needs 20 s of source.
   const least=Math.min(20,momentShape({...job.options,...old.settings,...(body.settings||{})})?.min??20);if(end-start<least)throw fail(`Choose at least ${least} seconds of source footage`);
@@ -199,7 +199,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   // Raw clips (and projects without words) are cut as they are; spoken clips snap out to whole words.
   // Shorts play for a minute at most unless the clipper chose to keep it longer (allowLong, up to YouTube's 3 minutes);
   // a 16:9 video can run the full 3 minutes.
-  const look=validateOptions({...job.options,...old.settings,...(body.settings||{})}),rawEdit=look.rawClip||!transcript.words.length,long=body.allowLong??old.allowLong===true,most=look.outputFormat==='video'||long?180:PLAY_MAX;
+  const look=validateOptions({...job.options,...old.settings,...(body.settings||{})}),rawEdit=look.rawClip||!transcript.words.length,long=body.allowLong??old.allowLong===true,most=look.outputFormat==='video'||long?180:EDIT_MAX;
   if(!main.length&&!rawEdit)throw fail('Choose a range containing speech');if(main.length){start=Math.max(0,Math.min(start,main[0].start));end=Math.min(job.metadata.duration,Math.max(end,main.at(-1).end));}const plays=playing(edited,start,end);if(plays<(rawEdit?1:10)||plays>most)throw fail(rawEdit?`This clip plays for ${Math.round(plays)} seconds; keep it between 1 and ${most} seconds`:`This edit plays for ${Math.round(plays)} seconds after pauses are trimmed; keep it between 10 and ${most} seconds`);
   const words=[...main,...edited.filter(w=>parts.some(p=>w.end>p.start&&w.start<p.end))];
   const options=validateOptions({...job.options,...old.settings,...(body.settings||{})});// The payoff stays on the same moment of the stream when the start moves (peakAt is relative to the start).
@@ -218,12 +218,13 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   // The payoff stays where it is on the source, whatever the clipper did to the start.
   const payoff=Number.isFinite(old.peakAt)?old.start+old.peakAt:null,clip={...old,start,end,cuts,parts,effects,peakAt:payoff===null?undefined:Math.min(end,Math.max(start,payoff))-start};
   const out=fitShort(words,clip,options);
-  res.json({start:out.start,end:out.end,played:+playedLength(words,out,options).toFixed(1),fitted:out!==clip,cuts:out.cuts,effects:out.effects});
+  // `measured`: how long the edit as sent plays (cold open, replays and endings counted); `played`: after the fit.
+  res.json({start:out.start,end:out.end,played:+playedLength(words,out,options).toFixed(1),measured:+playedLength(words,clip,options).toFixed(1),fitted:out!==clip,cuts:out.cuts,effects:out.effects});
  });
- /** A clip fitted by the clip finder's rule (drop setup, keep the payoff) to 60 s played, or 3 minutes for videos; Shorts
+ /** A clip fitted by the clip finder's rule (drop setup, keep the payoff) to 90 s played, or 3 minutes for videos; Shorts
   * also stay within 90 s of source. Cuts and effects outside the new range go. Returns the same clip when it already fits. */
  function fitShort(words,clip,options){
-  let out=fitPlayed(words,clip,options,options.outputFormat==='video'?180:PLAY_MAX);
+  let out=fitPlayed(words,clip,options,options.outputFormat==='video'?180:EDIT_MAX);
   // Within 90 s of source (the editor's limit): drop setup from the start, unless that would cut into the 8 s before the
   // payoff; then the end comes in instead.
   if(options.outputFormat!=='video'&&out.end-out.start>SPAN_MAX){
@@ -236,12 +237,12 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   const inside=t=>t>=out.start&&t<=out.end||(clip.parts||[]).some(p=>t>=p.start&&t<=p.end);
   return {...out,cuts:(clip.cuts||[]).map(c=>({start:Math.max(c.start,out.start),end:Math.min(c.end,out.end)})).filter(c=>c.end-c.start>=.1),effects:(clip.effects||[]).filter(f=>inside(f.at))};
  }
- /** A new look can add time (skull ending, cold open, a reveal hold). A Short it pushes past 60 s keeps its range and is
+ /** A new look can add time (skull ending, cold open, a reveal hold). A Short it pushes past 90 s keeps its range and is
   * marked kept longer (up to 3 minutes), as if the clipper chose "Keep it longer": nothing is cut, and the editor won't
   * shorten it or refuse to save it. `transcript` reads the project's transcript once per request. */
  function refit(clip,transcript){
   const o=clip.settings;if(o.outputFormat==='video'||o.rawClip||clip.allowLong===true)return clip;
-  const words=transcript().words||[];return words.length&&playedLength(words,clip,o)>PLAY_MAX+.05?{...clip,allowLong:true}:clip;
+  const words=transcript().words||[];return words.length&&playedLength(words,clip,o)>EDIT_MAX+.05?{...clip,allowLong:true}:clip;
  }
  const transcriptOf=job=>{let t;return ()=>t??=(()=>{try{return JSON.parse(fs.readFileSync(path.join(store.folder(job.id),'transcript.json'),'utf8'));}catch{return {words:[]};}})();};
  // Whole-stream timeline, hand-picked clips and swaps (docs/EDIT-CONTRACT.md).
@@ -250,14 +251,14 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   const folder=store.folder(job.id);
   // Raw projects have no transcript: the range is cut as it is, no speech needed.
   if(job.options.rawClip){const look=base.settings||job.clips.find(c=>c.kept)?.settings||{},length=range.end-range.start,{start,end}=range;if(length<1||length>SPAN_MAX)throw fail(`Choose a 1–${SPAN_MAX} second moment`);
-   const settings=validateOptions({...job.options,...look,hookText:''});if(settings.outputFormat!=='video'&&length>PLAY_MAX)throw fail(`Shorts play for ${PLAY_MAX} seconds at most; pick a shorter range`);
+   const settings=validateOptions({...job.options,...look,hookText:''});if(settings.outputFormat!=='video'&&length>EDIT_MAX)throw fail(`Shorts play for ${EDIT_MAX} seconds at most; pick a shorter range`);
    return {...rawClip(job,{start:+start.toFixed(3),end:+end.toFixed(3),score:base.score,peakAt:base.peakAt,loud:1,action:0},settings),reasons:base.reasons||['Picked by hand on the stream timeline'],dirty:true};}
   // Fast-scanned streams only transcribed their likely moments; a range picked elsewhere is transcribed now.
   await ensureTranscribed(job,folder,range.start,range.end);
   const transcript=JSON.parse(fs.readFileSync(path.join(folder,'transcript.json'),'utf8')),all=transcript.words||[];let {start,end}=range;
   const i=all.findIndex(w=>w.end>start),j=all.findLastIndex(w=>w.start<end);if(i<0||j<i||all[i].start>=end)throw fail('Choose a range containing speech');
   start=Math.max(0,Math.min(start,all[i].start));end=Math.min(job.metadata.duration,Math.max(end,all[j].end));const least=Math.min(20,momentShape({...job.options,...(base.settings||{})})?.min??20);if(end-start<least||end-start>SPAN_MAX)throw fail(`Choose a ${least}–${SPAN_MAX} second moment`);
-  const plays=playedLength(all,{start,end},{...job.options,...(base.settings||{})});if(plays>PLAY_MAX)throw fail(`This moment plays for ${Math.round(plays)} seconds after pauses are trimmed; pick a shorter range (${PLAY_MAX} s at most)`);
+  const plays=playedLength(all,{start,end},{...job.options,...(base.settings||{})});if(plays>EDIT_MAX)throw fail(`This moment plays for ${Math.round(plays)} seconds after pauses are trimmed; pick a shorter range (${EDIT_MAX} s at most)`);
   const words=all.slice(i,j+1),{ratio,peak}=loudness(transcript).at(start,end),scores=categoryScores({cues:cueSums(all),i,j,ratio,peak,opening:words.slice(0,8).map(w=>w.text).join(' '),density:words.length/(end-start)});
   const category=base.category||['funny','highlight','clippable'].reduce((a,b)=>scores[b]>scores[a]?b:a),look=base.settings||job.clips.find(c=>c.kept)?.settings||{};
   const clip={id:randomUUID(),start:+start.toFixed(3),end:+end.toFixed(3),title:'',hook:'',score:base.score??Math.round(Math.min(99,40+scores[category]/2)),reasons:base.reasons||['Picked by hand on the stream timeline'],category,peakAt:base.peakAt??+((end-start)*.6).toFixed(2),kept:true,dirty:true,settings:validateOptions({...job.options,...look,hookText:''}),words,cuts:[],parts:[],effects:[],titleOptions:[]};
