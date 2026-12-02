@@ -49,3 +49,15 @@ test('updates: only a Vyrlo installer from the releases repo is accepted',async(
  await assert.rejects(installUpdate({asset:{name:'..\\evil.exe',url:URL,size:4},root:folder(),busy:false}),/installer/);
  await assert.rejects(installUpdate({asset:{name:'Vyrlo-Setup-1.2.0.exe',url:'https://evil.example/Vyrlo-Setup-1.2.0.exe',size:4},root:folder(),busy:false}),/installer/);
 });
+test('updates: work that starts during the download stops the update before the installer runs',async()=>{
+ let calls=0,ran=false;const busy=()=>++calls>1;
+ const fetchImpl=async()=>({ok:true,status:200,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
+ await assert.rejects(installUpdate({asset:{name:'Vyrlo-Setup-1.2.0.exe',url:URL,size:4},root:folder(),busy,fetchImpl,spawnImpl:()=>{ran=true;},exit:()=>{}}),/still running/);
+ assert.equal(ran,false);
+});
+test('updates: an older downloaded installer is removed',async()=>{
+ const root=folder(),tmp=path.join(root,'.cache','tmp');fs.mkdirSync(tmp,{recursive:true});fs.writeFileSync(path.join(tmp,'Vyrlo-Setup-1.1.0.exe'),'old');
+ const fetchImpl=async()=>({ok:true,status:200,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
+ await installUpdate({asset:{name:'Vyrlo-Setup-1.2.0.exe',url:URL,size:4},root,busy:false,fetchImpl,spawnImpl:()=>{},exit:()=>{}});
+ assert.deepEqual(fs.readdirSync(tmp),['Vyrlo-Setup-1.2.0.exe']);
+});

@@ -34,21 +34,36 @@ export async function checkUpdates({fetchImpl=fetch,version=VERSION,root=ROOT}={
  return {...base,status:'available',latest,notes:String(release.body||'').trim(),asset,page:release.html_url};
 }
 
-/** Starts the installer a few seconds after this server has exited, so no Vyrlo file is in use while it copies. */
-function startInstaller(file){
- spawn('powershell',['-NoProfile','-WindowStyle','Hidden','-Command','Start-Sleep -Seconds 3; Start-Process -FilePath $env:VYRLO_SETUP -ArgumentList "/SILENT /SUPPRESSMSGBOXES /NORESTART"'],
-  {env:{...process.env,VYRLO_SETUP:file},detached:true,stdio:'ignore',windowsHide:true}).unref();
+/** Starts the installer a few seconds after this server has exited, so no Vyrlo file is in use while it copies.
+ * /DIR keeps the update in this copy's folder even if Vyrlo was also installed somewhere else. */
+function startInstaller(file,root=ROOT){
+ spawn('powershell',['-NoProfile','-WindowStyle','Hidden','-Command','Start-Sleep -Seconds 3; Start-Process -FilePath $env:VYRLO_SETUP -ArgumentList ("/SILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"" + $env:VYRLO_DIR + "`"")'],
+  {env:{...process.env,VYRLO_SETUP:file,VYRLO_DIR:root},detached:true,stdio:'ignore',windowsHide:true}).unref();
 }
 
-/** Downloads asset into .cache\tmp, checks its size, starts it and exits. Throws (nothing started) on any problem. */
-export async function installUpdate({asset,root=ROOT,busy,fetchImpl=fetch,spawnImpl=startInstaller,exit=()=>setTimeout(()=>process.exit(0),500)}){
+let inFlight=false;
+const BUSY='A job is still running. Wait for it to finish (or cancel it), then update.';
+/**
+ * Downloads asset into .cache\tmp, checks its size, starts it and exits. Throws (nothing started) on any problem.
+ * busy: true/false or a function, asked before the download and again just before the installer starts.
+ */
+export async function installUpdate({asset,root=ROOT,busy,fetchImpl=fetch,spawnImpl=startInstaller,exit=()=>setTimeout(()=>process.exit(0),500),timeoutMs=30*60*1000}){
+ const isBusy=()=>typeof busy==='function'?!!busy():!!busy;
  if(!asset||!INSTALLER.test(String(asset.name))||!String(asset.url).startsWith(DOWNLOADS))throw new Error('That download is not a Vyrlo installer.');
- if(busy)throw new Error('A job is still running. Wait for it to finish (or cancel it), then update.');
- const response=await fetchImpl(asset.url,{headers:{'user-agent':'Vyrlo'}});
- if(!response.ok)throw new Error(`The update didn’t download (error ${response.status}). Try again.`);
- const bytes=Buffer.from(await response.arrayBuffer());
- if(Number.isFinite(asset.size)&&bytes.length!==asset.size)throw new Error('The update download is incomplete. Check your internet connection and try again.');
- const folder=path.join(root,'.cache','tmp'),file=path.join(folder,asset.name);
- fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(file,bytes);
- spawnImpl(file);exit();
+ if(isBusy())throw new Error(BUSY);
+ if(inFlight)throw new Error('The update is already downloading.');
+ inFlight=true;
+ try{
+  const response=await fetchImpl(asset.url,{headers:{'user-agent':'Vyrlo'},signal:AbortSignal.timeout(timeoutMs)});
+  if(!response.ok)throw new Error(`The update didn’t download (error ${response.status}). Try again.`);
+  const bytes=Buffer.from(await response.arrayBuffer());
+  if(Number.isFinite(asset.size)&&bytes.length!==asset.size)throw new Error('The update download is incomplete. Check your internet connection and try again.');
+  const folder=path.join(root,'.cache','tmp'),file=path.join(folder,asset.name);
+  fs.mkdirSync(folder,{recursive:true});
+  // Older installers from earlier updates are no longer needed.
+  for(const old of fs.readdirSync(folder))if(INSTALLER.test(old)&&old!==asset.name)fs.rmSync(path.join(folder,old),{force:true});
+  fs.writeFileSync(file,bytes);
+  if(isBusy())throw new Error(BUSY);
+  spawnImpl(file,root);exit();
+ }finally{inFlight=false;}
 }
