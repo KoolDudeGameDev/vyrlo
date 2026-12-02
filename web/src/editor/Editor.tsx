@@ -76,11 +76,14 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
   if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.measured});if(r.measured>90.05)setFitStuck(key);return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
   set(d=>({start:r.start,end:r.end,cuts:r.cuts,fx:fitEffects(d.fx,sent,r.effects,r.start,r.end,parts)}));}catch(e){setError((e as Error).message);}}
  // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any edit
- // past 55 s (or past 90 s of source), kept-longer ones too, so the length shown is the length it plays. Measuring changes nothing.
- async function measure(){const id=++fitLive.current,key=rangeKey;try{const r=await askFit(effectsInside(fx,start,end,parts));if(id===fitLive.current)setMeasured({key,played:r.measured});}catch{/* the estimate stands */}}
- useEffect(()=>{if(wide||!loaded||!words.length||(played<=55&&end-start<=90)||measured?.key===rangeKey)return;const timer=setTimeout(measure,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,loaded,wide,played>55]);
+ // past 50 s (or past 90 s of source), kept-longer ones too, so the length shown is the length it plays. Measuring changes nothing.
+ const measureLive=useRef(0);
+ async function measure(){const id=++measureLive.current,key=rangeKey;try{const r=await askFit(effectsInside(fx,start,end,parts));if(id===measureLive.current)setMeasured(m=>m?.key===key?m:{key,played:r.measured});}catch{/* the estimate stands */}}
+ useEffect(()=>{if(wide||!loaded||!words.length||(played<=50&&end-start<=90)||measured?.key===rangeKey)return;const timer=setTimeout(measure,500);return()=>{clearTimeout(timer);measureLive.current++;};},[rangeKey,loaded,wide,played>50]);
  const keepLonger=()=>{if(fitNote?.key===rangeKey)undo();setLong(true);setFitNote(null);};
- const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20),wide||long?180:90);
+ // The play length decides (up to 90 s, or 3 minutes kept longer), not the source span: pauses are trimmed, so a Short's
+ // range may run to 3 minutes of the stream. Fit to 90 s also brings the range back within 90 s.
+ const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20),180);
  const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over 90 s. Fit it, or keep it longer.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'');
  const pickRange=pick&&words[pick.a]&&words[pick.b]?{start:words[pick.a].start,end:words[pick.b].end}:null,pickInside=!!pickRange&&pickRange.start>=start-.01&&pickRange.end<=end+.01,pickOutside=!!pickRange&&(pickRange.end<=start||pickRange.start>=end);
  function cutPicked(){if(!pickRange||!pickInside)return;set({cuts:normalizeCuts([...cuts,pickRange],start,end)});setPick(null);secondClick.current=false;}

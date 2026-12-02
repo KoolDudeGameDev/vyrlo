@@ -82,7 +82,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.post('/api/automations',(req,res)=>res.status(201).json(engine.store.create(req.body)));
  app.put('/api/automations/:id',(req,res)=>{if(engine.active.has(req.params.id))throw fail('Stop the script before changing it',409);const old=engine.store.get(req.params.id),recipe=validateRecipe(req.body);if(old.jobs.length&&recipe.url!==old.recipe.url)throw fail('Create a new workflow to change the source after clip jobs exist');res.json(engine.store.update(req.params.id,{recipe}));});
  app.post('/api/automations/:id/start',(req,res)=>{const a=engine.store.get(req.params.id);if(a.publications.some(p=>externalBusyJobs.has(p.jobId)))throw fail('Wait for the active upload before starting this workflow',409);res.status(202).json(engine.start(req.params.id));});
- app.delete('/api/automations/:id',(req,res)=>{if(engine.active.has(req.params.id))throw fail('Stop the workflow before deleting it',409);engine.store.remove(req.params.id);res.json(engine.store.list());});
+ app.delete('/api/automations/:id',(req,res)=>{if(engine.active.has(req.params.id))throw fail('Stop the workflow before deleting it',409);if(engine.store.get(req.params.id).publications.some(p=>externalBusyJobs.has(p.jobId)))throw fail('Wait for the upload to finish before deleting this workflow',409);engine.store.remove(req.params.id);res.json(engine.store.list());});
  app.post('/api/automations/:id/stop',(req,res)=>res.json(engine.stop(req.params.id)));
  app.get('/api/automations/:id/script',(req,res)=>{const a=engine.store.get(req.params.id);res.attachment('vyrlo-script.json').json(a.recipe);});
  app.post('/api/automations/:id/retry-upload',async(req,res)=>{const a=engine.store.get(req.params.id);if(engine.active.has(a.id))throw fail('Wait for the active script or stop it first',409);const publication=a.publications.find(p=>p.key===req.body.key);if(!publication)throw fail('Publication not found',404);if(externalBusyJobs.has(publication.jobId))throw fail('This job already has an active upload',409);externalBusyJobs.add(publication.jobId);try{await engine.publishJob(a.id,store.get(publication.jobId));}finally{externalBusyJobs.delete(publication.jobId);}res.json(engine.store.get(a.id));});
@@ -198,7 +198,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   for(const [key,text]of Object.entries(edits))if(!/^\d+$/.test(key)||!transcript.words[Number(key)]||typeof text!=='string'||text.length>120)throw fail('Invalid caption word edit');
   const edited=transcript.words.map((w,i)=>({...w,text:edits[i]??w.text})),main=edited.filter(w=>w.end>start&&w.start<end);
   // Raw clips (and projects without words) are cut as they are; spoken clips snap out to whole words.
-  // Shorts play for a minute at most unless the clipper chose to keep it longer (allowLong, up to YouTube's 3 minutes);
+  // Shorts play for 90 s at most unless the clipper chose to keep it longer (allowLong, up to YouTube's 3 minutes);
   // a 16:9 video can run the full 3 minutes.
   const look=validateOptions({...job.options,...old.settings,...(body.settings||{})}),rawEdit=look.rawClip||!transcript.words.length,long=body.allowLong??old.allowLong===true,most=look.outputFormat==='video'||long?180:EDIT_MAX;
   if(!main.length&&!rawEdit)throw fail('Choose a range containing speech');if(main.length){start=Math.max(0,Math.min(start,main[0].start));end=Math.min(job.metadata.duration,Math.max(end,main.at(-1).end));}const plays=playing(edited,start,end);if(plays<(rawEdit?1:10)||plays>most)throw fail(rawEdit?`This clip plays for ${Math.round(plays)} seconds; keep it between 1 and ${most} seconds`:`This edit plays for ${Math.round(plays)} seconds after pauses are trimmed; keep it between 10 and ${most} seconds`);
@@ -208,7 +208,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   let clip={...old,start,end,peakAt,kept:body.kept??old.kept,allowLong:long,title:body.title??old.title,titleEdited:body.title!==undefined||old.titleEdited,hookEdited:old.hookEdited||(body.settings?.hookText!==undefined&&body.settings.hookText!==(old.settings?.hookText??old.hook??'')),hook:body.settings?.hookText!==undefined?body.settings.hookText:old.hook,settings:options,wordEdits:edits,words,cuts,parts,effects:moments.effects??old.effects??[],titleOptions:moments.titleOptions??old.titleOptions??[],dirty:old.dirty||['start','end','title','wordEdits','settings','metadata','cuts','parts','effects'].some(k=>Object.hasOwn(body,k))};clip.contextText=options.contextText||clip.contextText||'';if(body.metadata){uploadBody(body.metadata,{privacy:'private',madeForKids:false});clip.metadata={title:body.metadata.title,description:body.metadata.description||'',tags:body.metadata.tags||[],categoryId:String(body.metadata.categoryId||'22'),generatedBy:'owner edited'};}else if(clip.metadata?.generatedBy!=='owner edited'&&(['start','end','title','wordEdits','settings'].some(k=>Object.hasOwn(body,k))||body.kept===undefined))clip=enrichClip(clip,transcript,job);job.clips[index]=clip;job.compilation=null;
   store.save(job);fs.writeFileSync(path.join(store.folder(job.id),'clips.json'),JSON.stringify(job.clips,null,2));res.json(clip);
  });
- // Read-only: where an edit would start and end to play within the Shorts minute, by the clip finder's rule (fitPlayed:
+ // Read-only: where an edit would start and end to play within 90 s (3 minutes for videos), by the clip finder's rule (fitPlayed:
  // drop setup first, keep the payoff). The editor applies the answer as one undo step; nothing is saved here.
  app.post('/api/jobs/:id/clips/:clipId/fit',(req,res)=>{
   const job=get(req),old=job.clips.find(c=>c.id===req.params.clipId);if(!old)throw fail('Clip not found',404);if(!job.metadata)throw fail('This project is not ready yet');const body=req.body||{};let start=body.start??old.start,end=body.end??old.end;
@@ -222,18 +222,11 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   // `measured`: how long the edit as sent plays (cold open, replays and endings counted); `played`: after the fit.
   res.json({start:out.start,end:out.end,played:+playedLength(words,out,options).toFixed(1),measured:+playedLength(words,clip,options).toFixed(1),fitted:out!==clip,cuts:out.cuts,effects:out.effects});
  });
- /** A clip fitted by the clip finder's rule (drop setup, keep the payoff) to 90 s played, or 3 minutes for videos; Shorts
-  * also stay within 90 s of source. Cuts and effects outside the new range go. Returns the same clip when it already fits. */
+ /** A clip fitted by the clip finder's rule (drop setup, keep the payoff) to 90 s played, or 3 minutes for videos. It goes by
+  * play length only: pauses are trimmed, so the source range may be longer. Cuts and effects outside the new range go.
+  * Returns the same clip when it already fits. */
  function fitShort(words,clip,options){
-  let out=fitPlayed(words,clip,options,options.outputFormat==='video'?180:EDIT_MAX);
-  // Within 90 s of source (the editor's limit): drop setup from the start, unless that would cut into the 8 s before the
-  // payoff; then the end comes in instead.
-  if(options.outputFormat!=='video'&&out.end-out.start>SPAN_MAX){
-   const peak=Number.isFinite(out.peakAt)?out.start+out.peakAt:null,first=words.find(w=>w.start-.08>=out.end-SPAN_MAX&&w.start<out.end);
-   let a=first?+Math.max(0,first.start-.08).toFixed(3):out.end-SPAN_MAX,b=out.end;
-   if(peak!==null&&a>peak-8){a=Math.max(out.start,peak-8);const last=words.filter(w=>w.start>=a&&w.end+.1<=a+SPAN_MAX).at(-1);b=last?+(last.end+.1).toFixed(3):a+SPAN_MAX;}
-   out={...out,start:a,end:b,...(peak!==null?{peakAt:+(peak-a).toFixed(2)}:{})};
-  }
+  const out=fitPlayed(words,clip,options,options.outputFormat==='video'?180:EDIT_MAX);
   if(out===clip)return clip;
   const inside=t=>t>=out.start&&t<=out.end||(clip.parts||[]).some(p=>t>=p.start&&t<=p.end);
   return {...out,cuts:(clip.cuts||[]).map(c=>({start:Math.max(c.start,out.start),end:Math.min(c.end,out.end)})).filter(c=>c.end-c.start>=.1),effects:(clip.effects||[]).filter(f=>inside(f.at))};

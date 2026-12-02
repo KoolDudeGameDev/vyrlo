@@ -11,7 +11,7 @@ async function call<T>(url:string,init?:RequestInit):Promise<T>{const r=await fe
 const clock=(t:number)=>{const s=Math.max(0,Math.round(t)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${ss}`:`${m}:${ss}`;};
 const KIND={funny:'Funny',highlight:'Hype',clippable:'Clip that'} as const;
 
-/** Whole-stream heat strip: see where the reactions are, open existing clips, add any 20–90 s range (up to a minute once pauses are trimmed) as a new clip. */
+/** Whole-stream heat strip: see where the reactions are, open existing clips, add any 20–90 s range (up to 90 s once pauses are trimmed) as a new clip. */
 export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded:(job:Job,clip:Clip)=>void;onOpenClip:(clipId:string)=>void}){
  const [data,setData]=useState<Timeline|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[view,setView]=useState<[number,number]|null>(null),[pick,setPick]=useState<[number,number]|null>(null),[showUsed,setShowUsed]=useState(false);
  const strip=useRef<HTMLDivElement>(null),drag=useRef<number|null>(null);
