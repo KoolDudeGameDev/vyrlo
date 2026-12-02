@@ -7,7 +7,7 @@ import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logi
 import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
 import StreamSummary from '../StreamSummary';import ReadyCheck from '../ReadyCheck';import CampaignCard from '../Campaign';
 import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapButton} from '../StreamTimeline';
-import {AiChip} from '../ui/ai';
+import {AiChip} from '../ui/ai';import {ApplyStyle} from '../SavedStyles';
 
 type PostTarget=Clip|{id:string;title:string;settings:Record<string,unknown>};
 type Props={job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
@@ -126,6 +126,7 @@ export default function ProjectScreen(p:Props){
       <select aria-label="Template" value={p.batchTemplate} onChange={e=>p.setBatchTemplate(e.target.value)}>{health?.templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
       <div className="pj-edit-row"><button className="btn btn-sm" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/templates`,{templateId:p.batchTemplate,clipIds:[clip.id]})}>This clip</button><button className="btn btn-sm" disabled={jobBusy||!kept.length} onClick={()=>p.action(`/api/jobs/${job.id}/templates`,{templateId:p.batchTemplate,clipIds:kept.map(c=>c.id)})}>All kept ({kept.length})</button></div>
      </Field>
+     <Field label="Apply a saved style"><ApplyStyle disabled={jobBusy} keptCount={kept.length} onApply={(styleId,all)=>p.action(`/api/jobs/${job.id}/styles/apply`,{styleId,clipIds:all?kept.map(c=>c.id):[clip.id]})}/></Field>
      <Field label="Videos"><button className="btn btn-sm" disabled={jobBusy||!kept.length} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:kept.map(c=>c.id)})}><RotateCcw size={14}/>Re-render all kept ({kept.length})</button></Field>
     </div>}
     {tab==='checks'&&<div className="pj-panel">{(()=>{const out=job.exports.find(e=>e.clipId===clip.id);return out&&!clip.dirty&&String(clip.settings.framing||job.options.framing)==='stack'&&out.framing&&!/^(Facecam on top|Glow card facecam)/.test(out.framing)?<p className="pj-hint pj-note"><CircleAlert size={13}/>{facecamNote(out.framing)}</p>:null;})()}<ReadyCheck clip={clip} job={job}/></div>}

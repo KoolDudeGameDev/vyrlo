@@ -4,3 +4,12 @@
 .fit-note span{flex:1;min-width:0}
 .fit-actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
 .trim-warning.soft{color:var(--roll)}
+/* Saved styles: pick, apply, save the current look. */
+.style-shelf{display:grid;gap:var(--s2);padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.style-shelf-row{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.style-shelf-row>svg{color:var(--chalk-3);flex:none}
+.style-shelf-row select{flex:1 1 180px;min-width:0;max-width:280px}
+.style-shelf-row input{flex:1 1 180px;min-width:0;max-width:280px}
+.style-shelf-note{font-size:var(--fs-2);color:var(--chalk-2)}
+.style-shelf .btn-text.on{color:var(--sync)}
+.new-style{margin-bottom:var(--s3);border-bottom:0;padding-bottom:0}
