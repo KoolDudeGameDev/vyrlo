@@ -1,0 +1,16 @@
+/* Bridge for the screens not yet rebuilt (Video cutter, Posting, Automation, the clip editor, dialogs): the variable
+   names they were written against, pointed at the Slate & Leader palette. The comic theme's switches are off. */
+:root{
+ --ink:#0E0F11;--ink-soft:var(--chalk-2);--text:var(--chalk);--text-soft:var(--chalk-2);--text-faint:var(--chalk-3);
+ --paper:var(--panel);--paper-2:var(--panel-2);--surface:var(--panel-2);--surface-2:var(--panel-3);--field:var(--panel-2);--page:var(--shell);--side:var(--shell);
+ --edge:var(--line);--edge-strong:var(--line-strong);--border:var(--line-strong);
+ --mint:var(--sync);--muted:var(--chalk-2);--danger:var(--take);
+ --accent:var(--sync);--accent-2:var(--roll);--on-accent:var(--sync-ink);--hi:var(--sync);--solid:var(--panel-3);--on-solid:var(--chalk);
+ --yellow:var(--sync);--orange:var(--roll);--red:var(--take);--lime:var(--good);--blue:#7AA7FF;--blue-deep:#5B8BE8;
+ --sel:var(--sync-soft);--ok:var(--good-soft);
+ --tint-red:var(--take-soft);--tint-red-2:var(--take-soft);--tint-green:var(--good-soft);--tint-yellow:var(--sync-soft);--tint-orange:rgb(224 160 64 / .14);--tint-blue:rgb(122 167 255 / .12);--tint-blue-2:rgb(122 167 255 / .18);--tint-grey:var(--panel-3);
+ --body:var(--font);--display:var(--font);--head-track:-.01em;
+ /* Comic switches off: no thick ink borders, no tilts, no tracking, no uppercase, no hard pop shadows, no dots. */
+ --bwk:.5;--tilt:0;--track:0;--case:none;--pop-c:transparent;--stroke-c:transparent;--pop:none;--pop-lg:none;--outline:none;--dots:none;--dots-light:none;--gloss:none;--glow:0 0 0 3px var(--sync-soft);
+ --page-bg:var(--shell);
+}
