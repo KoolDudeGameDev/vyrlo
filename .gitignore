@@ -32,3 +32,6 @@ scripts/final-*.mjs
 scripts/audit-*.mjs
 scripts/start-full-*.mjs
 dist/
+.env.*
+!.env.example
+/env
