@@ -156,6 +156,7 @@
 .posting-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .posting-toolbar .format-filter{margin-right:auto}
 .posting-form>h2{display:flex;align-items:center;gap:8px;margin:0}
+.run-blocked{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--roll);background:color-mix(in srgb,var(--roll) 10%,transparent);color:var(--chalk);font-size:13px;line-height:1.5}
 .schedule-planner h2{display:flex;align-items:center;gap:8px}
 .time-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .time-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:max(1px,calc(3px*var(--bwk))) solid var(--edge);border-radius:10px;padding:2px 6px;box-shadow:2px 2px 0 var(--pop-c)}
