@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Plus,Shuffle,ZoomIn,ZoomOut,Laugh,Flame,Scissors} from 'lucide-react';
-import type {Job,Clip} from './types';
+import type {Job,Clip} from './types';import {parseClock} from './logic.mjs';
 import './moments.css';
 
 type Bucket={t:number;loud:number;peak:number;laugh:number;hype:number;cue:number;words:number};
@@ -13,7 +13,7 @@ const KIND={funny:'Funny',highlight:'Hype',clippable:'Clip that'} as const;
 
 /** Whole-stream heat strip: see where the reactions are, open existing clips, add any 20–90 s range (up to 90 s once pauses are trimmed) as a new clip. */
 export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded:(job:Job,clip:Clip)=>void;onOpenClip:(clipId:string)=>void}){
- const [data,setData]=useState<Timeline|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[view,setView]=useState<[number,number]|null>(null),[pick,setPick]=useState<[number,number]|null>(null),[showUsed,setShowUsed]=useState(false);
+ const [data,setData]=useState<Timeline|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[view,setView]=useState<[number,number]|null>(null),[pick,setPick]=useState<[number,number]|null>(null),[showUsed,setShowUsed]=useState(false),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const strip=useRef<HTMLDivElement>(null),drag=useRef<number|null>(null);
  const clipKey=job.clips.map(c=>`${c.id}:${c.start}:${c.end}`).join('|');
  useEffect(()=>{let live=true;setError('');call<Timeline>(`/api/jobs/${job.id}/timeline`).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError((e as Error).message);});return ()=>{live=false;};},[job.id,clipKey]);
@@ -27,11 +27,17 @@ export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded
  function move(e:React.PointerEvent){if(drag.current===null)return;const t=timeAt(e.clientX),a=Math.min(drag.current,t),b=Math.max(drag.current,t);setPick([a,Math.min(b,a+90)]);}
  function up(){if(drag.current===null)return;drag.current=null;setPick(p=>p&&p[1]-p[0]<1?[p[0],Math.min(duration,p[0]+30)]:p);}
  const nudge=(k:0|1,d:number)=>setPick(p=>{if(!p)return p;const n:[number,number]=[...p];n[k]=Math.max(0,Math.min(duration,n[k]+d));return n[0]<n[1]?n:p;});
- async function add(range:[number,number],label:string){setBusy(label);setError('');try{const r=await call<{clip:Clip;job:Job}>(`/api/jobs/${job.id}/clips`,{method:'POST',body:JSON.stringify({start:+range[0].toFixed(2),end:+range[1].toFixed(2)})});setPick(null);onAdded(r.job,r.clip);}catch(e){setError((e as Error).message);}finally{setBusy('');}}
+ async function add(range:[number,number],label:string):Promise<boolean>{setBusy(label);setError('');try{const r=await call<{clip:Clip;job:Job}>(`/api/jobs/${job.id}/clips`,{method:'POST',body:JSON.stringify({start:+range[0].toFixed(2),end:+range[1].toFixed(2)})});setPick(null);onAdded(r.job,r.clip);return true;}catch(e){setError((e as Error).message);return false;}finally{setBusy('');}}
+ // Clip by timestamp: typed Start and End (m:ss or h:mm:ss) show on the strip and add like a drawn pick.
+ const typedA=parseClock(from),typedB=parseClock(to),typedLen=typedB-typedA;
+ const typedProblem=!from.trim()||!to.trim()?'':!Number.isFinite(typedA)||!Number.isFinite(typedB)?'Type times like 13:20 or 1:02:45':typedA>=duration||typedB>duration?`The stream ends at ${clock(duration)}`:typedLen<=0?'End must come after Start':typedLen<least||typedLen>90?`Pick ${least}–90 seconds (this is ${Math.round(typedLen)} s)`:'';
+ const typedOk=!!from.trim()&&!!to.trim()&&!typedProblem;
+ useEffect(()=>{if(typedOk)setPick([typedA,typedB]);},[typedOk,typedA,typedB]);
+ const typedPick=typedOk&&!!pick&&pick[0]===typedA&&pick[1]===typedB;
  const candidates=(data?.candidates||[]).filter(c=>showUsed||!c.used).sort((a,b)=>Number(a.used)-Number(b.used)||b.score-a.score);
  if(!data&&!error)return <section className="stream-timeline"><p className="muted"><Loader2 className="spin" size={16}/> Mapping the stream…</p></section>;
  return <section className="stream-timeline" aria-labelledby="timeline-title">
-  <div className="timeline-head"><div><h2 id="timeline-title">The whole stream</h2><p className="muted">Taller bars are louder. Drag across the strip to pick any moment, or add one of the suggestions below. Click a clip to edit it.</p></div>
+  <div className="timeline-head"><div><h2 id="timeline-title" className="sr-only">The whole stream</h2><p className="muted">Taller bars are louder. Drag across the strip to pick any moment, or add one of the suggestions below. Click a clip to edit it.</p></div>
    <div className="timeline-zoom">{pick&&<button type="button" className="text-button" onClick={()=>setView([Math.max(0,pick[0]-90),Math.min(duration,pick[1]+90)])}><ZoomIn size={15}/>Zoom to pick</button>}{view&&<button type="button" className="text-button" onClick={()=>setView(null)}><ZoomOut size={15}/>Whole stream</button>}</div></div>
   {error&&<p role="alert" className="trim-warning">{error}</p>}
   {data&&<><div ref={strip} className="timeline-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} role="presentation">
@@ -41,7 +47,13 @@ export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded
    {pick&&<span className={`timeline-pick ${valid?'':'invalid'}`} style={{left:pct(Math.max(v0,pick[0])),width:width(pick[0],pick[1])}}/>}
   </div>
   <div className="timeline-ticks" aria-hidden="true">{[0,.25,.5,.75,1].map(f=><span key={f} style={{left:`${f*100}%`}}>{clock(v0+f*span)}</span>)}</div>
-  {pick&&<div className="timeline-pickbar"><span><Scissors size={15}/><strong>{clock(pick[0])} – {clock(pick[1])}</strong> · {Math.round(length)} s{!valid&&<em> · pick {least}–90 seconds</em>}</span>
+  <form className="timeline-bytime" onSubmit={e=>{e.preventDefault();if(typedOk)add([typedA,typedB],'typed').then(ok=>{if(ok){setFrom('');setTo('');}});}}>
+   <label>Start<input aria-label="Clip start time" placeholder="m:ss" inputMode="numeric" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+   <label>End<input aria-label="Clip end time" placeholder="m:ss" inputMode="numeric" value={to} onChange={e=>setTo(e.target.value)}/></label>
+   <button className="secondary" aria-label="Add clip from these times" disabled={!typedOk||!!busy}>{busy==='typed'?<Loader2 className="spin" size={15}/>:<Plus size={15}/>}Add clip</button>
+   <span className={`hint ${typedProblem?'bad':''}`} role="status">{typedProblem||(typedOk?`${Math.round(typedLen)} s from the stream`:'Or type a start and end time')}</span>
+  </form>
+  {pick&&!typedPick&&<div className="timeline-pickbar"><span><Scissors size={15}/><strong>{clock(pick[0])} – {clock(pick[1])}</strong> · {Math.round(length)} s{!valid&&<em> · pick {least}–90 seconds</em>}</span>
    <span className="timeline-nudge">Start <button type="button" onClick={()=>nudge(0,-1)} aria-label="Start 1 second earlier">−1s</button><button type="button" onClick={()=>nudge(0,1)} aria-label="Start 1 second later">+1s</button> End <button type="button" onClick={()=>nudge(1,-1)} aria-label="End 1 second earlier">−1s</button><button type="button" onClick={()=>nudge(1,1)} aria-label="End 1 second later">+1s</button></span>
    <button type="button" className="primary" disabled={!valid||!!busy} onClick={()=>add(pick,'pick')}>{busy==='pick'?<Loader2 className="spin" size={16}/>:<Plus size={16}/>}Add clip</button><button type="button" className="text-button" onClick={()=>setPick(null)}>Clear</button></div>}
   <div className="timeline-candidates-head"><h3>More moments worth a look</h3><label className="check-option"><input type="checkbox" checked={showUsed} onChange={e=>setShowUsed(e.target.checked)}/>Show ones already clipped</label></div>
