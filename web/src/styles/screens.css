@@ -73,7 +73,7 @@
 .mock-letterbox .mock-scene{top:26%;bottom:26%;background:var(--panel-3);border-block:2px solid #ffffff22;overflow:hidden}
 .mock-letterbox .mock-person{height:80%;width:38%}
 @media (prefers-reduced-motion:reduce){.template-mock *{animation:none!important}}
-.template-group-heading h4{font-size:var(--fs-3)}.template-group-heading p,.template-description p,.template-custom{font-size:var(--fs-2);color:var(--chalk-2)}
+.template-group-heading h4{font-size:var(--fs-3)}.template-group-heading p,.template-custom{font-size:var(--fs-2);color:var(--chalk-2)}
 .template-group{display:grid;gap:var(--s3)}.template-section{display:grid;gap:var(--s3)}
 
 /* Clips step and the start bar. */
