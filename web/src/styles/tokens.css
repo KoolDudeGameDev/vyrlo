@@ -23,8 +23,8 @@
  --take:#E5533D;           /* failure only */
  --take-soft:rgb(229 83 61 / .14);
  --roll:#E0A040;           /* rendering, in progress */
- --ok:#7FCB9A;             /* rendered, saved */
- --ok-soft:rgb(127 203 154 / .12);
+ --good:#7FCB9A;             /* rendered, saved */
+ --good-soft:rgb(127 203 154 / .12);
  --focus:#F2C230;
 
  /* Type. */

@@ -51,7 +51,7 @@
 .vy-status b{font-weight:600;color:var(--chalk-2)}
 .vy-status button{border:0;background:none;padding:0;color:var(--sync);font:600 var(--fs-1)/1 var(--font);text-decoration:underline;text-underline-offset:2px}
 .vy-conn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
-.vy-conn i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.vy-conn i{width:7px;height:7px;border-radius:50%;background:var(--good)}
 .vy-conn.off i{background:var(--roll);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 

@@ -23,7 +23,7 @@
 .pj-alert{background:var(--take-soft);color:var(--chalk)}
 .pj-alert svg{color:var(--take)}
 .pj-alert div{flex:1}.pj-alert p{color:var(--chalk-2)}
-.pj-notice{background:var(--ok-soft)}.pj-notice svg{color:var(--ok)}
+.pj-notice{background:var(--good-soft)}.pj-notice svg{color:var(--good)}
 .pj-ready{border-top:1px solid var(--line);background:var(--shell)}
 .pj-ready svg{color:var(--sync)}.pj-ready span{flex:1}
 .pj-bar{display:block;height:4px;border-radius:4px;background:var(--panel-3);overflow:hidden}

@@ -54,7 +54,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--sync
 
 /* Chips: state and availability. */
 .chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 var(--s2);border-radius:999px;border:1px solid var(--line-strong);font:600 var(--fs-1)/1 var(--font);letter-spacing:.02em;color:var(--chalk-2);white-space:nowrap}
-.chip-on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--ok-soft)}
+.chip-on{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,transparent);background:var(--good-soft)}
 .chip-off{color:var(--chalk-2)}
 .chip-off a,.chip-off button{color:var(--sync);font:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px}
 .chip-warn{color:var(--roll);border-color:color-mix(in srgb,var(--roll) 40%,transparent)}
