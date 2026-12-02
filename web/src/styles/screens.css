@@ -50,7 +50,29 @@
 .template-card small{font-size:var(--fs-1);color:var(--chalk-3)}
 .template-card .template-art{position:relative;display:block;aspect-ratio:9/12;border-radius:5px;overflow:hidden;background:#0E0F11}
 .template-card .template-art img{width:100%;height:100%;object-fit:cover}
-.template-card .sample-card-badge{position:absolute;left:5px;bottom:5px;padding:2px 6px;border-radius:4px;background:rgb(0 0 0 / .65);font-size:10px;color:var(--chalk-2)}
+.template-card .template-line{display:block;min-height:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.automation-mock{width:110px;flex:none}
+/* Card art plays on hover and focus and loops on the chosen card: the hook pops, then the caption comes in on the beat. */
+.template-mock{--cycle:3.4s}
+.template-card:is(:hover,:focus-visible,.selected) .mock-hook,.automation-mock .mock-hook{animation:mock-hook var(--cycle) var(--ease-spring) infinite backwards}
+.template-card:is(:hover,:focus-visible,.selected) .reveal-progressive .mock-caption>span,.automation-mock .reveal-progressive .mock-caption>span{animation:mock-build var(--cycle) ease-out infinite backwards;animation-delay:calc(.7s + var(--i) * .32s)}
+.template-card:is(:hover,:focus-visible,.selected) .reveal-word .mock-caption>span,.automation-mock .reveal-word .mock-caption>span{animation:mock-one var(--cycle) ease-out infinite backwards;animation-delay:calc(.7s + var(--i) * .55s)}
+.template-card:is(:hover,:focus-visible,.selected) .reveal-phrase .mock-caption>span,.automation-mock .reveal-phrase .mock-caption>span{animation:mock-lit var(--cycle) linear infinite backwards;animation-delay:calc(.7s + var(--i) * .4s)}
+/* One word at a time: the words share one spot; the still frame shows the accent word. */
+.reveal-word .mock-caption{height:1.1em}
+.reveal-word .mock-caption>span{position:absolute;inset:0}
+.reveal-word .mock-caption>span:not(.accent){opacity:0}
+@keyframes mock-hook{0%{opacity:0;transform:scale(.55)}9%{opacity:1;transform:scale(1.08)}15%,88%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@keyframes mock-build{0%{opacity:0;transform:scale(.7)}5%{opacity:1;transform:scale(1.12)}9%{transform:scale(1)}80%{opacity:1}92%,100%{opacity:0}}
+@keyframes mock-one{0%{opacity:0;transform:scale(.7)}4%{opacity:1;transform:scale(1.12)}8%{transform:scale(1)}15%{opacity:1}17%,100%{opacity:0}}
+@keyframes mock-lit{0%,12%{color:var(--mock-accent)}14%,100%{color:var(--chalk)}}
+.template-mock .mock-caption>span{display:inline-block;margin:0 .12em}
+.caption-middle .mock-caption{top:52%}
+.caption-seam .mock-caption{top:38%}
+.hook-middle .mock-hook{top:42%}
+.mock-letterbox .mock-scene{top:26%;bottom:26%;background:var(--panel-3);border-block:2px solid #ffffff22;overflow:hidden}
+.mock-letterbox .mock-person{height:80%;width:38%}
+@media (prefers-reduced-motion:reduce){.template-mock *{animation:none!important}}
 .template-group-heading h4{font-size:var(--fs-3)}.template-group-heading p,.template-description p,.template-custom{font-size:var(--fs-2);color:var(--chalk-2)}
 .template-group{display:grid;gap:var(--s3)}.template-section{display:grid;gap:var(--s3)}
 
