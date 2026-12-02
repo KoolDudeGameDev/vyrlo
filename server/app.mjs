@@ -1,4 +1,5 @@
 import express from 'express';import {validLanguage,aiTranslateReady,aiTranslateCaptions} from './caption-translate.mjs';import multer from 'multer';import archiver from 'archiver';import fs from 'node:fs';import path from 'node:path';
+import {writeJsonAtomic} from './atomic.mjs';
 import {autoThumbnail,summaryText} from './autothumb.mjs';
 import {clipFacecam,faceToolsProblem} from './stack.mjs';
 import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from './speech.mjs';import {aiSettings,saveKey,removeKey,testKey} from './ai-settings.mjs';import {publicJob} from './jobs.mjs';import {parseSourceUrl,jobSource} from './sources.mjs';import {ensureTranscribed} from './scan.mjs';import {validateOptions} from './options.mjs';
@@ -346,6 +347,17 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   const {segments,total}=validateCut({segments:req.body?.segments,format:'video'},job.metadata.duration);if(total>CAPTION_MAX_SECONDS)throw fail('Auto captions work on cuts up to 30 minutes long');
   const task=(wordChains.get(job.id)||Promise.resolve()).catch(()=>{}).then(()=>cutWords(store.get(job.id),store.folder(job.id),segments));wordChains.set(job.id,task.catch(()=>{}));
   res.json({words:await task});});
+ // Video cutter draft: its parts and look (shape, framing, boxes, text, captions), kept with the project so a closed
+ // browser or cleared site data loses nothing. The look is the cutter's own shape; the cutter checks it again on load.
+ const DRAFT_MAX=256*1024,draftFile=job=>path.join(store.folder(job.id),'cut-draft.json');
+ app.get('/api/jobs/:id/cut-draft',(req,res)=>{const job=get(req),file=draftFile(job);if(!fs.existsSync(file))return res.json({segments:[],look:null,savedAt:null});
+  try{const d=JSON.parse(fs.readFileSync(file,'utf8'));res.json({segments:Array.isArray(d.segments)?d.segments:[],look:d.look&&typeof d.look==='object'?d.look:null,savedAt:d.savedAt||null});}catch{res.json({segments:[],look:null,savedAt:null});}});
+ app.put('/api/jobs/:id/cut-draft',(req,res)=>{const job=get(req),{segments,look}=req.body||{},duration=Number(job.metadata?.duration)||Infinity;
+  if(!Array.isArray(segments)||segments.length>200||!segments.every(p=>Number.isFinite(p?.start)&&Number.isFinite(p?.end)&&p.start>=0&&p.end>p.start&&p.end<=duration+.5))throw fail('The cut parts are not valid');
+  if(!look||typeof look!=='object'||Array.isArray(look))throw fail('The cut look is not valid');
+  const draft={segments:segments.map(p=>({start:p.start,end:p.end})),look,savedAt:new Date().toISOString()};
+  if(JSON.stringify(draft).length>DRAFT_MAX)throw fail('This draft is too large to save',413);
+  writeJsonAtomic(draftFile(job),draft);res.json({savedAt:draft.savedAt});});
  app.post('/api/jobs/:id/cuts',(req,res)=>{const job=get(req);editable(job);if(!job.sourcePath||!fs.existsSync(job.sourcePath)||!job.metadata?.duration)throw fail('The video is not ready yet',409);if(cutting.has(job.id))throw fail('A cut of this video is already rendering; wait for it to finish',409);
   const cut=validateCut(req.body,job.metadata.duration),id=randomUUID().slice(0,8),record={id,status:'rendering',progress:0,title:cut.title||`Cut of ${job.title||'video'}`.slice(0,80),format:cut.format,quality:cut.quality,framing:cut.framing,layout:cut.layout,texts:cut.texts,captions:cut.captions,segments:cut.segments,length:+cut.total.toFixed(2),createdAt:new Date().toISOString()};
   if((job.cuts||[]).length>=30)throw fail('A project can keep up to 30 cuts; delete an old one first');

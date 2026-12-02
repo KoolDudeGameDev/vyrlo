@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,Upload,CalendarPlus,LayoutPanelTop,Maximize,Columns2} from 'lucide-react';
+import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,Upload,CalendarPlus,LayoutPanelTop,Maximize,Columns2,Save} from 'lucide-react';
 import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';
 import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
@@ -28,11 +28,13 @@ const busy=(j:Job)=>['queued','running','exporting'].includes(j.status);
 const round=(t:number)=>Number(t.toFixed(2));
 const isTyping=(el:EventTarget|null)=>{const e=el as HTMLElement|null;return !!e&&(e.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.tagName));};
 async function call<T>(url:string,init?:RequestInit):Promise<T>{const r=await fetch(url,{...init,headers:{'Content-Type':'application/json',...init?.headers}});const type=r.headers.get('content-type')||'';if(!type.includes('json'))throw new Error(r.status===404?'The app server is running an older version. Restart it (Ctrl+C, then npm start).':`Request failed (${r.status})`);const body=await r.json();if(!r.ok)throw new Error(body.error||`Request failed (${r.status})`);return body as T;}
-// Drafts live in browser storage: parts, and the look (shape, framing, boxes, text). A convenience only.
+// Drafts (parts, and the look: shape, framing, boxes, text, captions) are saved with the project (/cut-draft). Browser
+// storage held them before; it is read only to move such a draft over.
 const store={get<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:fallback;}catch{return fallback;}},set(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* storage can be blocked */}}};
-function loadDraft(id:string):Seg[]{const v=store.get<unknown>(`openclip-cut-${id}`,[]);return Array.isArray(v)?v.filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start):[];}
-function saveDraft(id:string,segs:Seg[]){if(segs.length)store.set(`openclip-cut-${id}`,segs);else try{localStorage.removeItem(`openclip-cut-${id}`);}catch{/* ignore */}}
-function loadLook(job:Job):Look{const v=store.get<Partial<Look>>(`openclip-cut-look-${job.id}`,{});const format:Format=v.format==='video'||v.format==='shorts'?v.format:job.options.outputFormat==='video'?'video':'shorts';
+const cleanSegs=(v:unknown):Seg[]=>Array.isArray(v)?v.filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start):[];
+function loadDraft(id:string):Seg[]{return cleanSegs(store.get<unknown>(`openclip-cut-${id}`,[]));}
+const hasOldDraft=(id:string)=>{try{return !!(localStorage.getItem(`openclip-cut-${id}`)||localStorage.getItem(`openclip-cut-look-${id}`));}catch{return false;}};
+function loadLook(job:Job,saved?:Partial<Look>|null):Look{const v=saved||store.get<Partial<Look>>(`openclip-cut-look-${job.id}`,{});const format:Format=v.format==='video'||v.format==='shorts'?v.format:job.options.outputFormat==='video'?'video':'shorts';
  return {format,framing:['fill','fit','split'].includes(String(v.framing))?v.framing as Framing:format==='video'?'fit':'fill',layouts:{shorts:sameShapeLayout(v.layouts?.shorts)?v.layouts!.shorts:null,video:sameShapeLayout(v.layouts?.video)?v.layouts!.video:null},texts:Array.isArray(v.texts)?v.texts.filter(t=>t&&typeof t.text==='string'):[],captions:capState(v.captions)};}
 const mb=(n?:number)=>n?`${(n/1e6).toFixed(n>1e8?0:1)} MB`:'';
 
@@ -103,8 +105,31 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
   pendingSeek.current={t,play:resume};srcRef.current=want;setSrc(want);}
  const [capWords,setCapWords]=useState<{key:string;words:CapWord[][]}|null>(null),[capBusy,setCapBusy]=useState(false),[capNote,setCapNote]=useState(''),[fixing,setFixing]=useState<string|null>(null);
  const {format,framing,texts}=look,captions=look.captions||capState(null),[sw,sh]=size,out=OUTPUT[format],layout:Layout=(look.layouts[format]||defaultLayout(format,sw,sh)) as Layout,split=framing==='split';
- const setSegs=(next:Seg[])=>{setSegsRaw(next);saveDraft(job.id,next);};
- const setLook=(patch:Partial<Look>)=>setLookRaw(old=>{const next={...old,...patch};store.set(`openclip-cut-look-${job.id}`,next);return next;});
+ // Saving: every change saves itself a moment later, and Save (Ctrl+S) saves now. "version" counts changes, so a change
+ // made while a save is on the way stays unsaved until the next save lands.
+ const [saveState,setSaveState]=useState<{state:'loading'|'saved'|'unsaved'|'saving'|'failed';at:string|null;error?:string}>({state:'loading',at:null});
+ const draftNow=useRef({segs,look});draftNow.current={segs,look};
+ const version=useRef(0),savedVersion=useRef(0),saveTimer=useRef<number|undefined>(undefined);
+ const draftUrl=`/api/jobs/${job.id}/cut-draft`,draftBody=()=>JSON.stringify({segments:draftNow.current.segs,look:draftNow.current.look});
+ async function saveNow(){window.clearTimeout(saveTimer.current);const v=version.current;if(v===savedVersion.current)return;setSaveState(s=>({...s,state:'saving'}));
+  try{const r=await call<{savedAt:string}>(draftUrl,{method:'PUT',body:draftBody()});savedVersion.current=Math.max(savedVersion.current,v);
+   setSaveState(s=>version.current===v?{state:'saved',at:r.savedAt}:{...s,state:'unsaved'});}
+  catch(e){setSaveState(s=>({...s,state:'failed',error:(e as Error).message}));}}
+ const changed=()=>{version.current++;setSaveState(s=>s.state==='loading'?s:{...s,state:'unsaved'});window.clearTimeout(saveTimer.current);saveTimer.current=window.setTimeout(()=>{void saveNow();},800);};
+ const setSegs=(next:Seg[])=>{setSegsRaw(next);changed();};
+ const setLook=(patch:Partial<Look>)=>{setLookRaw(old=>({...old,...patch}));changed();};
+ // The saved draft replaces what browser storage had, unless the person already changed something. A draft that only
+ // browser storage has (from before drafts were saved with the project) is saved over once.
+ useEffect(()=>{let live=true;call<{segments:unknown;look:Partial<Look>|null;savedAt:string|null}>(draftUrl).then(d=>{if(!live)return;
+   if(version.current>0){setSaveState({state:'unsaved',at:d.savedAt});return;}
+   if(d.savedAt){setSegsRaw(cleanSegs(d.segments));setLookRaw(loadLook(job,d.look));setSaveState({state:'saved',at:d.savedAt});}
+   else if(hasOldDraft(job.id)){version.current++;setSaveState({state:'unsaved',at:null});void saveNow();}else setSaveState({state:'saved',at:null});})
+  .catch(e=>{if(live)setSaveState({state:'failed',at:null,error:(e as Error).message});});return()=>{live=false;};},[job.id]);
+ // Leaving the cutter, or closing the tab, sends an unsaved change on its way.
+ useEffect(()=>{const flush=()=>{if(version.current===savedVersion.current)return;window.clearTimeout(saveTimer.current);savedVersion.current=version.current;
+   fetch(draftUrl,{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:draftBody()}).catch(()=>{});};
+  window.addEventListener('pagehide',flush);return()=>{window.removeEventListener('pagehide',flush);flush();};},[draftUrl]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();void saveNow();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
  const setLayout=(next:Layout)=>setLook({layouts:{...look.layouts,[format]:next}});
  const setTexts=(next:TextItem[])=>setLook({texts:next});
  const setCaptions=(patch:Partial<CaptionState>)=>setLook({captions:{...captions,...patch}});
@@ -227,7 +252,16 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
 
  return <section className="cutter" aria-labelledby="cutter-title">
   <div className="cutter-head"><div><h1 id="cutter-title">Video cutter</h1></div>
-   <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {clock(j.metadata?.duration||0)}</option>)}</select></label></div>
+   <div className="cutter-head-end">
+   <div className="cutter-save">
+    <button type="button" className="secondary" aria-keyshortcuts="Control+S" aria-disabled={saveState.state!=='unsaved'&&saveState.state!=='failed'}
+     title={saveState.state==='saved'?(saveState.at?`All changes saved · ${new Date(saveState.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Nothing to save yet'):'Save the parts and look of this cut (Ctrl+S)'}
+     onClick={()=>{if(saveState.state==='unsaved'||saveState.state==='failed')void saveNow();}}>
+     {saveState.state==='saving'||saveState.state==='loading'?<Loader2 className="spin" size={15}/>:saveState.state==='saved'?<Check size={15}/>:<Save size={15}/>}
+     {saveState.state==='saving'?'Saving…':saveState.state==='saved'?'Saved':saveState.state==='loading'?'Opening…':'Save'}</button>
+    {saveState.state==='failed'&&<small role="alert">Not saved: {saveState.error}</small>}
+   </div>
+   <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {clock(j.metadata?.duration||0)}</option>)}</select></label></div></div>
   {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({job.stage}). You can mark parts now; exporting unlocks when it finishes.</p>}
   {proxy&&!src&&<p className="cutter-note">The light copy keeps scrubbing fast. Select the camera box to load a sharper view around the playhead.</p>}
   <div className="cutter-grid">
