@@ -56,3 +56,17 @@
 @keyframes pulse{50%{opacity:.35}}
 
 @media (max-width:1100px){:root{--rail:196px}}
+
+/* Narrow windows: the rail becomes a top bar and the work areas stack. Laptops are the target; this keeps it usable. */
+@media (max-width:900px){
+ .vy-app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 28px}
+ .vy-rail{grid-column:1;grid-row:1;flex-direction:row;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);overflow-x:auto}
+ .vy-brand{padding:0 var(--s2) 0 0}
+ .vy-new{width:auto;flex:none}
+ .vy-nav{display:flex;flex:none}
+ .vy-nav button{white-space:nowrap}
+ .vy-recent,.vy-rail-foot{display:none}
+ .vy-main{grid-column:1;grid-row:2;border-left:0}
+ .vy-status{grid-row:3;gap:var(--s3)}
+ .vy-status>span:nth-child(2){display:none}
+}

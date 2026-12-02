@@ -109,3 +109,15 @@
 
 @media (max-width:1400px){:root{--list:340px;--inspector:290px}.slate dd{font-size:15px}}
 @media (max-width:1180px){.pj-head{grid-template-columns:minmax(0,1fr) auto}.pj-stations{grid-column:1/-1;order:3}}
+@media (max-width:900px){
+ .pj-top{height:auto;min-height:0}
+ .pj-head{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+ .pj-stations{overflow-x:auto}
+ .pj-body{grid-template-columns:minmax(0,1fr);height:auto}
+ .pj-list{border-right:0;border-bottom:1px solid var(--line);max-height:50vh}
+ .pj-stage{min-height:80vh}
+ .pj-inspector{border-left:0;border-top:1px solid var(--line)}
+ .slate dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .slate dl>div:nth-child(4){border-left:0}
+}
+@media (max-width:900px){.pj-countdown{grid-template-columns:minmax(0,1fr)}}
