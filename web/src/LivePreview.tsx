@@ -125,6 +125,6 @@ export default function LivePreview({video,src,segments,words,settings,hook,sour
     {onCaptionMove&&settings.captionsEnabled!==false&&<CaptionHandle x={capX} y={capY} custom={custom} onMove={onCaptionMove}/>}
     <span className="live-badge">Preview</span></>}
   </div>
-  {mode==='edited'&&<div className="live-controls"><button type="button" className="icon-button" onClick={toggle} aria-label={playing?'Pause preview':'Play preview'}>{playing?<Pause size={18}/>:<Play size={18}/>}</button><input type="range" aria-label="Preview position" min={0} max={Math.max(.1,total)} step={0.05} value={Math.min(total,Math.max(0,elapsed))} onChange={e=>seek(e.target.valueAsNumber)}/><span className="live-time">{clock(elapsed)} / {clock(total)}</span></div>}
+  {mode==='edited'&&<div className="live-controls"><button type="button" className="icon-button" onClick={toggle} aria-label={playing?'Pause preview':'Play preview'}>{playing?<Pause size={18}/>:<Play size={18}/>}</button><input type="range" className="scrub" style={{'--p':total>0?Math.min(1,Math.max(0,elapsed/total)):0} as React.CSSProperties} aria-label="Preview position" min={0} max={Math.max(.1,total)} step={0.05} value={Math.min(total,Math.max(0,elapsed))} onChange={e=>seek(e.target.valueAsNumber)}/><span className="live-time">{clock(elapsed)} / {clock(total)}</span></div>}
  </div>;
 }

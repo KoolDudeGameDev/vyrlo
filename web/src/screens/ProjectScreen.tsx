@@ -181,7 +181,7 @@ function ClipPlayer({src,poster,label,wide}:{src:string;poster?:string;label:str
   <div className="pj-transport">
    <button type="button" className="icon-btn" aria-label={playing?'Pause':'Play'} title={playing?'Pause (Space)':'Play (Space)'} onClick={toggle}>{playing?<Pause size={16}/>:<Play size={16}/>}</button>
    <span className="tc num pj-playhead" title="Time in the clip">{formatTime(Math.min(t,d||t))}</span>
-   <input type="range" aria-label="Position in the clip" min={0} max={d||1} step={0.04} value={Math.min(t,d||0)} onChange={e=>{const el=v.current;if(el){el.currentTime=e.target.valueAsNumber;setT(e.target.valueAsNumber);}}}/>
+   <input type="range" className="scrub" style={{'--p':d?Math.min(1,t/d):0} as React.CSSProperties} aria-label="Position in the clip" min={0} max={d||1} step={0.04} value={Math.min(t,d||0)} onChange={e=>{const el=v.current;if(el){el.currentTime=e.target.valueAsNumber;setT(e.target.valueAsNumber);}}}/>
    <span className="tc num" title="Length of the clip">{formatTime(d)}</span>
    <button type="button" className="icon-btn" aria-label={muted?'Unmute':'Mute'} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</button>
    <button type="button" className="icon-btn" aria-label="Full screen" title="Full screen" onClick={()=>v.current?.requestFullscreen?.().catch(()=>{})}><Maximize size={15}/></button>

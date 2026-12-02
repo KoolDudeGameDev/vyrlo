@@ -42,7 +42,18 @@ textarea{min-height:72px;resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--chalk-3)}
 input:hover,select:hover,textarea:hover{border-color:var(--chalk-3)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sync);background:var(--panel-3)}
-input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--sync)}
+input[type=checkbox],input[type=radio]{accent-color:var(--sync)}
+/* Sliders: a plain track and a round thumb. A player's scrubber (.scrub) fills the track up to the thumb's centre from --p
+   (0–1), so at 0:00 nothing shows left of the knob. */
+input[type=range]{--thumb:12px;-webkit-appearance:none;appearance:none;background:transparent;height:16px;margin:0;padding:0;border:0;box-shadow:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line-strong)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line-strong)}
+input[type=range].scrub::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--sync) calc(var(--thumb)/2 + (100% - var(--thumb))*var(--p,0)),var(--line-strong) 0)}
+input[type=range].scrub::-moz-range-track{background:linear-gradient(to right,var(--sync) calc(var(--thumb)/2 + (100% - var(--thumb))*var(--p,0)),var(--line-strong) 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc(2px - var(--thumb)/2);border:0;border-radius:50%;background:var(--sync)}
+input[type=range]::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border:0;border-radius:50%;background:var(--sync)}
+input[type=range]:focus-visible{outline:2px solid var(--sync);outline-offset:3px;border-radius:2px}
+input[type=range]:disabled{opacity:.45;cursor:default}
 .field{display:grid;gap:6px}
 .field-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
 
