@@ -1,7 +1,7 @@
 // A project: header with the flow stations, then clip list | slate and preview | inspector. Below the fold: the
 // whole-stream timeline and the longer videos made from this stream.
 import {useEffect,useRef,useState} from 'react';
-import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors,Play,Pause,Volume2,VolumeX} from 'lucide-react';
+import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors,Play,Pause,Volume2,VolumeX,Maximize} from 'lucide-react';
 import type {Job,Clip,Health} from '../types';
 import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logic.mjs';
 import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
@@ -114,7 +114,9 @@ export default function ProjectScreen(p:Props){
      <Field label="YouTube title & hashtags" aside={<AiChip/>}>
       {clip.metadata?.title?<p className="pj-value">{clip.metadata.title}</p>:<p className="pj-hint">Written when the clip is posted.</p>}
       {!job.options.rawClip&&<button className="btn btn-sm" disabled={jobBusy} title="Rebuilds titles, hooks and YouTube details from the transcript (AI when a key is set, local otherwise)" onClick={()=>p.action(`/api/jobs/${job.id}/context`)}><Sparkles size={14}/>Rewrite titles</button>}
+      {ai?.status==='done'&&<p className="pj-hint">Titles and hooks written by {ai.provider||'AI'}{ai.model?` · ${ai.model}`:''}. Check names and facts before posting.</p>}
       {ai?.status==='failed'&&<p className="pj-hint">AI titles didn’t work this time ({ai.error||'unknown error'}), so these are local titles.</p>}
+      {job.aiMoments&&job.aiMoments.status!=='skipped'&&<p className="pj-hint">{job.aiMoments.status==='done'?`${job.aiMoments.provider||'AI'} picked these clips from ${job.aiMoments.pool} candidate moments.`:`AI moment picking didn’t work this time (${job.aiMoments.error||'unknown error'}), so these are the local picks.`}</p>}
      </Field>
      {(clip.reasons||[]).find(r=>!/^Heuristic suggestion/.test(r))&&<Field label="Why this moment"><p className="pj-hint">{(clip.reasons||[]).find(r=>!/^Heuristic suggestion/.test(r))}</p></Field>}
      <Field label="Edit"><div className="pj-edit-row"><button className="btn" disabled={jobBusy} onClick={()=>p.onEdit(clip)}><Pencil size={14}/>Trim, captions & effects</button></div></Field>
@@ -195,6 +197,7 @@ function ClipPlayer({src,poster,label,start,end}:{src:string;poster?:string;labe
    <span className="tc num" title="Clip out, on the source">{clock(end)}</span>
    <span className="tc num pj-playhead" title="Playhead, on the source">{clock(at)}</span>
    <button type="button" className="icon-btn" aria-label={muted?'Unmute':'Mute'} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</button>
+   <button type="button" className="icon-btn" aria-label="Full screen" title="Full screen" onClick={()=>v.current?.requestFullscreen?.().catch(()=>{})}><Maximize size={15}/></button>
   </div>
  </div>;
 }
@@ -202,8 +205,8 @@ function ClipPlayer({src,poster,label,start,end}:{src:string;poster?:string;labe
 /** The on-screen hook and the clip title, edited in place. Saving marks the video for an update. */
 function HookAndTitle({clip,busy,onSave}:{clip:Clip;busy:boolean;onSave:(patch:{title?:string;settings?:Record<string,unknown>})=>Promise<void>}){
  const savedHook=String(clip.settings?.hookText??clip.hook??''),[hook,setHook]=useState(savedHook),[title,setTitle]=useState(clip.title),[saving,setSaving]=useState(false);
- const changed=hook!==savedHook||title!==clip.title;
- async function save(e:React.FormEvent){e.preventDefault();if(!changed)return;setSaving(true);try{await onSave({...(title!==clip.title?{title:title.trim()}:{}),...(hook!==savedHook?{settings:{hookText:hook,hookEnabled:true}}:{})});}finally{setSaving(false);}}
+ const changed=hook!==savedHook||title.trim()!==clip.title;
+ async function save(e:React.FormEvent){e.preventDefault();if(!changed)return;setSaving(true);try{await onSave({...(title.trim()!==clip.title?{title:title.trim()}:{}),...(hook!==savedHook?{settings:{hookText:hook,hookEnabled:!!hook.trim()}}:{})});}finally{setSaving(false);}}
  return <form className="pj-hook" onSubmit={save}>
   <label className="pj-field"><span className="field-head"><span className="label">On-screen hook</span><span className="num muted">{hook.length} / 80</span></span>
    <textarea rows={2} maxLength={80} value={hook} disabled={busy} placeholder="A few words that tease the payoff" onChange={e=>setHook(e.target.value)}/></label>
