@@ -25,10 +25,10 @@ docs/superpowers/
 docs/VERIFICATION.md
 research_notes/
 reports/
-.github/
 scripts/verify-*.mjs
 scripts/review-*.mjs
 scripts/check-*.mjs
 scripts/final-*.mjs
 scripts/audit-*.mjs
 scripts/start-full-*.mjs
+dist/
