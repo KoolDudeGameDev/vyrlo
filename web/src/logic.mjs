@@ -144,5 +144,8 @@ export function effectsInside(effects,start,end,parts=[]){
  const spans=[{start,end},...(parts||[])];
  return (effects||[]).filter(e=>Number.isFinite(e?.at)&&spans.some(s=>e.at>=s.start-.01&&e.at<=s.end+.01));
 }
+/** The effects after a fit: the current ones (as edited while the request ran), minus those the fit dropped, inside the
+ * fitted range. @template {{id:string,at:number}} T @param {T[]} current @param {any[]} sent @param {any[]} returned @param {number} start @param {number} end @param {any[]} parts @returns {T[]} */
+export function fitEffects(current,sent,returned,start,end,parts=[]){const was=new Set(sent.map(e=>e.id)),kept=new Set(returned.map(e=>e.id));return effectsInside(current.filter(e=>!was.has(e.id)||kept.has(e.id)),start,end,parts);}
 /** A description cut to its first sentence (a full stop inside "1.5x" doesn't end it). @param {string} text */
 export function firstSentence(text){return String(text).match(/^.*?[.!?](?=\s|$)/)?.[0]||text;}

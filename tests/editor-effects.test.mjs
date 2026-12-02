@@ -13,3 +13,11 @@ test('trimming the clip or removing a part takes its effects with it, and the sa
  assert.throws(()=>validateClipEdits({effects:fx,parts:[]},{start:100,end:150}),/inside the clip/,'the server still refuses stray effects sent by other tools');
  assert.deepEqual(effectsInside(undefined,0,10),[]);assert.deepEqual(effectsInside([{id:'x',at:NaN}],0,10),[]);
 });
+
+test('an effect added while the fit request runs survives the fit', async()=>{
+ const {fitEffects}=await import('../web/src/logic.mjs');
+ const sent=[{id:'a',type:'zoom',at:12},{id:'b',type:'replay',at:40},{id:'c',type:'flash',at:95}];
+ const returned=[{id:'b',type:'replay',at:40}];// the fit dropped a (cut setup) and c (past the new end)
+ const current=[...sent.map(e=>e.id==='b'?{...e,at:41}:e),{id:'d',type:'shake',at:50},{id:'e',type:'zoom',at:99}];
+ assert.deepEqual(fitEffects(current,sent,returned,30,80,[]).map(e=>[e.id,e.at]),[['b',41],['d',50]]);
+});

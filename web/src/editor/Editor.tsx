@@ -9,7 +9,7 @@ import ReadyCheck from '../ReadyCheck';
 import CaptionTranslate from '../CaptionTranslate';
 import {StyleShelf} from '../SavedStyles';
 import type {Job,Clip,Word,Health,Settings,UploadMetadata,Range,Effect,EffectType,Sound,EngagementSettings} from '../types';
-import {formatTime,trimError,clock,parseClock,playSegments,outputLength,normalizeCuts,inCut,autoBeats,tightLength,effectsInside} from '../logic.mjs';
+import {formatTime,trimError,clock,parseClock,playSegments,outputLength,normalizeCuts,inCut,autoBeats,tightLength,effectsInside,fitEffects} from '../logic.mjs';
 import {onScreen,busy,api} from '../api';
 import {Label,StylePicker,TemplateGallery,MotionControls,TypographyControls} from './controls';
 const withZooms=(layout:StackLayout|null,zooms:[number,number][])=>layout?{...layout,zooms}:null;
@@ -67,9 +67,11 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // Keyed on everything that changes how long the edit plays: the range, cuts, parts, freezes and replays, and the settings
  // that add time (cold open, skull ending, reveal hold) or trim it (pauses, loop ending).
  const lengthKey=(s:number,e:number,c:Range[],f:Effect[])=>JSON.stringify([s,e,c,parts,f.filter(x=>x.type==='freeze'||x.type==='replay').map(x=>[x.at,x.duration]),LENGTH_KEYS.map(k=>(effects as Record<string,unknown>)[k])]);
- const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>60.05,fitLive=useRef(0);
- async function fitNow(){const id=++fitLive.current,key=rangeKey;try{const r=await api<{start:number;end:number;played:number;fitted:boolean;cuts:Range[];effects:Effect[]}>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:effectsInside(fx,start,end,parts),settings:{...effects,style}})});
-  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.played});return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);declined.current.add(key);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});set({start:r.start,end:r.end,cuts:r.cuts,fx:r.effects});}catch{/* the over-60 note below still explains it */}}
+ const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>60.05,fitLive=useRef(0),[fitStuck,setFitStuck]=useState('');
+ // Fit to 60 s (manual) explains when nothing can be fitted; the automatic fit stays quiet.
+ async function fitNow(manual=false){const id=++fitLive.current,key=rangeKey,sent=effectsInside(fx,start,end,parts);setFitStuck('');try{const r=await api<{start:number;end:number;played:number;fitted:boolean;cuts:Range[];effects:Effect[]}>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:sent,settings:{...effects,style}})});
+  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.played});if(manual&&r.played>60.05)setFitStuck(key);return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);declined.current.add(key);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
+  set(d=>({start:r.start,end:r.end,cuts:r.cuts,fx:fitEffects(d.fx,sent,r.effects,r.start,r.end,parts)}));}catch(e){if(manual)setError((e as Error).message);}}
  // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any
  // edit past 50 s (or past 90 s of source) and fits it when it really plays over a minute.
  useEffect(()=>{if(wide||long||!loaded||!words.length||(played<=50&&end-start<=90)||declined.current.has(rangeKey)||measured?.key===rangeKey)return;const timer=setTimeout(fitNow,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,long,loaded,wide,played>50]);
@@ -176,7 +178,8 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
   <footer className="ed-foot">
    <span className={problem?'ed-status bad':overShorts?'ed-status warn':'ed-status'} role="status">{problem||(overShorts?`${playsText} · over the 60 s Shorts limit`:`${playsText}${wide?'':' · fits Shorts'}${cutSeconds?` · ${cutSeconds.toFixed(1)} s cut`:''}${parts.length?` · ${parts.length} extra part${parts.length===1?'':'s'}`:''}`)}</span>
    {fitNote?.key===rangeKey&&<span className="fit-note"><span>Shortened to {Math.round(fitNote.to)} s to fit Shorts</span><button type="button" className="btn-text btn-sm" onClick={undo}>Undo</button><button type="button" className="btn-text btn-sm" onClick={keepLonger}>Keep it longer</button></span>}
-   {overShorts&&!trimProblem&&plays<=180.05&&<span className="fit-actions"><button type="button" className="btn btn-sm" onClick={()=>{declined.current.delete(rangeKey);setLong(false);fitNow();}}>Fit to 60 s</button>{!long&&<button type="button" className="btn-text btn-sm" title="Keep it up to 3 minutes; YouTube allows longer Shorts" onClick={keepLonger}>Keep it longer</button>}</span>}
+   {fitStuck===rangeKey&&overShorts&&<span className="fit-note" role="status">Can’t get this under a minute without cutting into the payoff. Trim it by hand, or keep it longer.</span>}
+   {overShorts&&!trimProblem&&plays<=180.05&&<span className="fit-actions"><button type="button" className="btn btn-sm" onClick={()=>{declined.current.delete(rangeKey);setLong(false);fitNow(true);}}>Fit to 60 s</button>{!long&&<button type="button" className="btn-text btn-sm" title="Keep it up to 3 minutes; YouTube allows longer Shorts" onClick={keepLonger}>Keep it longer</button>}</span>}
    <span className="ed-foot-gap"/>
    <details className="footer-ready"><summary><ReadyCheck clip={draft} job={job} compact/><span>Checklist</span></summary><div className="footer-ready-panel"><ReadyCheck clip={draft} job={job}/></div></details>
    {styleChanged&&<button type="button" className="btn-text btn-sm" title="Template, captions, hook and look go back to this project's defaults. Trims and cuts stay." onClick={resetStyle}><RotateCcw size={14}/>Reset style</button>}
