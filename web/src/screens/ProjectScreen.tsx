@@ -1,7 +1,7 @@
 // A project: header with the flow stations, then clip list | slate and preview | inspector. Below the fold: the
 // whole-stream timeline and the longer videos made from this stream.
 import {useEffect,useRef,useState} from 'react';
-import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors} from 'lucide-react';
+import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors,Play,Pause,Volume2,VolumeX} from 'lucide-react';
 import type {Job,Clip,Health} from '../types';
 import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logic.mjs';
 import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
@@ -12,12 +12,18 @@ import {AiChip} from '../ui/ai';
 type PostTarget=Clip|{id:string;title:string;settings:Record<string,unknown>};
 type Props={job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
  action:(path:string,body?:unknown)=>Promise<void>;keep:(c:Clip)=>void;refresh:()=>Promise<unknown>;onEdit:(c:Clip)=>void;onOpenClip:(id:string)=>void;
+ patchClip:(c:Clip,patch:{title?:string;settings?:Record<string,unknown>})=>Promise<void>;
  onPost:(c:PostTarget)=>void;onCut:()=>void;onCalendar:()=>void;onError:(m:string)=>void;addAllToCalendar:(c:Clip[])=>void;
  setBatchTemplate:(v:string)=>void;setCompilationTitle:(v:string)=>void};
 
 const SOURCE:Record<string,string>={youtube:'YouTube',twitch:'Twitch',kick:'Kick'};
 const STATIONS=['Link','Clips','Fix','Download','Post'] as const;
 const pad=(n:number)=>String(n).padStart(2,'0');
+/** Source timecode to the second, for the slate; the player shows tenths. */
+const secs=(t:number)=>clock(Math.floor(t)).replace(/\.\d$/,'');
+const typing=(el:EventTarget|null)=>{const e=el as HTMLElement|null;return !!e&&(['INPUT','TEXTAREA','SELECT'].includes(e.tagName)||e.isContentEditable);};
+/** The facecam note in plain words: clippers don't run commands. */
+const facecamNote=(framing:string)=>/setup:faces|not installed/i.test(framing)?'Face tools aren’t installed on this PC, so this clip used a centre crop instead of the facecam split. Run the Vyrlo installer again to add them, then render the clip again.':`${framing.replace(/ · center crop( for now)?$/,'')}. This clip used a centre crop instead of the facecam split.`;
 
 /** Where the project is in Link · Clips · Fix · Download · Post. */
 function station(job:Job,jobBusy:boolean){
@@ -52,14 +58,19 @@ export default function ProjectScreen(p:Props){
  const pick=(c:Clip)=>{setSelectedId(c.id);setConfirmClip(null);if(lit.has(c.id)){const n=new Set(lit);n.delete(c.id);setLit(n);}};
  const kept=job.clips.filter(c=>c.kept),downloads=downloadableIds(job),ready=readyClips(job),current=station(job,jobBusy);
  const source=SOURCE[job.source.type],ai=job.aiTitles;
+ // Keys for a many-clips-a-day tool: ↑/↓ change clip, D downloads it, E edits it (Space plays, in the player).
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;const at=clip?job.clips.indexOf(clip):-1;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const next=job.clips[at+(e.key==='ArrowDown'?1:-1)];if(next){e.preventDefault();pick(next);}}
+  else if(e.key==='d'&&clip&&!clip.dirty&&job.exports.some(x=>x.clipId===clip.id))window.location.href=exportUrl(job,clip)+'&download=1';
+  else if(e.key==='e'&&clip&&!jobBusy)p.onEdit(clip);};
+  addEventListener('keydown',key);return()=>removeEventListener('keydown',key);});
 
  return <section className="pj">
   <div className="pj-top">
   <header className="pj-head">
    <div className="pj-title">
-    <p className="pj-source"><Film size={14}/>{source?`${source} ${job.source.kind==='clip'?'clip':'import'}`:'Local video'}{job.remote?.live&&` · live, first ${formatTime(job.remote.duration)}`}{job.metadata&&` · ${formatTime(job.metadata.duration)}`}{job.source.section&&` · section ${formatTime(job.source.section.start)}–${formatTime(job.source.section.end)}`}</p>
     <h1 translate="no">{creatorName(job)} · {job.title||'Preparing your video'}</h1>
-    <p className="pj-facts">{job.options.rawClip?'Raw clips · no transcription':job.transcriptSummary?`${job.transcriptSummary.wordCount.toLocaleString()} words · ${job.transcriptSummary.language.toUpperCase()}`:'Stays on this computer'}{job.clips.length>0&&` · ${job.clips.length} ${job.clips.length===1?'clip':'clips'}`}{!!job.people?.length&&` · ${job.people.join(', ')}`}</p>
+    <p className="pj-facts">{source?`${source} ${job.source.kind==='clip'?'clip':'import'}`:'Local video'}{job.remote?.live&&` · live, first ${formatTime(job.remote.duration)}`}{job.metadata&&` · ${formatTime(job.metadata.duration)}`}{job.source.section&&` · section ${formatTime(job.source.section.start)}–${formatTime(job.source.section.end)}`} · {job.options.rawClip?'Raw clips · no transcription':job.transcriptSummary?`${job.transcriptSummary.wordCount.toLocaleString()} words · ${job.transcriptSummary.language.toUpperCase()}`:'Stays on this computer'}{job.clips.length>0&&` · ${job.clips.length} ${job.clips.length===1?'clip':'clips'}`}{!!job.people?.length&&` · ${job.people.join(', ')}`}</p>
    </div>
    <ol className="pj-stations" aria-label="Progress">{STATIONS.map((s,i)=><li key={s} aria-current={i===current?'step':undefined} className={i<current?'done':''}>{i<current&&<Check size={12} strokeWidth={3}/>}{s}</li>)}</ol>
    <button className="btn" disabled={!job.sourceUrl||!job.metadata} title="Cut any parts of this video into one MP4" onClick={p.onCut}><ScissorsLineDashed size={15}/>Cut video</button>
@@ -97,11 +108,10 @@ export default function ProjectScreen(p:Props){
    {clip&&<ClipStage {...p} clip={clip} index={job.clips.indexOf(clip)} snap={snap} confirm={confirmClip===clip.id} setConfirm={v=>setConfirmClip(v?clip.id:null)}/>}
 
    {clip&&<aside className="pj-inspector" aria-label="Clip details">
-    <div className="tabs" role="tablist">{(['details','template','checks'] as const).map(t=><button key={t} type="button" role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t==='details'?'Details':t==='template'?'Template':'Checks'}</button>)}</div>
+    <div className="tabs" role="tablist">{(['details','template','checks'] as const).map(t=><button key={t} type="button" role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t==='details'?'Hook & title':t==='template'?'Template':'Checks'}</button>)}</div>
     {tab==='details'&&<div className="pj-panel">
-     <Field label="Title"><p className="pj-value">{clip.title}</p></Field>
-     {String(clip.settings?.hookText||clip.hook||'')&&clip.settings?.hookEnabled!==false&&<Field label="On-screen hook"><p className="pj-value">{String(clip.settings?.hookText||clip.hook)}</p></Field>}
-     <Field label="Title & hashtags" aside={<AiChip/>}>
+     <HookAndTitle key={clip.id} clip={clip} busy={jobBusy} onSave={patch=>p.patchClip(clip,patch)}/>
+     <Field label="YouTube title & hashtags" aside={<AiChip/>}>
       {clip.metadata?.title?<p className="pj-value">{clip.metadata.title}</p>:<p className="pj-hint">Written when the clip is posted.</p>}
       {!job.options.rawClip&&<button className="btn btn-sm" disabled={jobBusy} title="Rebuilds titles, hooks and YouTube details from the transcript (AI when a key is set, local otherwise)" onClick={()=>p.action(`/api/jobs/${job.id}/context`)}><Sparkles size={14}/>Rewrite titles</button>}
       {ai?.status==='failed'&&<p className="pj-hint">AI titles didn’t work this time ({ai.error||'unknown error'}), so these are local titles.</p>}
@@ -117,7 +127,7 @@ export default function ProjectScreen(p:Props){
      </Field>
      <Field label="Videos"><button className="btn btn-sm" disabled={jobBusy||!kept.length} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:kept.map(c=>c.id)})}><RotateCcw size={14}/>Re-render all kept ({kept.length})</button></Field>
     </div>}
-    {tab==='checks'&&<div className="pj-panel"><ReadyCheck clip={clip} job={job}/></div>}
+    {tab==='checks'&&<div className="pj-panel">{(()=>{const out=job.exports.find(e=>e.clipId===clip.id);return out&&!clip.dirty&&String(clip.settings.framing||job.options.framing)==='stack'&&out.framing&&!/^(Facecam on top|Glow card facecam)/.test(out.framing)?<p className="pj-hint pj-note"><CircleAlert size={13}/>{facecamNote(out.framing)}</p>:null;})()}<ReadyCheck clip={clip} job={job}/></div>}
    </aside>}
   </div>}
   </div>
@@ -145,25 +155,23 @@ function ClipStage(p:Props&{clip:Clip;index:number;snap:boolean;confirm:boolean;
   <div className={`slate ${p.snap?'snap':''}`} translate="no">
    <i className="slate-stripe" aria-hidden="true"/>
    <dl>
-    <div><dt>Stream</dt><dd>{creatorName(job)}</dd></div>
     <div><dt>Clip</dt><dd className="num">{pad(p.index+1)}</dd></div>
-    <div><dt>Template</dt><dd>{template}</dd></div>
-    <div><dt>In</dt><dd className="num">{clock(c.start)}</dd></div>
-    <div><dt>Out</dt><dd className="num">{clock(c.end)}</dd></div>
+    <div><dt>Template</dt><dd title={template}>{template}</dd></div>
+    <div><dt>In</dt><dd className="num">{secs(c.start)}</dd></div>
+    <div><dt>Out</dt><dd className="num">{secs(c.end)}</dd></div>
     <div><dt>Length</dt><dd className="num">{formatTime(out?.duration??c.end-c.start)}</dd></div>
    </dl>
   </div>
-  <div className="pj-player">
-   {out?<video key={out.createdAt} aria-label={`Preview ${c.title}`} src={exportUrl(job,c)} poster={out.sidecars?.includes('jpg')?exportUrl(job,c)+'&type=jpg':undefined} controls playsInline preload="metadata"/>:
+  <div className={`pj-player ${String(c.settings?.outputFormat||job.options.outputFormat)==='video'?'wide':''}`}>
+   {out?<ClipPlayer key={out.createdAt} label={`Preview ${c.title}`} src={exportUrl(job,c)} poster={out.sidecars?.includes('jpg')?exportUrl(job,c)+'&type=jpg':undefined} start={c.start} end={c.end}/>:
     <div className={`pj-pending ${c.exportError?'failed':''}`}>{c.exportError?<><CircleAlert size={26}/><strong>This edit didn’t render</strong><small>{c.exportError}</small><button className="btn" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><RotateCcw size={14}/>Render again</button></>:jobBusy?<><Loader2 className="spin" size={26}/><strong>Editing this clip…</strong></>:<><Film size={26}/><strong>Not edited yet</strong><button className="btn" onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><Scissors size={14}/>Edit now</button></>}</div>}
    {c.render&&<div className="pj-rendering" role="status"><Loader2 className="spin" size={18}/><strong>{c.render.state==='rendering'?`Updating · ${Math.round((c.render.progress||0)*100)}%`:'Waiting to update'}</strong><span className="pj-bar"><i style={{width:`${Math.round((c.render.progress||0)*100)}%`}}/></span><button type="button" className="btn-text btn-sm" onClick={()=>p.action(`/api/jobs/${job.id}/clips/${c.id}/render/cancel`,{})}><X size={13}/>Stop</button></div>}
   </div>
-  {out&&!c.dirty&&String(c.settings.framing||job.options.framing)==='stack'&&out.framing&&!/^(Facecam on top|Glow card facecam)/.test(out.framing)&&<p className="pj-hint pj-note"><CircleAlert size={13}/>{out.framing.replace(/ · center crop( for now)?$/,'')}. This clip used a centre crop instead of the facecam split.</p>}
   <div className="pj-actions">
    {c.dirty&&!c.render?<button className="btn-primary" disabled={jobBusy} onClick={()=>p.action(`/api/jobs/${job.id}/export`,{clipIds:[c.id]})}><RotateCcw size={15}/>Update video</button>:
-    <a className="btn-primary" aria-disabled={!ok} href={ok?exportUrl(job,c)+'&download=1':undefined} title={ok?'Download this clip':'Render the clip first'}><Download size={15}/>Download MP4</a>}
+    <a className="btn-primary" aria-disabled={!ok} href={ok?exportUrl(job,c)+'&download=1':undefined} title={ok?'Download this clip (D)':'Render the clip first'}><Download size={15}/>Download MP4</a>}
    <button className="btn" disabled={!ok} title={ok?'Post to YouTube or TikTok, or add it to the calendar':'Render the clip first'} onClick={()=>p.onPost(c)}><Upload size={15}/>Post…</button>
-   <button className="btn" disabled={jobBusy} onClick={()=>p.onEdit(c)}><Pencil size={15}/>Edit clip</button>
+   <button className="btn" disabled={jobBusy} title="Trim, captions and effects (E)" onClick={()=>p.onEdit(c)}><Pencil size={15}/>Edit clip</button>
    <SwapButton job={job} clip={c} onSwapped={()=>{p.refresh().catch(()=>{});}}/>
    <span className="pj-actions-gap"/>
    {ok&&<details className="pj-files"><summary className="btn-text btn-sm">Files</summary><div><a href={exportUrl(job,c)+'&type=srt&download=1'}>Captions .srt</a><a href={exportUrl(job,c)+'&type=txt&download=1'}>Title .txt</a>{out.sidecars?.includes('json')&&<a href={exportUrl(job,c)+'&type=json&download=1'}>Metadata .json</a>}{out.sidecars?.includes('jpg')&&<a href={exportUrl(job,c)+'&type=jpg&download=1'}>Thumbnail</a>}<button type="button" onClick={()=>navigator.clipboard.writeText(c.title).catch(()=>p.onError('Copy failed. Select the clip title to copy it.'))}><Copy size={13}/>Copy title</button></div></details>}
@@ -171,4 +179,36 @@ function ClipStage(p:Props&{clip:Clip;index:number;snap:boolean;confirm:boolean;
   </div>
   {p.confirm&&<div className="pj-confirm" role="group" aria-label={`Delete clip ${p.index+1}?`}><span>Delete this clip and its video? Clip again won’t bring this moment back.{c.render?' Its update stops first.':''}</span><button className="btn btn-sm btn-danger" onClick={()=>{p.setConfirm(false);p.action(`/api/jobs/${job.id}/clips/delete`,{clipIds:[c.id]});}}><Trash2 size={13}/>Delete</button><button className="btn btn-sm" onClick={()=>p.setConfirm(false)}>Keep it</button></div>}
  </section>;
+}
+
+/** The clip's video with Vyrlo's own transport: play, the playhead as source timecode between the clip's in and out. */
+function ClipPlayer({src,poster,label,start,end}:{src:string;poster?:string;label:string;start:number;end:number}){
+ const v=useRef<HTMLVideoElement>(null),[t,setT]=useState(0),[d,setD]=useState(0),[playing,setPlaying]=useState(false),[muted,setMuted]=useState(false);
+ const toggle=()=>{const el=v.current;if(!el)return;if(el.paused)el.play().catch(()=>{});else el.pause();};
+ const span=end-start,at=start+(d?t/d:0)*span;
+ return <div className="pj-preview" onKeyDown={e=>{if(e.key===' '&&!typing(e.target)){e.preventDefault();toggle();}}}>
+  <video ref={v} aria-label={label} src={src} poster={poster} playsInline preload="metadata" muted={muted} onClick={toggle} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setT(e.currentTarget.currentTime)} onLoadedMetadata={e=>setD(e.currentTarget.duration)}/>
+  <div className="pj-transport">
+   <button type="button" className="icon-btn" aria-label={playing?'Pause':'Play'} title={playing?'Pause (Space)':'Play (Space)'} onClick={toggle}>{playing?<Pause size={16}/>:<Play size={16}/>}</button>
+   <span className="tc num" title="Clip in, on the source">{clock(start)}</span>
+   <input type="range" aria-label="Position in the clip" min={0} max={d||0} step={0.04} value={t} onChange={e=>{const el=v.current;if(el){el.currentTime=e.target.valueAsNumber;setT(e.target.valueAsNumber);}}}/>
+   <span className="tc num" title="Clip out, on the source">{clock(end)}</span>
+   <span className="tc num pj-playhead" title="Playhead, on the source">{clock(at)}</span>
+   <button type="button" className="icon-btn" aria-label={muted?'Unmute':'Mute'} onClick={()=>setMuted(m=>!m)}>{muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</button>
+  </div>
+ </div>;
+}
+
+/** The on-screen hook and the clip title, edited in place. Saving marks the video for an update. */
+function HookAndTitle({clip,busy,onSave}:{clip:Clip;busy:boolean;onSave:(patch:{title?:string;settings?:Record<string,unknown>})=>Promise<void>}){
+ const savedHook=String(clip.settings?.hookText??clip.hook??''),[hook,setHook]=useState(savedHook),[title,setTitle]=useState(clip.title),[saving,setSaving]=useState(false);
+ const changed=hook!==savedHook||title!==clip.title;
+ async function save(e:React.FormEvent){e.preventDefault();if(!changed)return;setSaving(true);try{await onSave({...(title!==clip.title?{title:title.trim()}:{}),...(hook!==savedHook?{settings:{hookText:hook,hookEnabled:true}}:{})});}finally{setSaving(false);}}
+ return <form className="pj-hook" onSubmit={save}>
+  <label className="pj-field"><span className="field-head"><span className="label">On-screen hook</span><span className="num muted">{hook.length} / 80</span></span>
+   <textarea rows={2} maxLength={80} value={hook} disabled={busy} placeholder="A few words that tease the payoff" onChange={e=>setHook(e.target.value)}/></label>
+  <label className="pj-field"><span className="field-head"><span className="label">Clip title</span><span className="num muted">{title.length} / 100</span></span>
+   <input maxLength={100} value={title} disabled={busy} placeholder="What happens in this clip" onChange={e=>setTitle(e.target.value)}/></label>
+  {changed&&<div className="pj-edit-row"><button className="btn-primary btn-sm" disabled={busy||saving||!title.trim()}>{saving?<Loader2 className="spin" size={14}/>:<Check size={14}/>}Save</button><button type="button" className="btn-text btn-sm" onClick={()=>{setHook(savedHook);setTitle(clip.title);}}>Reset</button></div>}
+ </form>;
 }
