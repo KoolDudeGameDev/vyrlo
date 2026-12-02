@@ -6,8 +6,8 @@ import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'n
 import {ROOT,VERSION,localEnv} from '../server/config.mjs';
 
 const STAGE=path.join(ROOT,'dist','stage'),DOWNLOADS=path.join(ROOT,'.cache','release'),env=localEnv();
-// Not shipped: tests, demo media, the old website, the installer sources and CI.
-const SKIP=/^(tests|docs\/media|site|installer|\.github)\/|^\.gitignore$/;
+// Not shipped: tests, the installer sources and CI.
+const SKIP=/^(tests|installer|\.github)\/|^\.gitignore$/;
 const step=text=>console.log(`\n==> ${text}`);
 function run(cmd,args,opts={}){const r=spawnSync(cmd,args,{cwd:ROOT,env,stdio:'inherit',shell:cmd==='npm',...opts});if(r.error||r.status!==0)throw new Error(`${cmd} ${args.join(' ')} failed`);}
 const sha256=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

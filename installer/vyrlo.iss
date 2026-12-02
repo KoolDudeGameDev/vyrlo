@@ -54,6 +54,8 @@ Type: filesandordirs; Name: "{app}\presets"
 Type: filesandordirs; Name: "{app}\docs"
 Type: filesandordirs; Name: "{app}\node_modules"
 Type: filesandordirs; Name: "{app}\runtime"
+; Template reference videos that earlier versions downloaded; nothing uses them now.
+Type: filesandordirs; Name: "{app}\.cache\references"
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
