@@ -209,6 +209,6 @@ function HookAndTitle({clip,busy,onSave}:{clip:Clip;busy:boolean;onSave:(patch:{
    <textarea rows={2} maxLength={80} value={hook} disabled={busy} placeholder="A few words that tease the payoff" onChange={e=>setHook(e.target.value)}/></label>
   <label className="pj-field"><span className="field-head"><span className="label">Clip title</span><span className="num muted">{title.length} / 100</span></span>
    <input maxLength={100} value={title} disabled={busy} placeholder="What happens in this clip" onChange={e=>setTitle(e.target.value)}/></label>
-  {changed&&<div className="pj-edit-row"><button className="btn-primary btn-sm" disabled={busy||saving||!title.trim()}>{saving?<Loader2 className="spin" size={14}/>:<Check size={14}/>}Save</button><button type="button" className="btn-text btn-sm" onClick={()=>{setHook(savedHook);setTitle(clip.title);}}>Reset</button></div>}
+  {changed&&<div className="pj-edit-row"><button className="btn btn-sm" disabled={busy||saving||!title.trim()}>{saving?<Loader2 className="spin" size={14}/>:<Check size={14}/>}Save</button><button type="button" className="btn-text btn-sm" onClick={()=>{setHook(savedHook);setTitle(clip.title);}}>Reset</button></div>}
  </form>;
 }
