@@ -8,10 +8,17 @@ test('a missing styles file is an empty list',t=>{
  assert.deepEqual(styleBook(temp(t)).list(),{styles:[],defaultId:null});
 });
 
-test('a corrupt styles file is kept as .bad and the list starts again',t=>{
- const file=temp(t);fs.writeFileSync(file,'{not json');
- assert.deepEqual(styleBook(file).list(),{styles:[],defaultId:null});
- assert.equal(fs.readFileSync(file+'.bad','utf8'),'{not json');assert.equal(fs.existsSync(file),false);
+test('a corrupt styles file is kept aside and the list starts again; a second one never overwrites the first',t=>{
+ const file=temp(t),bad=()=>fs.readdirSync(path.dirname(file)).filter(f=>f.startsWith('styles.json.bad')).sort();
+ fs.writeFileSync(file,'{not json');assert.deepEqual(styleBook(file).list(),{styles:[],defaultId:null});
+ assert.equal(fs.existsSync(file),false);assert.equal(bad().length,1);assert.equal(fs.readFileSync(path.join(path.dirname(file),bad()[0]),'utf8'),'{not json');
+ fs.writeFileSync(file,'{"styles":"wrong shape"}');styleBook(file).list();assert.equal(bad().length,2,'both broken files are kept');
+});
+
+test('a styles file that cannot be read right now (locked, a folder) is left where it is',t=>{
+ const file=temp(t);fs.mkdirSync(file);
+ assert.throws(()=>styleBook(file).list());assert.ok(fs.statSync(file).isDirectory(),'not moved aside');
+ assert.equal(fs.readdirSync(path.dirname(file)).some(f=>f.includes('.bad')),false);
 });
 
 test('saving keeps the look and drops what belongs to one clip',t=>{
@@ -60,4 +67,9 @@ test('style routes: save, list, default, apply to chosen clips only, delete',asy
  r=await call(`/api/jobs/${job.id}/styles/apply`,'POST',{styleId:loud.id,clipIds:['not-a-clip']});assert.equal(r.status,400);
  r=await call(`/api/styles/${loud.id}`,'DELETE');assert.deepEqual(await r.json(),{styles:[],defaultId:null});
  r=await call('/api/styles','POST',{name:'Sneaky',settings:{}},);r=await fetch(base+'/api/styles',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.test'},body:'{"name":"x","settings":{}}'});assert.equal(r.status,403,'the origin guard covers style routes');
+});
+
+test('a style never carries the video shape, the series badge or keep-pauses onto other clips',t=>{
+ const s=styleBook(temp(t)).save({name:'From a gameplay clip',settings:{outputFormat:'video',seriesLabel:'Part 3',keepPauses:true,font:'anton'}});
+ assert.deepEqual(Object.keys(s.settings),['font']);
 });

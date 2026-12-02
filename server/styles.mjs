@@ -3,8 +3,9 @@
 import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';
 import {writeJsonAtomic} from './atomic.mjs';import {validateOptions} from './options.mjs';import {SETTING_KEYS} from './render.mjs';
 
-/** Settings that belong to one clip (its words, boxes, positions, source times) or to the project, never to a look. */
-const CLIP_ONLY=new Set(['hookText','contextText','camBox','gameBox','stackSplit','captionX','captionY','coldOpenAt','cropX','rawClip']);
+/** Settings that belong to one clip (its words, boxes, positions, source times, series badge, whether pauses play) or to
+ * the project (its kind and shape), never to a look. */
+const CLIP_ONLY=new Set(['hookText','contextText','camBox','gameBox','stackSplit','captionX','captionY','coldOpenAt','cropX','rawClip','outputFormat','seriesLabel','keepPauses']);
 export const LOOK_KEYS=[...SETTING_KEYS.filter(k=>!CLIP_ONLY.has(k)),'musicEnabled','faceTrack'];
 const MAX_STYLES=50,EMPTY=()=>({styles:[],defaultId:null});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -19,9 +20,11 @@ export function lookOf(settings,style){
 export function styleBook(file){
  function read(){
   if(!fs.existsSync(file))return EMPTY();
-  try{const data=JSON.parse(fs.readFileSync(file,'utf8'));if(Array.isArray(data?.styles))return {styles:data.styles,defaultId:data.styles.some(s=>s.id===data.defaultId)?data.defaultId:null};}catch{/* kept below */}
-  // A broken file is kept for a look by hand, and the list starts again.
-  fs.renameSync(file,file+'.bad');return EMPTY();
+  // A read error (Windows Defender or Search holding the file for a moment) is not corruption: it fails this request only.
+  const text=fs.readFileSync(file,'utf8');let data;try{data=JSON.parse(text);}catch{data=null;}
+  if(Array.isArray(data?.styles))return {styles:data.styles,defaultId:data.styles.some(s=>s.id===data.defaultId)?data.defaultId:null};
+  // A broken file is kept beside it under its own name, never over an earlier one, and the list starts again.
+  fs.renameSync(file,`${file}.bad-${Date.now()}-${randomUUID().slice(0,8)}`);return EMPTY();
  }
  const write=book=>{fs.mkdirSync(path.dirname(file),{recursive:true});writeJsonAtomic(file,book);return book;};
  const find=(book,id)=>{const s=book.styles.find(s=>s.id===id);if(!s)throw fail('Style not found',404);return s;};
