@@ -69,16 +69,17 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // that add time (cold open, skull ending, reveal hold) or trim it (pauses, loop ending).
  const lengthKey=(s:number,e:number,c:Range[],f:Effect[])=>JSON.stringify([s,e,c,parts,f.filter(x=>x.type==='freeze'||x.type==='replay').map(x=>[x.at,x.duration]),LENGTH_KEYS.map(k=>(effects as Record<string,unknown>)[k])]);
  const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>90.05,overMinute=!wide&&plays>60.05,fitLive=useRef(0),[fitStuck,setFitStuck]=useState('');
- type Fit={start:number;end:number;played:number;measured:number;fitted:boolean;cuts:Range[];effects:Effect[]};
+ type Fit={start:number;end:number;played:number;measured?:number;fitted:boolean;cuts:Range[];effects:Effect[]};
+ const lengthOf=(r:Fit)=>Number.isFinite(r.measured)?Number(r.measured):!r.fitted&&Number.isFinite(r.played)?r.played:null;
  const askFit=(sent:unknown[])=>api<Fit>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:sent,settings:{...effects,style}})});
  // Fit to 90 s: shortens the edit, or says why it can't.
  async function fitNow(){const id=++fitLive.current,key=rangeKey,sent=effectsInside(fx,start,end,parts);setFitStuck('');try{const r=await askFit(sent);
-  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.measured});if(r.measured>90.05)setFitStuck(key);return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
+  if(id!==fitLive.current)return;if(!r.fitted){const m=lengthOf(r);if(m!==null){setMeasured({key,played:m});if(m>90.05)setFitStuck(key);}return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});// Effects added or moved while the request ran are kept (fitEffects).
   set(d=>({start:r.start,end:r.end,cuts:r.cuts,fx:fitEffects(d.fx,sent,r.effects,r.start,r.end,parts)}));}catch(e){setError((e as Error).message);}}
  // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any edit
  // past 50 s (or past 90 s of source), kept-longer ones too, so the length shown is the length it plays. Measuring changes nothing.
  const measureLive=useRef(0);
- async function measure(){const id=++measureLive.current,key=rangeKey;try{const r=await askFit(effectsInside(fx,start,end,parts));if(id===measureLive.current)setMeasured(m=>m?.key===key?m:{key,played:r.measured});}catch{/* the estimate stands */}}
+ async function measure(){const id=++measureLive.current,key=rangeKey;try{const r=await askFit(effectsInside(fx,start,end,parts));const len=lengthOf(r);if(id===measureLive.current&&len!==null)setMeasured(m=>m?.key===key?m:{key,played:len});}catch{/* the estimate stands */}}
  useEffect(()=>{if(wide||!loaded||!words.length||(played<=50&&end-start<=90)||measured?.key===rangeKey)return;const timer=setTimeout(measure,500);return()=>{clearTimeout(timer);measureLive.current++;};},[rangeKey,loaded,wide,played>50]);
  const keepLonger=()=>{if(fitNote?.key===rangeKey)undo();setLong(true);setFitNote(null);};
  // The play length decides (up to 90 s, or 3 minutes kept longer), not the source span: pauses are trimmed, so a Short's

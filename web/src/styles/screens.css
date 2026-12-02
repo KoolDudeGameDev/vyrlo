@@ -158,3 +158,7 @@
 .ph-delete:not([aria-disabled]):hover,.ph-delete:not([aria-disabled]):focus-visible{color:var(--take);background:var(--take-soft)}
 .ph-delete[aria-disabled]{opacity:.4;cursor:not-allowed}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* A screen that failed to draw: what happened and the way out, instead of a blank window. */
+.screen-error{max-width:560px;margin:15vh auto;display:grid;gap:var(--s3);justify-items:start;padding:var(--s6);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;color:var(--chalk)}
+.screen-error>svg{color:var(--take)}.screen-error h2{margin:0;font-size:var(--fs-5)}.screen-error p{margin:0;color:var(--chalk-2)}
+.screen-error code{font-size:var(--fs-2);color:var(--chalk-3);overflow-wrap:anywhere}.screen-error-actions{display:flex;gap:var(--s2)}
