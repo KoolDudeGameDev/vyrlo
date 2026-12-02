@@ -81,3 +81,26 @@ test('ai settings: Test reports success, a refused key and a timeout in plain wo
 test('ai settings: Test refuses an unknown provider',async()=>{
  await assert.rejects(testKey('evil',{ask:async()=>({})}),/provider/i);
 });
+test('ai settings: built-in object names are not providers',async()=>{
+ const root=folder(),env={};
+ for(const id of ['constructor','__proto__','toString'])assert.throws(()=>saveKey({root,env,provider:id,values:{key:GEMINI}}),/Unknown AI provider/);
+ await assert.rejects(testKey('constructor',{ask:async()=>({ok:true})}),/Unknown AI provider/);
+});
+test('ai settings: Test explains a refused key and an unreachable provider in their real wording',async()=>{
+ const refused=await testKey('groq',{ask:async()=>{throw new Error('Groq rejected the API key. Check GROQ_API_KEY in your .env file.');}});
+ assert.match(refused.message,/Groq refused this key/);assert.doesNotMatch(refused.message,/\.env/);
+ const offline=await testKey('gemini',{ask:async()=>{throw new Error('Could not reach Gemini. Check your internet connection.');}});
+ assert.match(offline.message,/didn't answer within 15 seconds/);
+});
+test('ai settings: a key listed twice in .env is saved once, so the new key is the one used',()=>{
+ const root=folder(),env={},old='AIzaOldKeyOld0123456789abcdefghijk1111';
+ fs.writeFileSync(path.join(root,'.env'),`GEMINI_API_KEY=${old}\nPORT=5173\nGEMINI_API_KEY=${old}\n`);
+ saveKey({root,env,provider:'gemini',values:{key:GEMINI}});
+ const text=fs.readFileSync(path.join(root,'.env'),'utf8');
+ assert.equal(text.match(/^GEMINI_API_KEY=/gm).length,1);assert.match(text,/^PORT=5173$/m);assert.equal(env.GEMINI_API_KEY,GEMINI);
+});
+test('ai settings: only the latest 20 backups of .env are kept',()=>{
+ const root=folder(),env={};
+ for(let i=0;i<25;i++)saveKey({root,env,provider:'gemini',values:{key:GEMINI.replace('7f2c',String(1000+i))}});
+ assert.equal(fs.readdirSync(path.join(root,'.cache','env-backup')).length,20);
+});

@@ -1,6 +1,7 @@
 // Settings → AI: which AI providers are set up, saving or removing a key in .env from the app, and a one-call test.
 // Keys never leave the server in full: the app only ever sees the first and last four characters.
 import fs from 'node:fs';import path from 'node:path';import dotenv from 'dotenv';import {z} from 'zod';
+import Anthropic from '@anthropic-ai/sdk';
 import {ROOT} from './config.mjs';import {decodeEnv,loadEnv} from './env.mjs';import {askAI,metadataProvider} from './metadata-ai.mjs';
 
 export const PROVIDERS={
@@ -17,7 +18,7 @@ const fail=message=>Object.assign(new Error(message),{status:400});
 /** "AIza…7f2c": enough to recognise a key, never enough to use it. */
 export const mask=value=>{const v=String(value||'');return v.length<12?'••••':`${v.slice(0,4)}…${v.slice(-4)}`;};
 const clean=value=>String(value??'').trim().replace(/^(['"])([\s\S]*)\1$/,'$2').trim();
-const provider=id=>{const p=PROVIDERS[id];if(!p)throw fail('Unknown AI provider.');return p;};
+const provider=id=>{const p=Object.hasOwn(PROVIDERS,id)?PROVIDERS[id]:null;if(!p)throw fail('Unknown AI provider.');return p;};
 /** The settings file Vyrlo reads (any of the names Windows editors save), or a new .env. */
 const envFile=root=>FILES.map(n=>path.join(root,n)).find(f=>{try{return fs.statSync(f).isFile();}catch{return false;}})||path.join(root,'.env');
 const fileValues=root=>{const f=envFile(root);try{return dotenv.parse(decodeEnv(fs.readFileSync(f)).text);}catch{return {};}};
@@ -41,13 +42,19 @@ function writeVars({root,env,vars}){
   text=decodeEnv(fs.readFileSync(file)).text;
   const backups=path.join(root,'.cache','env-backup');fs.mkdirSync(backups,{recursive:true});
   fs.copyFileSync(file,path.join(backups,`${path.basename(file)}-${Date.now()}-${process.hrtime.bigint()}`));
+  // Keep the latest 20: they hold keys in plain text, like .env itself.
+  const old=fs.readdirSync(backups).map(n=>path.join(backups,n)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs||b.localeCompare(a));
+  for(const extra of old.slice(20))fs.rmSync(extra,{force:true});
  }
  const lines=text.replace(/\r\n/g,'\n').split('\n');if(lines.at(-1)==='')lines.pop();
  for(const [name,value] of Object.entries(vars)){
-  const live=lines.findIndex(l=>new RegExp(`^\\s*${name}\\s*=`).test(l)),commented=lines.findIndex(l=>new RegExp(`^\\s*#\\s*${name}\\s*=`).test(l));
-  const at=live>=0?live:commented;if(at>=0)lines[at]=`${name}=${value}`;else lines.push(`${name}=${value}`);
+  const isLive=l=>new RegExp(`^\\s*${name}\\s*=`).test(l),live=lines.findIndex(isLive),commented=lines.findIndex(l=>new RegExp(`^\\s*#\\s*${name}\\s*=`).test(l));
+  let at=live>=0?live:commented;if(at>=0)lines[at]=`${name}=${value}`;else at=lines.push(`${name}=${value}`)-1;
+  // A second live line would win when .env is read, hiding the key just saved.
+  for(let i=lines.length-1;i>at;i--)if(isLive(lines[i]))lines.splice(i,1);
  }
- const tmp=`${file}.${process.pid}.tmp`;fs.writeFileSync(tmp,lines.join('\n')+'\n','utf8');fs.renameSync(tmp,file);
+ const tmp=`${file}.${process.pid}.tmp`;
+ try{fs.writeFileSync(tmp,lines.join('\n')+'\n','utf8');fs.renameSync(tmp,file);}finally{fs.rmSync(tmp,{force:true});}
  loadEnv({root,env});
 }
 
@@ -79,7 +86,9 @@ async function askProvider(id,env=process.env){
   const r=await fetch('https://api.openai.com/v1/models',{headers:{authorization:`Bearer ${env.OPENAI_API_KEY||''}`},signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Object.assign(new Error(`OpenAI error ${r.status}`),{status:r.status});return {ok:true};
  }
- const {data}=await askAI({schema:Pong,system:'Connection check. Reply with the JSON {"ok": true} and nothing else.',user:'ping',maxTokens:200,timeout:15000},{env:{...env,METADATA_AI:id},retryDelays:[]});
+ // One try of the main model within 15 s: no fallback model, no retries.
+ const client=id==='claude'?new Anthropic({apiKey:env.ANTHROPIC_API_KEY||null,authToken:env.ANTHROPIC_AUTH_TOKEN||null,timeout:15000,maxRetries:0}):undefined;
+ const {data}=await askAI({schema:Pong,system:'Connection check. Reply with the JSON {"ok": true} and nothing else.',user:'ping',maxTokens:200,timeout:15000},{client,env:{...env,METADATA_AI:id,GEMINI_FALLBACK_MODELS:''},retryDelays:[]});
  return data;
 }
 
@@ -89,8 +98,8 @@ export async function testKey(id,{ask=askProvider}={}){
  try{await ask(id);return {ok:true,message:`${p.name} answered. ${id==='openai'?'The OpenAI moment picker is on.':'AI features are on.'}`};}
  catch(e){
   const text=String(e?.message||e);
-  if(e?.name==='TimeoutError'||/aborted|timed? ?out/i.test(text))return {ok:false,message:`${p.name} didn't answer within 15 seconds. Check your internet connection and try again.`};
-  if([401,403].includes(e?.status)||/\b40[13]\b|not valid|invalid|unauthori[sz]ed|permission/i.test(text))return {ok:false,message:`${p.name} refused this key. Check you copied all of it, or make a new key on ${p.name}'s page.`};
+  if(e?.name==='TimeoutError'||/aborted|timed? ?out|could not reach/i.test(text))return {ok:false,message:`${p.name} didn't answer within 15 seconds. Check your internet connection and try again.`};
+  if([401,403].includes(e?.status)||/\b40[13]\b|not valid|invalid|unauthori[sz]ed|permission|rejected/i.test(text))return {ok:false,message:`${p.name} refused this key. Check you copied all of it, or make a new key on ${p.name}'s page.`};
   return {ok:false,message:`${p.name} test failed: ${text.slice(0,160)}`};
  }
 }
