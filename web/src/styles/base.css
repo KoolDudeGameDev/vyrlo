@@ -29,7 +29,8 @@ button:disabled,[aria-disabled=true]{cursor:not-allowed}
 .btn:not(:disabled):not([aria-disabled=true]):active,.btn-text:not(:disabled):active{transform:scale(.97);transition-duration:0s}
 .btn-text,.text-button{background:none;border:0;color:var(--chalk-2);padding:0 var(--s2);min-height:28px}
 .btn-text:not(:disabled):hover,.text-button:not(:disabled):hover{color:var(--chalk)}
-.btn:disabled,.btn-primary:disabled,.btn-text:disabled,.primary:disabled,.secondary:disabled,.text-button:disabled,[aria-disabled=true].btn,[aria-disabled=true].btn-primary{opacity:.45;box-shadow:none}
+.btn-primary:disabled,.primary:disabled,[aria-disabled=true].btn-primary{background:var(--panel-3);color:var(--chalk-3);box-shadow:none;opacity:1}
+.btn:disabled,.btn-text:disabled,.secondary:disabled,.text-button:disabled,[aria-disabled=true].btn{opacity:.45;box-shadow:none}
 .btn-danger{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent)}
 .btn-sm{min-height:28px;padding:0 var(--s3);font-size:var(--fs-2)}
 .icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);border:0;background:none;color:var(--chalk-2)}

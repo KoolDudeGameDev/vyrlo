@@ -13,7 +13,7 @@
  /* Ink: chalk. */
  --chalk:#ECE9E1;
  --chalk-2:#B9B6AE;        /* secondary text (≥4.5:1 on panel) */
- --chalk-3:#8C8A84;        /* hints, placeholders on panel-2 */
+ --chalk-3:#9A978F;        /* hints, placeholders on panel-2 */
  /* Signal. */
  --sync:#F2C230;           /* the one primary action per view, the active state */
  --sync-hover:#FFD24A;
