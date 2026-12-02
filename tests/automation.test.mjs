@@ -31,3 +31,10 @@ test('capture storage guards remain active while transcription is pending',async
  const root=fs.mkdtempSync(path.join(CACHE,'live-storage-')),store=new AutomationStore(path.join(root,'scripts')),jobs=new JobStore(path.join(root,'jobs'));const a=store.create({url:'https://youtu.be/R6gKMvetXUU',maxSegments:1});const file=path.join(root,'closed.mkv');fs.writeFileSync(file,'closed');const busy=new Set();let checks=0,aborted=false;const queue={isBusy:id=>busy.has(id),enqueue(id){busy.add(id);jobs.update(id,{status:'running'});},cancel(id){busy.delete(id);jobs.update(id,{status:'cancelled'});}};const engine=new AutomationEngine({store,jobs,queue,youtube:{status:()=>({connected:false})},inspect:async()=>({id:'R6gKMvetXUU',isLive:true,title:'Fixture'}),capture:async(_url,_folder,{signal})=>({done:new Promise(resolve=>signal.addEventListener('abort',()=>{aborted=true;resolve();},{once:true})),closedSegments:()=>[{file,start:0,end:60}]})});engine.checkCaptureStorage=()=>{checks++;if(checks===3)throw new Error('disk test limit reached');};
  try{engine.start(a.id);const started=Date.now();while(store.get(a.id).enabled&&Date.now()-started<3000)await new Promise(r=>setTimeout(r,10));assert.equal(checks,3);assert.equal(aborted,true);assert.equal(store.get(a.id).status,'failed');assert.equal(store.get(a.id).processed.length,0);}finally{await engine.shutdown();fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('a saved workflow can be deleted; the projects it made are not touched',t=>{
+ fs.mkdirSync(CACHE,{recursive:true});const root=fs.mkdtempSync(path.join(CACHE,'automation-delete-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const store=new AutomationStore(root),a=store.create({url:'https://youtu.be/R6gKMvetXUU',posting:'prepare'}),b=store.create({url:'https://youtu.be/R6gKMvetXUU',posting:'prepare'});
+ store.remove(a.id);assert.deepEqual(store.list().map(s=>s.id),[b.id]);assert.throws(()=>store.get(a.id));
+ assert.throws(()=>store.remove('../x'),/Invalid automation ID/);
+});

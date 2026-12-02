@@ -19,6 +19,8 @@ export class AutomationStore{
  get(id){return JSON.parse(fs.readFileSync(path.join(this.folder(id),'script.json'),'utf8'));}
  save(a){a.updatedAt=new Date().toISOString();const file=path.join(this.folder(a.id),'script.json');writeJsonAtomic(file,a);return a;}
  update(id,patch){return this.save({...this.get(id),...patch});}
+ /** Deletes the workflow's script and log only; the projects it made stay in Projects. */
+ remove(id){const folder=this.folder(id);this.get(id);fs.rmSync(folder,{recursive:true,force:true});}
  list(){return fs.readdirSync(this.root).filter(id=>/^[a-f0-9-]{36}$/.test(id)).flatMap(id=>{try{return [this.get(id)];}catch{return [];}}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));}
  log(id,message,patch={}){const a=this.get(id);return this.update(id,{...patch,message,log:[...a.log,{time:new Date().toISOString(),message}].slice(-120)});}
 }
