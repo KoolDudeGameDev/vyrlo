@@ -1,0 +1,6 @@
+/* Clip editor. */
+/* Shorts length: the auto-fit note and the over-a-minute choices. */
+.fit-note{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;padding:var(--s2) var(--s3);border:1px solid color-mix(in srgb,var(--sync) 40%,transparent);border-radius:var(--r);background:var(--sync-soft);font-size:var(--fs-2);color:var(--chalk)}
+.fit-note span{flex:1;min-width:0}
+.fit-actions{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.trim-warning.soft{color:var(--roll)}
