@@ -115,8 +115,8 @@ export function reactionWindows({audio,edl,words=[],duration}){
  */
 export function faceToolsProblem(message){
  const m=String(message||'');
- if(/Face model missing|No module named ['"]?mediapipe|ModuleNotFoundError/i.test(m))return 'Face tools are not installed: run npm run setup:faces, then render again';
+ if(/Face model missing|No module named ['"]?mediapipe|ModuleNotFoundError/i.test(m))return 'Face tools aren’t installed on this PC, so this clip used a centre crop. Run the Vyrlo installer again to add them, then render the clip again';
  if(/DLL load failed|_framework_bindings|msvcp|vcruntime/i.test(m))return 'Face tools are installed but Windows can’t load them: install the Microsoft Visual C++ Redistributable (aka.ms/vs/17/release/vc_redist.x64.exe), then render again';
- if(/cv2|opencv|numpy\.core|numpy\.dtype size changed|_ARRAY_API|compiled using NumPy/i.test(m))return 'Face tools clash with another package: run npm run setup:faces again (it repairs this), then render again';
+ if(/cv2|opencv|numpy\.core|numpy\.dtype size changed|_ARRAY_API|compiled using NumPy/i.test(m))return 'Face tools clash with another package on this PC. Run the Vyrlo installer again (it repairs this), then render the clip again';
  return null;
 }

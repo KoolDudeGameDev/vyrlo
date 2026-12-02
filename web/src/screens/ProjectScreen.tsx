@@ -23,7 +23,7 @@ const pad=(n:number)=>String(n).padStart(2,'0');
 const secs=(t:number)=>clock(Math.round(t)).replace(/\.\d$/,'');
 const typing=(el:EventTarget|null)=>{const e=el as HTMLElement|null;return !!e&&(['INPUT','TEXTAREA','SELECT'].includes(e.tagName)||e.isContentEditable);};
 /** The facecam note in plain words: clippers don't run commands. */
-const facecamNote=(framing:string)=>/setup:faces|not installed/i.test(framing)?'Face tools aren’t installed on this PC, so this clip used a centre crop instead of the facecam split. Run the Vyrlo installer again to add them, then render the clip again.':`${framing.replace(/ · center crop( for now)?$/,'')}. This clip used a centre crop instead of the facecam split.`;
+const facecamNote=(framing:string)=>/Vyrlo installer|Visual C\+\+/i.test(framing)?framing+'.':`${framing.replace(/ · center crop( for now)?$/,'')}. This clip used a centre crop instead of the facecam split.`;
 
 /** Where the project is in Link · Clips · Fix · Download · Post. */
 function station(job:Job,jobBusy:boolean){
