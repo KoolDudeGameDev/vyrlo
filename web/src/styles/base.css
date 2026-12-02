@@ -20,16 +20,16 @@ img,video,svg{display:block;max-width:100%}
 /* Buttons. One .btn-primary per view. */
 button,[role=button],summary,select,label[for],input[type=checkbox],input[type=radio]{cursor:pointer}
 button:disabled,[aria-disabled=true]{cursor:not-allowed}
-.btn,.btn-primary,.btn-text{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:34px;padding:0 var(--s4);border-radius:var(--r);font:600 var(--fs-3)/1 var(--font);white-space:nowrap;transition:transform var(--t-slow) var(--ease-spring),background-color var(--t-fast),box-shadow var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
-.btn{background:var(--panel-2);color:var(--chalk);border:1px solid var(--line-strong);box-shadow:var(--shadow-button)}
-.btn:not(:disabled):not([aria-disabled=true]):hover{background:var(--panel-3);border-color:var(--chalk-3)}
-.btn-primary{background:var(--sync);color:var(--sync-ink);border:0;box-shadow:var(--shadow-primary)}
-.btn-primary:not(:disabled):not([aria-disabled=true]):hover{background:var(--sync-hover);transform:translateY(-2px)}
-.btn-primary:not(:disabled):not([aria-disabled=true]):active{transform:translateY(0);box-shadow:var(--shadow-primary-press);transition-duration:0s}
+.btn,.btn-primary,.btn-text,.primary,.secondary,.text-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:34px;padding:0 var(--s4);border-radius:var(--r);font:600 var(--fs-3)/1 var(--font);white-space:nowrap;transition:transform var(--t-slow) var(--ease-spring),background-color var(--t-fast),box-shadow var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.btn,.secondary{background:var(--panel-2);color:var(--chalk);border:1px solid var(--line-strong);box-shadow:var(--shadow-button)}
+.btn:not(:disabled):not([aria-disabled=true]):hover,.secondary:not(:disabled):hover{background:var(--panel-3);border-color:var(--chalk-3)}
+.btn-primary,.primary{background:var(--sync);color:var(--sync-ink);border:0;box-shadow:var(--shadow-primary)}
+.btn-primary:not(:disabled):not([aria-disabled=true]):hover,.primary:not(:disabled):hover{background:var(--sync-hover);transform:translateY(-2px)}
+.btn-primary:not(:disabled):not([aria-disabled=true]):active,.primary:not(:disabled):active{transform:translateY(0);box-shadow:var(--shadow-primary-press);transition-duration:0s}
 .btn:not(:disabled):not([aria-disabled=true]):active,.btn-text:not(:disabled):active{transform:scale(.97);transition-duration:0s}
-.btn-text{background:none;border:0;color:var(--chalk-2);padding:0 var(--s2)}
-.btn-text:not(:disabled):hover{color:var(--chalk)}
-.btn:disabled,.btn-primary:disabled,.btn-text:disabled,[aria-disabled=true].btn,[aria-disabled=true].btn-primary{opacity:.45;box-shadow:none}
+.btn-text,.text-button{background:none;border:0;color:var(--chalk-2);padding:0 var(--s2);min-height:28px}
+.btn-text:not(:disabled):hover,.text-button:not(:disabled):hover{color:var(--chalk)}
+.btn:disabled,.btn-primary:disabled,.btn-text:disabled,.primary:disabled,.secondary:disabled,.text-button:disabled,[aria-disabled=true].btn,[aria-disabled=true].btn-primary{opacity:.45;box-shadow:none}
 .btn-danger{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent)}
 .btn-sm{min-height:28px;padding:0 var(--s3);font-size:var(--fs-2)}
 .icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);border:0;background:none;color:var(--chalk-2)}
