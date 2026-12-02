@@ -116,17 +116,20 @@ test('fit also keeps a Shorts edit within 90 s of source, keeping the payoff',as
  assert.equal(fit.fitted,true);assert.ok(fit.end-fit.start<=90,`span ${fit.end-fit.start}`);assert.ok(fit.start<=180&&fit.end>=180,'the payoff stays inside');assert.ok(fit.played<=60);
 });
 
-test('applying a style or template that adds time fits Shorts back under 60 s, payoff kept; kept-longer clips stay',async t=>{
+test('a style or template that pushes a Short past 60 s applies as it is: same range and effects, kept longer',async t=>{
  const {store,app,job,clipId}=fixture(t),base=await listen(t,app),{playedLength}=await import('../server/edl.mjs');
  const words=JSON.parse(fs.readFileSync(path.join(store.folder(job.id),'transcript.json'),'utf8')).words,longId=randomUUID();
- const reset=end=>store.update(job.id,{clips:[{...store.get(job.id).clips[0],start:100,end,peakAt:50,dirty:false},{id:longId,start:300,end:357,peakAt:30,allowLong:true,title:'Long',kept:true,settings:{editTemplate:'context-hit'},dirty:false}]});
+ const zoom={id:'z',type:'zoom',at:101,duration:.5},shortId=randomUUID();
+ const reset=end=>store.update(job.id,{clips:[{...store.get(job.id).clips[0],start:100,end,peakAt:50,effects:[zoom],dirty:false},{id:shortId,start:300,end:330,title:'Short',kept:true,settings:{editTemplate:'context-hit'},dirty:false}]});
  // The skull ending adds about 3 s: 100–159 plays 59 s before, 61.9 s after.
  reset(159);let r=await fetch(`${base}/api/styles`,json('POST',{name:'Skull',settings:{skullEnding:true}}));const style=await r.json();
- r=await fetch(`${base}/api/jobs/${job.id}/styles/apply`,json('POST',{styleId:style.id,clipIds:[clipId,longId]}));assert.equal(r.status,200,await r.clone().text());
- let [c,long]=(await r.json()).clips;assert.equal(c.settings.skullEnding,true);
- assert.ok(playedLength(words,c,c.settings)<=60.05,`style: plays ${playedLength(words,c,c.settings).toFixed(1)} s`);assert.ok(c.start>100,'setup dropped from the start');assert.equal(+(c.start+c.peakAt).toFixed(2),150,'payoff stays at 150 s');
- assert.deepEqual([long.start,long.end],[300,357],'a clip kept longer is not fitted');
+ r=await fetch(`${base}/api/jobs/${job.id}/styles/apply`,json('POST',{styleId:style.id,clipIds:[clipId,shortId]}));assert.equal(r.status,200,await r.clone().text());
+ let [c,short]=(await r.json()).clips;assert.equal(c.settings.skullEnding,true);assert.ok(playedLength(words,c,c.settings)>60,'it really plays past a minute');
+ assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,159,['z']],'range and effects untouched');assert.equal(c.allowLong,true,'kept longer, so the editor won\'t shorten it or block Save');
+ assert.notEqual(short.allowLong,true,'a clip still under a minute is not marked');
  // The Skull Ending template adds the same.
  reset(159);r=await fetch(`${base}/api/jobs/${job.id}/templates`,json('POST',{templateId:'skull-ending',clipIds:[clipId]}));assert.equal(r.status,200,await r.clone().text());
- c=(await r.json()).clips[0];assert.ok(playedLength(words,c,c.settings)<=60.05,`template: plays ${playedLength(words,c,c.settings).toFixed(1)} s`);assert.equal(+(c.start+c.peakAt).toFixed(2),150);
+ c=(await r.json()).clips[0];assert.deepEqual([c.start,c.end,c.effects.map(e=>e.id)],[100,159,['z']]);assert.equal(c.allowLong,true);
+ // And saving it from the editor afterwards is accepted.
+ r=await fetch(`${base}/api/jobs/${job.id}/clips/${clipId}`,json('PATCH',{start:100,end:159}));assert.equal(r.status,200,await r.clone().text());
 });

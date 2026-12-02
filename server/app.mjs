@@ -236,12 +236,12 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   const inside=t=>t>=out.start&&t<=out.end||(clip.parts||[]).some(p=>t>=p.start&&t<=p.end);
   return {...out,cuts:(clip.cuts||[]).map(c=>({start:Math.max(c.start,out.start),end:Math.min(c.end,out.end)})).filter(c=>c.end-c.start>=.1),effects:(clip.effects||[]).filter(f=>inside(f.at))};
  }
- /** A new look can add time (skull ending, cold open, a reveal hold): a Short that now plays over 60 s is fitted again,
-  * unless it was kept longer. `transcript` reads the project's transcript once per request. */
+ /** A new look can add time (skull ending, cold open, a reveal hold). A Short it pushes past 60 s keeps its range and is
+  * marked kept longer (up to 3 minutes), as if the clipper chose "Keep it longer": nothing is cut, and the editor won't
+  * shorten it or refuse to save it. `transcript` reads the project's transcript once per request. */
  function refit(clip,transcript){
   const o=clip.settings;if(o.outputFormat==='video'||o.rawClip||clip.allowLong===true)return clip;
-  const words=transcript().words||[];if(!words.length||playedLength(words,clip,o)<=PLAY_MAX+.05)return clip;
-  return fitShort(words,clip,o);
+  const words=transcript().words||[];return words.length&&playedLength(words,clip,o)>PLAY_MAX+.05?{...clip,allowLong:true}:clip;
  }
  const transcriptOf=job=>{let t;return ()=>t??=(()=>{try{return JSON.parse(fs.readFileSync(path.join(store.folder(job.id),'transcript.json'),'utf8'));}catch{return {words:[]};}})();};
  // Whole-stream timeline, hand-picked clips and swaps (docs/EDIT-CONTRACT.md).
