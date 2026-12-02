@@ -20,7 +20,7 @@ export function CreatorPhotoMenu({job,onChanged,onClose}:{job:Job;onChanged:()=>
  const input=useRef<HTMLInputElement>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function send(init:RequestInit){setBusy(true);setError('');try{const r=await fetch(`/api/jobs/${job.id}/creator/photo`,init);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the photo');onChanged();onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function pick(file?:File){if(!file)return;const form=new FormData();form.append('photo',file);send({method:'POST',body:form});}
- return <div className="history-confirm creator-menu" role="group" aria-label={`Photo for ${creatorName(job)}`}>
+ return <div className="history-confirm creator-menu" role="group" aria-label={`Photo for ${creatorName(job)}`} ref={el=>el?.scrollIntoView({block:'nearest',behavior:'smooth'})} onKeyDown={e=>{if(e.key==='Escape'&&!busy)onClose();}}>
   <span>Photo for <b translate="no">{creatorName(job)}</b>{job.creator?.platform&&job.creator.platform!=='upload'?' (used for all their projects)':''}</span>
   <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={e=>pick(e.target.files?.[0])}/>
   <button type="button" disabled={busy} onClick={()=>input.current?.click()}>{busy?<Loader2 className="spin" size={14}/>:<Camera size={14}/>}Choose picture</button>
