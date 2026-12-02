@@ -5,7 +5,7 @@ import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from '.
 import {EDIT_TEMPLATES,CAPTION_FONTS,applyTemplate} from './templates.mjs';import {CAPTION_STYLES} from './captions.mjs';import {run} from './process.mjs';import {randomUUID} from 'node:crypto';
 import {PostingQueue} from './posting.mjs';import {UploadLog,guardUploads} from './upload-log.mjs';import {SUMMARY_FORMATS} from './summary.mjs';import {writeMetadataAI,metadataProvider} from './metadata-ai.mjs';import {streamPeople,clipPeople} from './people.mjs';import {probe} from './process.mjs';
 import {ReferenceLibrary} from './references.mjs';
-import {validateClipEdits} from './clip-edits.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength,fitPlayed} from './edl.mjs';import {PLAY_MAX,SPAN_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
+import {validateClipEdits} from './clip-edits.mjs';import {styleBook} from './styles.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength,fitPlayed} from './edl.mjs';import {PLAY_MAX,SPAN_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
 // Sound and publishing routes live in their own modules.
 import {registerSoundRoutes} from './sounds.mjs';import {registerCreatorRoutes} from './creators.mjs';import {registerPublishRoutes} from './publish-routes.mjs';
 import {TikTokClient,TikTokDrafts,registerTikTokRoutes,tiktokVideoError} from './tiktok.mjs';
@@ -30,6 +30,7 @@ export function linkOldPosts(store,posting){
   if(hit)posting.link(p.id,{jobId:hit.job.id,clipId:hit.clipId,videoMtime:bySize.length===1?hit.stat.mtimeMs:0});}
 }
 export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok=new TikTokClient(),automations,references=new ReferenceLibrary(),writeMetadata=writeMetadataAI,creatorPhotos}={}){
+ const styles=styleBook(path.join(store.root,'styles.json'));
  const uploadLog=new UploadLog(path.join(store.root,'posting','upload-log.json')),youtube=guardUploads(client,uploadLog,source=>clipRange(store,source));
  const engine=automations||new AutomationEngine({store:new AutomationStore(path.join(store.root,'automations')),jobs:store,queue,youtube,compile:(job,ids,options)=>renderCompilation(job,ids,{...options,folder:store.folder(job.id)})});
  const posting=new PostingQueue({root:path.join(store.root,'posting'),youtube});linkOldPosts(store,posting);backfillUploadLog(uploadLog,store,posting,engine);if(process.env.POSTING_AUTO!=='0')posting.startAuto();const app=express();app.locals.posting=posting;app.locals.automation=engine;app.locals.youtube=youtube;app.locals.references=references;
@@ -159,6 +160,16 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.get('/api/jobs/:id/summary',(req,res)=>{const job=get(req);if(!job.summary)throw fail('Stream summary is not ready',404);const file=req.query.type==='jpg'?job.summary.thumbnail:job.summary.filename;if(req.query.download)return res.download(path.join(store.folder(job.id),'exports',file),file,FILES);res.sendFile(path.join(store.folder(job.id),'exports',file),FILES);});
  app.get('/api/jobs/:id/compilation',(req,res)=>{const job=get(req);if(!job.compilation)throw fail('Compilation is not ready',404);res.download(path.join(store.folder(job.id),'exports',job.compilation.filename),'ranked-compilation.mp4',FILES);});
  app.get('/api/jobs/:id/transcript',(req,res)=>{const job=get(req),file=path.join(store.folder(job.id),'transcript.json');if(!fs.existsSync(file))throw fail('Transcript is not ready',404);res.sendFile(file,FILES);});
+ // Saved styles: one look, applied to chosen clips or preselected for new projects (server/styles.mjs).
+ app.get('/api/styles',(req,res)=>res.json(styles.list()));
+ app.post('/api/styles',(req,res)=>res.status(201).json(styles.save(req.body||{})));
+ app.put('/api/styles/default',(req,res)=>{const id=req.body?.id??null;if(id!==null&&typeof id!=='string')throw fail('Choose a saved style');res.json(styles.setDefault(id));});
+ app.delete('/api/styles/:styleId',(req,res)=>res.json(styles.remove(req.params.styleId)));
+ app.post('/api/jobs/:id/styles/apply',(req,res)=>{const job=get(req);editable(job);const ids=req.body?.clipIds,style=styles.get(req.body?.styleId);
+  if(!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!job.clips.some(c=>c.id===id)))throw fail('Choose existing clips for the style');
+  // The look replaces the clip's look; its hook, context line, boxes and positions stay.
+  const clips=job.clips.map(c=>ids.includes(c.id)?{...c,dirty:true,settings:validateOptions({...job.options,...c.settings,...style.settings})}:c);res.json(publicJob(store.update(job.id,{clips,compilation:null})));
+ });
  app.post('/api/jobs/:id/templates',async(req,res)=>{const job=get(req);editable(job);const ids=req.body.clipIds;if(!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!job.clips.some(c=>c.id===id)))throw fail('Choose existing clips for the template');
   const apply=c=>({...c,dirty:true,settings:validateOptions(applyTemplate(req.body.templateId,{...job.options,...c.settings}))});apply(job.clips.find(c=>ids.includes(c.id)));
   // Hooks not yet in the Gen-Z voice are rewritten once; hooks the owner typed (edited, or a hook text that differs from the written hook) stay.
