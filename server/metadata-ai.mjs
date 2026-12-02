@@ -87,7 +87,7 @@ async function askOpenProvider(id,{schema,system,user,env,fetchImpl,retryDelays,
   if(response.status<500||attempt>=retryDelays.length)break;await new Promise(r=>setTimeout(r,retryDelays[attempt]));
  }
  const detail=response.ok||typeof response.text!=='function'?'':await response.text().then(t=>{try{return JSON.parse(t).error?.message||t;}catch{return t;}}).then(t=>String(t).replace(/\s+/g,' ').slice(0,160)).catch(()=>'');
- if(response.status===401||response.status===403)throw new Error(`${p.label} rejected the API key. Check ${p.key} in your .env file.`);
+ if(response.status===401||response.status===403)throw new Error(`${p.label} rejected the API key. Check the ${p.label} key in Settings → AI.`);
  if(response.status===413)throw busy(`${p.label}'s free tier can't take a request this large right now. Trying the next provider.`);
  if(response.status===429)throw busy(`${p.label}'s free tier limit was reached. Wait a minute (or until tomorrow for the daily limit) and try again.`);
  if(response.status>=500)throw busy(`${p.label} is overloaded right now (HTTP ${response.status}). Try again in a minute.`);
@@ -101,7 +101,7 @@ async function askOpenProvider(id,{schema,system,user,env,fetchImpl,retryDelays,
 /** One structured request through the configured providers: free ones first, falling over when busy, then Claude. */
 export async function askAI({schema,system,user,maxTokens=16000,timeout=90000},{client,env=process.env,fetchImpl=fetch,retryDelays=[1000,3000],skip}={}){
  const providers=client?['claude']:metadataProviders(env);
- if(!providers.length)throw new Error('No AI is set up. Add a free GEMINI_API_KEY or GROQ_API_KEY to .env, or OLLAMA_MODEL to use Ollama on this computer.');
+ if(!providers.length)throw new Error('No AI is set up. Add a free Gemini or Groq key in Settings → AI, or set up Ollama there.');
  let lastError;
  // `skip` lets a multi-request batch stop retrying a provider that already proved busy.
  for(const provider of providers.filter(p=>p!=='claude'&&!skip?.has(p))){
@@ -114,7 +114,7 @@ export async function askAI({schema,system,user,maxTokens=16000,timeout=90000},{
  client??=new Anthropic();let response;
  try{response=await client.beta.messages.parse({model:MODEL,max_tokens:maxTokens,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',output_config:{effort:'medium',format:zodOutputFormat(schema)},system,messages:[{role:'user',content:user}]});}
  catch(error){
-  if(error instanceof Anthropic.AuthenticationError)throw new Error('Claude rejected the API key. Check ANTHROPIC_API_KEY in your .env file.');
+  if(error instanceof Anthropic.AuthenticationError)throw new Error('Claude rejected the API key. Check the Claude key in Settings → AI.');
   if(error instanceof Anthropic.RateLimitError)throw new Error('Claude is rate limiting requests right now. Try again in a minute.');
   if(error instanceof Anthropic.APIConnectionError)throw new Error('Could not reach Claude. Check your internet connection.');
   if(error instanceof Anthropic.APIError)throw new Error(`Claude request failed (${error.status}): ${error.message}`);

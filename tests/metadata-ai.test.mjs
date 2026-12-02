@@ -34,14 +34,14 @@ test('Gemini drafts go through the OpenAI-compatible endpoint and the same YouTu
  assert.match(calls[0].url,/generativelanguage\.googleapis\.com/);assert.equal(calls[0].init.headers.Authorization,'Bearer k');assert.equal(JSON.parse(calls[0].init.body).response_format.type,'json_object');
  await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env,fetchImpl:reply(429,'')}),/free tier limit/);
  await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env,fetchImpl:reply(200,'not json')}),/unexpected shape/);
- await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env:{}}),/GEMINI_API_KEY/);
+ await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env:{}}),/Settings → AI/);
 });
 test('a busy Gemini is retried, then hands over to Groq; a bad key does not fall through',async()=>{
  const urls=[],env={GEMINI_API_KEY:'m',GROQ_API_KEY:'g',GEMINI_FALLBACK_MODELS:''},content=JSON.stringify({title:'Bro climbed the pole',description:'Hook',hashtags:[],tags:[],rationale:'r'});
  const fetchImpl=status=>async url=>{urls.push(url);const gemini=/googleapis/.test(url);return {ok:!gemini||status<400,status:gemini?status:200,json:async()=>({model:'llama-3.3-70b-versatile',choices:[{message:{content}}]})};};
  const ok=await writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env,fetchImpl:fetchImpl(503),retryDelays:[0]});
  assert.equal(ok.title,'Bro climbed the pole');assert.deepEqual(urls.map(u=>/groq/.test(u)?'groq':'gemini'),['gemini','gemini','groq']);
- await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env,fetchImpl:fetchImpl(401),retryDelays:[0]}),/GEMINI_API_KEY/);
+ await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env,fetchImpl:fetchImpl(401),retryDelays:[0]}),/Gemini key in Settings → AI/);
 });
 test('an overloaded Gemini model falls back to the lighter Gemini model before leaving Gemini',async()=>{
  const models=[],content=JSON.stringify({title:'Kai Cenat Gets Scared By A Fake Spider',description:'Hook',hashtags:[],tags:[],rationale:'r'});

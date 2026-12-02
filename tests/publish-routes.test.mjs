@@ -21,7 +21,7 @@ test('a fresh hook and title options for one clip, without saving; clear errors 
  assert.equal(store.get('job').clips[0].title,'Kai Cenat Finds a Surprise','nothing is saved');
  ok=false;assert.equal((await call('/api/jobs/job/clips/c1/hook/ai',{method:'POST'})).status,502);
  assert.equal((await call('/api/jobs/job/clips/nope/hook/ai',{method:'POST'})).status,404);
- const none=await serve(t,{store,posting:{},env:{}});const r2=await none('/api/jobs/job/clips/c1/hook/ai',{method:'POST'});assert.equal(r2.status,400);assert.match(r2.body.error,/Gemini or Groq/);
+ const none=await serve(t,{store,posting:{},env:{}});const r2=await none('/api/jobs/job/clips/c1/hook/ai',{method:'POST'});assert.equal(r2.status,400);assert.match(r2.body.error,/Settings → AI/);
 });
 
 test('main-video posts get a rendered 1280x720 thumbnail; Shorts and locked posts are refused',async t=>{
