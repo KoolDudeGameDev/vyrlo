@@ -9,7 +9,6 @@ web/dist/
 __pycache__/
 *.pyc
 *.tsbuildinfo
-site/downloads/
 client_secret*.json
 youtube-client*.json
 oauth-client*.json

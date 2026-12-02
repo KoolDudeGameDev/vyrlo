@@ -37,9 +37,9 @@ Original application code is MIT. This file does not replace upstream licenses. 
 | Vite / React plugin | MIT | Build tooling. |
 | TypeScript / Playwright | Apache-2.0 | Type checking and local browser verification. |
 
-Bundled fonts: **Work Sans** (Wei Huang and contributors) and **Red Hat Mono** (Red Hat and contributors) under SIL Open Font License 1.1. Full font notices accompany the fonts in `assets/fonts/`, `web/public/fonts/` and `site/media/`. They were copied from existing installed font assets; no reference-kit application code was copied.
+Bundled fonts: **Work Sans** (Wei Huang and contributors) and **Red Hat Mono** (Red Hat and contributors) under SIL Open Font License 1.1. Full font notices accompany the fonts in `assets/fonts/` and `web/public/fonts/`. They were copied from existing installed font assets; no reference-kit application code was copied.
 
-The project does not bundle non-commercial model weights, MusicGen, downloaded YouTube media, user music or API keys; the only bundled executables are those listed above. The release demo is original generated graphics and synthetic audio, with manually timed captions. Optional APIs have separate service terms and charges.
+The project does not bundle non-commercial model weights, MusicGen, downloaded YouTube media, user music or API keys; the only bundled executables are those listed above. Optional APIs have separate service terms and charges.
 
 Additional bundled fonts for edit templates: **Anton** (Copyright 2020 The Anton Project Authors) and **Barlow Condensed Bold** (Copyright 2017 The Barlow Project Authors), both SIL Open Font License 1.1. Downloaded from the official [Anton](https://github.com/google/fonts/tree/main/ofl/anton) and [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) Google Fonts directories. Full OFL notices accompany server and browser copies. No vendor template projects, third-party videos or branding were copied; template demos use original graphics and synthetic audio.
 
@@ -53,4 +53,3 @@ Burned-in title font: **Montserrat** Black and ExtraBold (Copyright 2011 The Mon
 
 Glow Card caption font: **Luckiest Guy** (Copyright 2010 Brian J. Bonislawsky DBA Astigmatic), Apache License 2.0, downloaded from the official [Google Fonts repository](https://github.com/google/fonts/tree/main/apache/luckiestguy) (SHA-256 cfbdd68a039f92df51cf3721506af6242e64594c6325fe0bedbeff3fe385d980). The license accompanies the font as `assets/fonts/LuckiestGuy-LICENSE.txt` and `web/public/fonts/LuckiestGuy-LICENSE.txt`. The Glow Card frame art (`assets/overlays/`) is original, drawn by `scripts/make-cam-card.py`.
 
-Example media in `docs/media/` (screenshots, GIF previews and MP4 examples) contains excerpts of **Tears of Steel**, (CC) Blender Foundation | mango.blender.org, licensed under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: short excerpts, cropped to 9:16, re-encoded, with captions, titles, colour effects and original synthesized sounds added by Vyrlo. The film itself is not bundled.

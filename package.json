@@ -21,7 +21,6 @@
     "prefetch-models": "node scripts/prefetch-models.mjs",
     "launch": "node scripts/launch.mjs",
     "build:installer": "node scripts/build-installer.mjs",
-    "package:source": "node scripts/package-source.mjs",
     "automate": "node scripts/automation-cli.mjs"
   },
   "dependencies": {
