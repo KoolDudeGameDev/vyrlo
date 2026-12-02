@@ -16,8 +16,8 @@ test('the prompt carries the real transcript, chapters, credit link and trending
 });
 test('Claude is called once with structured output and fallbacks; refusals become a clear message',async()=>{
  const calls=[];const client=reply=>({beta:{messages:{parse:async req=>{calls.push(req);return reply;}}}});
- const ok=await writeMetadataAI({kind:'clip',format:'shorts',sourceTitle:'Stream',transcript:'hi'},{client:client({stop_reason:'end_turn',model:'claude-opus-5-5',parsed_output:{title:'He did not expect that',description:'Hook\nMore',hashtags:['shorts'],tags:['irl'],rationale:'Surprise.'}})});
- assert.equal(ok.title,'He did not expect that');assert.equal(calls[0].model,'claude-opus-5-5');assert.equal(calls[0].fallbacks,'default');assert.deepEqual(calls[0].betas,['server-side-fallback-2026-07-01']);assert.equal(calls[0].output_config.format.type,'json_schema');
+ const ok=await writeMetadataAI({kind:'clip',format:'shorts',sourceTitle:'Stream',transcript:'hi'},{client:client({stop_reason:'end_turn',model:'claude-sonnet-5-5',parsed_output:{title:'He did not expect that',description:'Hook\nMore',hashtags:['shorts'],tags:['irl'],rationale:'Surprise.'}})});
+ assert.equal(ok.title,'He did not expect that');assert.equal(calls[0].model,'claude-sonnet-5-5');assert.equal(calls[0].fallbacks,'default');assert.deepEqual(calls[0].betas,['server-side-fallback-2026-07-01']);assert.equal(calls[0].output_config.format.type,'json_schema');
  await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{client:client({stop_reason:'refusal',parsed_output:null})}),/declined/);
  await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{client:client({stop_reason:'end_turn',parsed_output:null})}),/unexpected shape/);
 });

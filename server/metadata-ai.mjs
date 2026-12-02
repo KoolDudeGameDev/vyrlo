@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';import {zodOutputFormat} from '@anthropic-ai/sdk/helpers/zod';import {z} from 'zod';
 import {dropProfanity} from './moments.mjs';import {titleCase} from './selection.mjs';import {unsupportedNames} from './people.mjs';import {shapeTitle,stripEmoji,normalizeTemplateMeta} from './context.mjs';
 // AI writes YouTube packaging from what was actually said in the clip; local code re-enforces YouTube's hard limits.
-const MODEL='claude-opus-5-5';
+const MODEL='claude-sonnet-5-5';
 const Draft=z.object({
  title:z.string().describe('Who-did-what hook title in Title Case, ideally 45-70 characters, never over 100'),
  description:z.string().describe('First two lines are the hook shown in search; then a short summary; then any chapters exactly as given'),
