@@ -1,6 +1,6 @@
 // What the Vyrlo shortcut runs: starts the server in this window and opens the browser once it answers.
 // If Vyrlo is already running it only opens the browser; if another program holds the port it says so.
-import net from 'node:net';import {spawn} from 'node:child_process';import {pathToFileURL} from 'node:url';
+import net from 'node:net';import {spawn} from 'node:child_process';
 
 /** 'open' (Vyrlo already answers), 'busy' (another program holds the port) or 'start'. */
 export function decide({health,portBusy}){
@@ -36,4 +36,4 @@ async function main(){
  else console.log(`Vyrlo is taking long to start. Open ${url} in your browser in a minute.`);
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(async e=>{console.error(`Vyrlo could not start: ${e.message}`);await waitForEnter();process.exit(1);});
+if(import.meta.main)main().catch(async e=>{console.error(`Vyrlo could not start: ${e.message}`);await waitForEnter();process.exit(1);});

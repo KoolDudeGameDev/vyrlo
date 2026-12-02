@@ -53,4 +53,4 @@ async function main(){
  try{if(step==='vcredist')vcredist();else runScript(step);log(`--- ${step}: OK`);}
  catch(e){log(`--- ${step}: FAILED: ${e.message}`);fs.writeFileSync(REASON,ascii(e.message));process.exit(1);}
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===path.join(ROOT,'scripts','install-step.mjs'))await main();
+if(import.meta.main)await main();
