@@ -1,4 +1,4 @@
-import express from 'express';import {getLanguage,setLanguage,readStrings,saveStrings,validLanguage,aiTranslate,aiTranslateReady,aiTranslateCaptions} from './ui-language.mjs';import multer from 'multer';import archiver from 'archiver';import fs from 'node:fs';import path from 'node:path';
+import express from 'express';import {validLanguage,aiTranslateReady,aiTranslateCaptions} from './caption-translate.mjs';import multer from 'multer';import archiver from 'archiver';import fs from 'node:fs';import path from 'node:path';
 import {autoThumbnail,summaryText} from './autothumb.mjs';
 import {clipFacecam,faceToolsProblem} from './stack.mjs';
 import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from './speech.mjs';import {publicJob} from './jobs.mjs';import {parseSourceUrl,jobSource} from './sources.mjs';import {ensureTranscribed} from './scan.mjs';import {validateOptions} from './options.mjs';
@@ -52,13 +52,6 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  const findCam=async(...args)=>{try{return await clipFacecam(...args);}catch(e){throw fail(faceToolsProblem(e.message)||`Couldn’t search for the facecam: ${String(e.message).trim().split(/\r?\n/).at(-1).slice(0,200)}`,faceToolsProblem(e.message)?409:400);}};
  const FILES={dotfiles:'allow'};const externalBusyJobs=new Set();const get=(req)=>store.get(req.params.id);
  const editable=job=>{if(externalBusyJobs.has(job.id)||[...engine.active.values()].some(a=>a.jobId===job.id))throw fail('Stop this job’s automation before editing or exporting it',409);if(queue.isBusy(job.id)||busyStatuses.includes(job.status))throw fail('Wait for this job to finish or cancel it before editing',409);};
- // Display language: saved in work/ui-language/ so it survives restarts (server/ui-language.mjs).
- const uiRoot=path.join(store.root,'ui-language');
- app.get('/api/ui-language',(req,res)=>res.json({language:getLanguage(uiRoot),ai:aiTranslateReady()}));
- app.put('/api/ui-language',(req,res)=>{try{res.json({language:setLanguage(req.body?.language,uiRoot)});}catch(e){throw fail(e.message);}});
- app.get('/api/ui-language/:lang/strings',(req,res)=>{if(!validLanguage(req.params.lang))throw fail('Unknown language');res.json(readStrings(req.params.lang,uiRoot));});
- app.post('/api/ui-language/:lang/strings',(req,res)=>{try{res.json({saved:saveStrings(req.params.lang,req.body?.entries,uiRoot)});}catch(e){throw fail(e.message);}});
- app.post('/api/ui-language/:lang/translate',async(req,res)=>{if(!validLanguage(req.params.lang)||req.params.lang==='en')throw fail('Unknown language');if(!aiTranslateReady())throw fail('Add an AI key to .env (or use Chrome or Edge) to translate Vyrlo',409);const out=await aiTranslate(req.params.lang,req.body?.texts);saveStrings(req.params.lang,out,uiRoot);res.json(out);});
  // Clip editor: caption lines translated with the user's AI key, when the browser has no built-in translator.
  app.post('/api/jobs/:id/captions/translate',async(req,res)=>{get(req);const {from='',to,lines}=req.body||{};if(!validLanguage(to))throw fail('Choose a language');if(!aiTranslateReady())throw fail('This browser can’t translate on this computer. Open Vyrlo in Chrome or Edge, or add a free AI key (for example GEMINI_API_KEY) to .env and restart.',409);
   try{res.json({lines:await aiTranslateCaptions(from,to,lines)});}catch(e){throw fail(e.message);}});

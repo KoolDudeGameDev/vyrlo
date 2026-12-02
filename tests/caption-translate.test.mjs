@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import {execFileSync} from 'node:child_process';
-import {captionPhrases,spreadTranslation,translationTokens} from '../web/src/logic.mjs';import {aiTranslateCaptions} from '../server/ui-language.mjs';
+import {captionPhrases,spreadTranslation,translationTokens} from '../web/src/logic.mjs';import {aiTranslateCaptions} from '../server/caption-translate.mjs';
 import {makeAss,makeSrt} from '../server/captions.mjs';import {videoPoster} from '../server/thumbnails.mjs';import {CACHE} from '../server/config.mjs';
 
 const w=(text,start,end=start+.3)=>({text,start,end});

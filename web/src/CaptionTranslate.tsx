@@ -1,5 +1,5 @@
 import {useState} from 'react';import {Languages,Loader2,RotateCcw} from 'lucide-react';
-import type {Word,Range} from './types';import {captionPhrases,spreadTranslation} from './logic.mjs';import {LANGUAGES,languageName,savedLanguage} from './translate';
+import type {Word,Range} from './types';import {captionPhrases,spreadTranslation} from './logic.mjs';import {LANGUAGES,languageName} from './languages';
 
 // Clip editor: translate the clip's captions into another language. Each spoken phrase is translated as a whole and
 // its words are spread back over the phrase's original word timings, so the subtitles stay in sync with the speech.
@@ -33,8 +33,8 @@ async function translateLines(jobId:string,from:string,to:string,lines:string[],
 }
 
 export default function CaptionTranslate({jobId,words,edits,setEdits,ranges,spoken}:{jobId:string;words:Word[];edits:Record<string,string>;setEdits:(e:Record<string,string>)=>void;ranges:Range[];spoken:string}){
- const from=base(spoken||'en'),ui=savedLanguage();
- const [to,setTo]=useState(ui&&ui!=='en'&&base(ui)!==from?ui:from==='en'?'es':'en');
+ const from=base(spoken||'en');
+ const [to,setTo]=useState(from==='en'?'es':'en');
  const [busy,setBusy]=useState(false),[status,setStatus]=useState(''),[error,setError]=useState('');
  const [done,setDone]=useState<{to:string;before:Record<string,string>;after:Record<string,string>}|null>(null);
  // Translating again starts from the words before the last translation, never from a translation.
