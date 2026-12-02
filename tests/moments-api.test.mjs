@@ -97,3 +97,21 @@ test('PATCH over 60 s needs allowLong, which keeps up to 3 minutes and is stored
  r=await fetch(url,json('PATCH',{start:100,end:300,allowLong:true}));assert.equal(r.status,400,'over 3 minutes is refused');
  assert.equal(store.get(job.id).clips[0].end,190);
 });
+
+test('moving the start keeps the payoff on the same moment of the stream',async t=>{
+ const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}`;
+ store.update(job.id,{clips:store.get(job.id).clips.map(c=>({...c,peakAt:20}))});
+ let r=await fetch(url,json('PATCH',{start:110,end:140}));assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).peakAt,10,'payoff stays at 120 s');
+ r=await fetch(url,json('PATCH',{title:'Only the title'}));assert.equal((await r.json()).peakAt,10,'no move, no change');
+ r=await fetch(url,json('PATCH',{start:125,end:150}));assert.equal((await r.json()).peakAt,0,'a start past the payoff clamps to the start');
+});
+
+test('fit also keeps a Shorts edit within 90 s of source, keeping the payoff',async t=>{
+ const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}/fit`;
+ // Sparse talk: a word every 2 s, so 100 s of source plays well under a minute once pauses are trimmed.
+ const words=[];for(let t=1;t<600;t+=2)words.push({start:t,end:t+.35,text:t%14<2?'okay.':'word'});
+ fs.writeFileSync(path.join(store.folder(job.id),'transcript.json'),JSON.stringify({words,duration:600}));
+ store.update(job.id,{clips:store.get(job.id).clips.map(c=>({...c,peakAt:80}))});// payoff at 180 s
+ const r=await fetch(url,json('POST',{start:100,end:200}));assert.equal(r.status,200,await r.clone().text());const fit=await r.json();
+ assert.equal(fit.fitted,true);assert.ok(fit.end-fit.start<=90,`span ${fit.end-fit.start}`);assert.ok(fit.start<=180&&fit.end>=180,'the payoff stays inside');assert.ok(fit.played<=60);
+});
