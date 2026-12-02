@@ -1,7 +1,7 @@
 import express from 'express';import {validLanguage,aiTranslateReady,aiTranslateCaptions} from './caption-translate.mjs';import multer from 'multer';import archiver from 'archiver';import fs from 'node:fs';import path from 'node:path';
 import {autoThumbnail,summaryText} from './autothumb.mjs';
 import {clipFacecam,faceToolsProblem} from './stack.mjs';
-import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from './speech.mjs';import {publicJob} from './jobs.mjs';import {parseSourceUrl,jobSource} from './sources.mjs';import {ensureTranscribed} from './scan.mjs';import {validateOptions} from './options.mjs';
+import {ROOT,PYTHON,VERSION} from './config.mjs';import {speechDefaults} from './speech.mjs';import {aiSettings,saveKey,removeKey,testKey} from './ai-settings.mjs';import {publicJob} from './jobs.mjs';import {parseSourceUrl,jobSource} from './sources.mjs';import {ensureTranscribed} from './scan.mjs';import {validateOptions} from './options.mjs';
 import {EDIT_TEMPLATES,CAPTION_FONTS,applyTemplate} from './templates.mjs';import {CAPTION_STYLES} from './captions.mjs';import {run} from './process.mjs';import {randomUUID} from 'node:crypto';
 import {PostingQueue} from './posting.mjs';import {UploadLog,guardUploads} from './upload-log.mjs';import {SUMMARY_FORMATS} from './summary.mjs';import {writeMetadataAI,metadataProvider} from './metadata-ai.mjs';import {streamPeople,clipPeople} from './people.mjs';import {probe} from './process.mjs';
 import {ReferenceLibrary} from './references.mjs';
@@ -56,6 +56,11 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.post('/api/jobs/:id/captions/translate',async(req,res)=>{get(req);const {from='',to,lines}=req.body||{};if(!validLanguage(to))throw fail('Choose a language');if(!aiTranslateReady())throw fail('This browser can’t translate on this computer. Open Vyrlo in Chrome or Edge, or add a free AI key (for example GEMINI_API_KEY) to .env and restart.',409);
   try{res.json({lines:await aiTranslateCaptions(from,to,lines)});}catch(e){throw fail(e.message);}});
  app.get('/api/settings-check',(req,res)=>res.json(envStatus()));
+ // Settings → AI: keys are saved to .env by the server and never sent back in full (server/ai-settings.mjs).
+ app.get('/api/settings/ai',(req,res)=>res.json(aiSettings()));
+ app.put('/api/settings/ai',(req,res)=>{const {provider,values}=req.body||{};if(typeof provider!=='string'||!values||typeof values!=='object'||Array.isArray(values))throw fail('Send a provider and its values');res.json(saveKey({provider,values}));});
+ app.delete('/api/settings/ai/:provider',(req,res)=>res.json(removeKey({provider:req.params.provider})));
+ app.post('/api/settings/ai/test',async(req,res)=>res.json(await testKey(String(req.body?.provider||''))));
  app.get('/api/health',(req,res)=>{const modelRoot=path.join(ROOT,'.cache/models');res.json({name:'Vyrlo',local:true,campaigns:campaignReady(),pythonReady:fs.existsSync(PYTHON),providers:{heuristic:true,openai:!!process.env.OPENAI_API_KEY,anthropic:!!process.env.ANTHROPIC_API_KEY,judge:metadataProvider()},cachedModels:fs.existsSync(modelRoot)?fs.readdirSync(modelRoot).filter(f=>fs.existsSync(path.join(modelRoot,f,'model.bin'))):[],styles:Object.keys(CAPTION_STYLES),templates:EDIT_TEMPLATES.map(t=>({...t,reference:references.info(t.id)})),fonts:CAPTION_FONTS,features:{faceTrack:fs.existsSync(path.join(modelRoot,'face/blaze_face_short_range.tflite')),music:true,creatorStyles:true},version:VERSION,speech:speechDefaults(),youtube:youtube.status()});});
  app.get('/api/templates/:id/reference',(req,res)=>{const info=references.info(req.params.id);if(!info)throw fail('Original reference not found',404);res.json(info);});
  app.post('/api/templates/:id/reference/load',(req,res)=>{if(!references.info(req.params.id))throw fail('Original reference not found',404);res.status(202).json(references.start(req.params.id));});
