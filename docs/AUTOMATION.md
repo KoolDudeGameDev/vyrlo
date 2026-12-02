@@ -76,7 +76,7 @@ The [example script](automation/example-script.json) selects private uploads and
 
 ## Reference-inspired templates
 
-Context Hit, Word Punch, White Editorial, Reaction Context and Ranked Moments were designed after inspecting actual frames from the five supplied reference Shorts. Public previews use original graphics, manually timed words and synthetic audio; downloaded reference footage is kept out of Git and public assets. See [the research report](../reports/Reference%20edit%20automation.md).
+Context Hit, Word Punch, White Editorial, Reaction Context and Ranked Moments were designed after studying frames from five viral Shorts (`referenceUrl` in `presets/edits.json`). None of that footage is downloaded or shipped.
 
 The template picker and the Automation preview show each template as a small animated layout preview drawn from its settings (web/src/TemplateMock.tsx); no sample or reference videos are downloaded or shipped.
 

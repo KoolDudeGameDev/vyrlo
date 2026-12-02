@@ -887,7 +887,7 @@
       ],
       "cut": true
     },
-    "description": "Copied from the reference frame by frame: one or two words per beat in yellow then cyan as the speaker changes, exposure flashes on a few jump cuts, full-frame green and red tints on yes and no, red-then-white *ACTION* labels, and the reveal: the frame freezes while the sound fades to silence, then the cut lands with a flash and a bass boom.",
+    "description": "Freezes on the reveal, then lands it with a flash and a bass boom. One or two words per beat in yellow then cyan as the speaker changes, exposure flashes on a few jump cuts, full-frame green and red tints on yes and no, and red-then-white *ACTION* labels; at the reveal the frame freezes while the sound fades to silence.",
     "sample": "*GETS FAT*",
     "accent": "#fff200",
     "fontFamily": "Montserrat Black",
@@ -969,7 +969,7 @@
       "after": 4,
       "ending": true
     },
-    "description": "Copied from the reference frame by frame: a typed two-line title in the middle of the frame, two-line captions with red, green and yellow keywords, red-then-white *ACTION* labels, and the meme ending: a vertical smear into the punchline frame held for 2.9 s, punched in, with a warm glowing grade, floor flames, an animated mind-blown skull and a slow 808 beat.",
+    "description": "Ends on the punchline with a mind-blown skull and a slow 808 beat. A typed two-line title in the middle of the frame, two-line captions with red, green and yellow keywords, red-then-white *ACTION* labels, and the meme ending: a vertical smear into the punchline frame held for 2.9 s, punched in, with a warm glowing grade and floor flames.",
     "sample": "💀",
     "accent": "#39ff14",
     "fontFamily": "Montserrat Black",
