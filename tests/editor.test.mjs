@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {formatTime,trimError,downloadableIds,templateChanges,withTemplate,saveTweaks,loadTweaks,clock,parseClock,readyClips,projectTemplate,centerAt,cropBox,captionChunk,accentWord} from '../web/src/logic.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {formatTime,trimError,downloadableIds,templateChanges,withTemplate,withoutTemplate,saveTweaks,loadTweaks,clock,parseClock,readyClips,projectTemplate,centerAt,cropBox,captionChunk,accentWord} from '../web/src/logic.mjs';
 test('editor gives actionable finite and source-bound trim errors',()=>{
  assert.match(trimError(NaN,40,100),/number/i);assert.match(trimError(0,19,100),/20/);assert.match(trimError(0,95,200),/90/);assert.equal(trimError(0,75,200),'');assert.match(trimError(50,110,100),/source/);assert.equal(trimError(10,40,100),'');
  assert.equal(formatTime(61.2),'1:01.2');assert.equal(formatTime(6361.5),'1:46:01.5','long streams show hours');assert.equal(formatTime(0),'0:00.0');
@@ -48,4 +48,11 @@ test('auto beats follow pauses and exclamations on preview time; undo history co
  let h={past:[],present:{t:'a'},future:[],key:'',at:0};
  h=historyPush(h,{t:'ab'},{key:'title',now:1000});h=historyPush(h,{t:'abc'},{key:'title',now:1500});h=historyPush(h,{t:'abc',x:1},{key:'x',now:1600});
  assert.equal(h.past.length,2,'typing coalesced into one step');h=historyUndo(h);assert.deepEqual(h.present,{t:'abc'});h=historyUndo(h);assert.deepEqual(h.present,{t:'a'});h=historyRedo(h);assert.deepEqual(h.present,{t:'abc'});
+});
+test('turning a template off keeps the look but drops its special effects and its id',()=>{
+ const meme={id:'skull-ending',settings:{style:'meme-word',skullEnding:true,actionLabels:true}};
+ const on=withTemplate({count:3,font:'anton'},meme,{storage:{getItem:()=>null,setItem(){}}});
+ const off=withoutTemplate(on);
+ assert.equal(off.editTemplate,'custom');assert.equal(off.skullEnding,false);assert.equal(off.actionLabels,false);
+ assert.equal(off.font,'anton');assert.equal(off.count,3);
 });
