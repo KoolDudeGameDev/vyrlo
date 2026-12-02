@@ -85,7 +85,7 @@ try{
  if(!fs.existsSync(path.join(ROOT,'web','dist','index.html')))warnings.push('The web app is not built yet: run npm run build.');
 
  step(5,'Optional extras');
- if(!fs.existsSync(path.join(CACHE,'models','face','blaze_face_short_range.tflite')))console.log('  Face follow and automatic thumbnails: run npm run setup:faces (optional).');else done.push('Face follow and thumbnail models');
+ if(!fs.existsSync(path.join(CACHE,'models','face','blaze_face_short_range.tflite')))console.log('  Face follow and automatic thumbnails: set up next.');else done.push('Face follow and thumbnail models');
  const envFile=['.env','.env.txt'].find(f=>fs.existsSync(path.join(ROOT,f)));console.log(envFile?`  AI settings file found (${envFile}). The home page shows which keys Vyrlo picked up.`:'  AI titles are optional: copy .env.example to .env and add a free Gemini or Groq key (see the README).');
 
  console.log('\n'+'-'.repeat(60));for(const d of done)console.log(`  OK   ${d}`);for(const w of warnings)console.log(`  !!   ${w}`);

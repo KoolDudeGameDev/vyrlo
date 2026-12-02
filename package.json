@@ -9,7 +9,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "setup": "node scripts/setup.mjs",
+    "setup": "node scripts/setup.mjs && node scripts/setup-faces.mjs",
     "start": "node server/index.mjs",
     "clip": "node server/cli.mjs",
     "test": "node --test tests/*.test.mjs",

@@ -13,8 +13,8 @@ a **full** FFmpeg build with the `libass` filter, and Git.
 
 ```powershell
 npm ci --cache .cache/npm
-npm run setup          # Python workers in .venv (faster-whisper, yt-dlp) and a check of everything
-npm run setup:faces    # face tracking, Cam Split and automatic thumbnails (MediaPipe)
+npm run setup          # Python workers in .venv (faster-whisper, yt-dlp), a check of everything, then face tools
+                       # (MediaPipe: face tracking, Cam Split, thumbnails; npm run setup:faces reruns just those)
 npm run build          # the web app
 npm start              # http://localhost:5173
 ```
