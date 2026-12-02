@@ -78,7 +78,7 @@ The [example script](automation/example-script.json) selects private uploads and
 
 Context Hit, Word Punch, White Editorial, Reaction Context and Ranked Moments were designed after inspecting actual frames from the five supplied reference Shorts. Public previews use original graphics, manually timed words and synthetic audio; downloaded reference footage is kept out of Git and public assets. See [the research report](../reports/Reference%20edit%20automation.md).
 
-The local template picker and Automation preview now include **Original reference / Template output** modes. Original mode streams the complete cached video without transcoding, trimming, cropping or replacing its audio. The sample controls and frame scrubber sit outside the picture. A timecoded observation list covers headline, captions, contextual labels, framing/color changes, graphics and source overlays, alongside the full video/audio streams. Original playback is the timing authority; inspection notes distinguish measured boundaries from estimates and are not editable original-project tracks. Missing originals can be loaded through the UI or `npm run setup:references`.
+The template picker and the Automation preview show each template as a small animated layout preview drawn from its settings (web/src/TemplateMock.tsx); no sample or reference videos are downloaded or shipped.
 
 Ranked Moments builds a real countdown from **2–5 distinct selected clips**, sorted from lower selection score to higher. Those scores express local editing suitability, not an objective ranking of entertainment value. Edit the per-clip names and compilation title to make the series meaningful. The finished compilation must fit within three minutes; changing its inputs invalidates the prior download.
 
