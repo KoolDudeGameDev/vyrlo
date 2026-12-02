@@ -61,3 +61,12 @@ test('the source-span limit is 90 s for Shorts and 3 minutes for kept-longer or 
  const {trimError}=await import('../web/src/logic.mjs');
  assert.match(trimError(0,120,600),/90 seconds/);assert.equal(trimError(0,120,600,20,180),'');assert.match(trimError(0,200,600,20,180),/3 minutes/);
 });
+
+test('a template card shows the first sentence of its description', async()=>{
+ const {firstSentence}=await import('../web/src/logic.mjs');
+ assert.equal(firstSentence('Big captions. A second sentence here.'),'Big captions.');
+ assert.equal(firstSentence('Wait! Then more.'),'Wait!');
+ assert.equal(firstSentence('One sentence only.'),'One sentence only.');
+ assert.equal(firstSentence('No full stop'),'No full stop');
+ assert.equal(firstSentence('Uses 1.5x zoom. Then more.'),'Uses 1.5x zoom.');
+});

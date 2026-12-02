@@ -144,3 +144,5 @@ export function effectsInside(effects,start,end,parts=[]){
  const spans=[{start,end},...(parts||[])];
  return (effects||[]).filter(e=>Number.isFinite(e?.at)&&spans.some(s=>e.at>=s.start-.01&&e.at<=s.end+.01));
 }
+/** A description cut to its first sentence (a full stop inside "1.5x" doesn't end it). @param {string} text */
+export function firstSentence(text){return String(text).match(/^.*?[.!?](?=\s|$)/)?.[0]||text;}
