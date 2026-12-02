@@ -28,7 +28,7 @@ async function translateLines(jobId:string,from:string,to:string,lines:string[],
  onProgress('Translating with your AI key…');
  const r=await fetch(`/api/jobs/${jobId}/captions/translate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({from,to,lines})});
  const d=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(stuck&&r.status===409?'This browser’s language pack didn’t download. Check your internet and press Translate again, or add a free AI key (for example GEMINI_API_KEY) to .env and restart.':d.error||'Translation failed');
+ if(!r.ok)throw new Error(stuck&&r.status===409?'This browser’s language pack didn’t download. Check your internet and press Translate again, or add a free AI key in Settings → AI.':d.error||'Translation failed');
  return d.lines;
 }
 

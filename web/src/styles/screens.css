@@ -97,19 +97,24 @@
 .st-lead{max-width:68ch;font-size:var(--fs-3);color:var(--chalk-2)}
 .st-providers{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:var(--s3)}
 .st-provider{display:grid;gap:var(--s3);align-content:start;padding:var(--s4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--shell)}
-.st-provider.set{border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+.st-provider.set{border-color:color-mix(in srgb,var(--good) 30%,var(--line))}
 .st-provider-head{display:flex;align-items:center;gap:var(--s2)}
 .st-provider-head h3{font-size:var(--fs-4)}.st-provider-head>svg{color:var(--chalk-3)}
 .st-provider-state{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--chalk-3);font-variant-numeric:tabular-nums}
-.st-provider.set .st-provider-state{color:var(--ok)}
+.st-provider.set .st-provider-state{color:var(--good)}
 .st-note{font-size:var(--fs-2);color:var(--chalk-3)}
 .st-form{display:grid;gap:var(--s2)}
 .st-actions{display:flex;align-items:center;gap:var(--s2)}
 .st-remove{margin-left:auto}.st-remove:hover{color:var(--take)}
-.st-msg{font-size:var(--fs-2)}.st-msg.ok{color:var(--ok)}.st-msg.fail{color:var(--take)}
+.st-msg{font-size:var(--fs-2)}.st-msg.ok{color:var(--good)}.st-msg.fail{color:var(--take)}
 .st-facts{display:grid;gap:var(--s2);margin:0}
 .st-facts>div{display:grid;grid-template-columns:140px 1fr;gap:var(--s3);font-size:var(--fs-3)}
 .st-facts dt{color:var(--chalk-3)}.st-facts dd{margin:0;display:flex;align-items:center;gap:6px}
 .st-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);font-size:var(--fs-3);color:var(--chalk-2)}
 .st-row span{display:inline-flex;align-items:center;gap:6px}
 .st-row .update-button{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 var(--s3);border-radius:var(--r);border:1px solid var(--line-strong);background:var(--panel-2);color:var(--chalk);font:600 var(--fs-2)/1 var(--font)}
+
+/* Screens not yet rebuilt: the same page frame and heading as the rest. */
+.cutter,.automation-page,.posting-page{padding:var(--s5) var(--s6) var(--s8)}
+.page-heading h1,.cutter-head h1{font-size:var(--fs-5);font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:var(--s2)}
+.page-heading{margin-bottom:var(--s4)}
