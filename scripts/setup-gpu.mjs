@@ -15,22 +15,30 @@ function findGpu(){
 const uv=spawnSync('uv',['--version'],{env,windowsHide:true}).status===0;
 const pipInstall=pkgs=>spawnSync(uv?'uv':PYTHON,uv?['pip','install','--python',PYTHON,...pkgs]:['-m','pip','install',...pkgs],{cwd:ROOT,env,windowsHide:true,stdio:'inherit'});
 
-// The same model setup workers/transcribe.py uses, on two seconds of silence. base.en is prefetched anyway.
+// The same model setup workers/transcribe.py uses, on two seconds of silence, with base.en from .cache/models (the
+// models step keeps it there too). A failed download is reported apart from a failed graphics card.
 const TEST=`
 import sys,json
 sys.path.insert(0,sys.argv[1])
 import numpy as np,transcribe
+local=transcribe.ROOT/'.cache/models/base.en'
+try:
+    if not (local/'model.bin').exists():
+        from faster_whisper import download_model
+        download_model('base.en',output_dir=str(local))
+except Exception as e:
+    print(json.dumps({'ok':False,'download':True,'error':type(e).__name__+': '+str(e)[:300]}));sys.exit(0)
 try:
     transcribe.add_cuda_dlls()
     from faster_whisper import WhisperModel
-    m=WhisperModel('base.en',device='cuda',compute_type='float16',download_root=str(transcribe.ROOT/'.cache/huggingface/hub'))
+    m=WhisperModel(str(local),device='cuda',compute_type='float16')
     list(m.transcribe(np.zeros(32000,np.float32),language='en')[0])
     print(json.dumps({'ok':True}))
 except Exception as e:
     print(json.dumps({'ok':False,'error':type(e).__name__+': '+str(e)[:300]}))
 `;
 function cudaTest(){
- const r=spawnSync(PYTHON,['-I','-c',TEST,path.join(ROOT,'workers')],{cwd:ROOT,env,windowsHide:true,encoding:'utf8'});
+ const r=spawnSync(PYTHON,['-I','-W','ignore','-c',TEST,path.join(ROOT,'workers')],{cwd:ROOT,env:{...env,HF_HUB_VERBOSITY:'error'},windowsHide:true,encoding:'utf8'});
  try{return JSON.parse(String(r.stdout).trim().split('\n').at(-1));}catch{return {ok:false,error:(r.stderr||r.error?.message||'Python did not start').trim().split('\n').slice(-2).join(' ')};}
 }
 
@@ -44,8 +52,10 @@ try{
  console.log(`  Found ${gpu.gpuName} (${(gpu.vramMiB/1024).toFixed(1)} GB).`);
  console.log('[2/3] Installing the graphics card speech libraries (about 1 GB)…');
  const r=pipInstall(['nvidia-cublas-cu12','nvidia-cudnn-cu12==9.*']);
- let test={ok:false,error:'the libraries did not install'};
- if(!r.error&&r.status===0){console.log('[3/3] Testing speech on the graphics card…');test=cudaTest();}
+ // A failed download is worth a retry; only a card that fails the real test means the processor.
+ if(r.error||r.status!==0){console.error('Graphics card setup stopped: the graphics card speech libraries did not download.\nCheck the internet connection, then try again.');process.exit(1);}
+ console.log('[3/3] Testing speech on the graphics card…');const test=cudaTest();
+ if(test.download){console.error(`Graphics card setup stopped: the speech model for the test did not download (${test.error}).\nCheck the internet connection, then try again.`);process.exit(1);}
  if(!test.ok)console.log(`  The graphics card test failed: ${test.error}`);
  save(chooseSpeech({...gpu,cudaOk:test.ok}));
 }catch(e){
