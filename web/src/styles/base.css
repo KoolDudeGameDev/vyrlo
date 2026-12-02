@@ -58,12 +58,9 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--sync
 .chip-on{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,transparent);background:var(--good-soft)}
 .chip-off{color:var(--chalk-2)}
 .chip-off a,.chip-off button{color:var(--sync);font:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px}
-.chip-warn{color:var(--roll);border-color:color-mix(in srgb,var(--roll) 40%,transparent)}
-.chip-fail{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent);background:var(--take-soft)}
 
 /* Panels are separated by hairlines, never shadows. */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
-.hairline{border-top:1px solid var(--line)}
 
 /* Dialogs settle on the spring; the backdrop dims the slate. */
 dialog{color:var(--chalk);background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:0}
