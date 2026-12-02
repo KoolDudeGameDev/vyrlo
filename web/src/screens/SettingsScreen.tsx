@@ -1,11 +1,19 @@
 // Settings: AI keys (paste, test, save, remove), where speech runs, updates and about.
-import {useState} from 'react';
-import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCheck} from 'lucide-react';
+import {useEffect,useState} from 'react';
+import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCheck,CircleAlert} from 'lucide-react';
 import type {Health} from '../types';
 import {useAi,refreshAi,type AiProvider} from '../ui/ai';
 import UpdateCheck from '../UpdateCheck';import {askTip} from '../TipJar';
 
 async function call<T>(url:string,method:string,body?:unknown):Promise<T>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);return d;}
+
+/** What is wrong with the settings file itself (named .env.txt, UTF-16, a key commented out…), checked again after each save. */
+function EnvProblems({status}:{status:unknown}){
+ const [problems,setProblems]=useState<string[]>([]);
+ useEffect(()=>{fetch('/api/settings-check').then(r=>r.ok?r.json():null).then(d=>setProblems(d?.problems||[])).catch(()=>{});},[status]);
+ if(!problems.length)return null;
+ return <div className="st-problems" role="status"><CircleAlert size={16}/><div><strong>Check your settings file</strong><ul>{problems.map(p=><li key={p}>{p}</li>)}</ul></div></div>;
+}
 
 export default function SettingsScreen({health}:{health:Health|null}){
  const {status,ready,name}=useAi(),speech=health?.speech;
@@ -14,6 +22,7 @@ export default function SettingsScreen({health}:{health:Health|null}){
   <section className="st-section" aria-labelledby="st-ai">
    <div className="st-section-head"><h2 id="st-ai">AI</h2>{status&&<span className={`chip ${ready?'chip-on':'chip-off'}`}>{ready?`On · ${name}`:'Off'}</span>}</div>
    <p className="st-lead">Titles, hashtags, hooks, action labels, campaign rules and caption translation use an AI provider with your own key. Everything else works without one. Gemini and Groq have free keys.</p>
+   <EnvProblems status={status}/>
    {!status?<div className="skeleton" style={{height:180}}/>:<div className="st-providers">{status.providers.map(p=><Provider key={p.id} p={p} active={status.active===p.id}/>)}</div>}
   </section>
   <section className="st-section" aria-labelledby="st-speech">
