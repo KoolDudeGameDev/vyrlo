@@ -78,7 +78,7 @@ export default function ProjectScreen(p:Props){
   {jobBusy&&<section className="pj-processing" role="status"><Loader2 size={16} className="spin"/><strong>{job.message}</strong><span className="num">{Math.round(job.progress*100)}%</span><span className="pj-bar"><i style={{width:Math.max(1,job.progress*100)+'%'}}/></span><button className="btn-text" onClick={()=>p.action(`/api/jobs/${job.id}/cancel`)}>Cancel</button></section>}
   {job.campaign&&<CampaignCard campaign={job.campaign}/>}
   {['failed','cancelled','interrupted'].includes(job.status)&&<section className="pj-alert"><CircleAlert size={18}/><div><strong>{job.status==='failed'?'This project needs attention':'Processing stopped'}</strong><p>{job.message}</p></div><button className="btn" onClick={()=>p.action(`/api/jobs/${job.id}/retry`)}><RotateCcw size={15}/>Retry</button></section>}
-  {p.notice&&<p className="pj-notice" role="status"><Check size={15}/>{p.notice}<button className="btn-text" onClick={p.onCalendar}>Open calendar</button></p>}
+  {p.notice&&<p className="pj-notice" role="status"><Check size={15}/>{p.notice}{/calendar/i.test(p.notice)&&<button className="btn-text" onClick={p.onCalendar}>Open calendar</button>}</p>}
   <MoreStatus job={job} onStop={()=>p.action(`/api/jobs/${job.id}/more/cancel`,{})}/>
 
   {!job.clips.length?<div className="pj-empty"><Film size={36}/><h2>{jobBusy?'Looking for moments worth keeping':'No clips yet'}</h2><p>{jobBusy?'Vyrlo keeps working if you switch screens.':'Retry the project, or import a longer video with speech.'}</p></div>:
