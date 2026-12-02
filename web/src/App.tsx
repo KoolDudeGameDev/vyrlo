@@ -19,7 +19,7 @@ import {formatTime,downloadableIds,withTemplate,clock,readyClips,projectTemplate
 import {busy,exportUrl,api,upsert} from './api';
 import {Label,SpeechModelSelect,StylePicker,Kind,groupOf,lastShape,lastTemplate,TemplateGallery,MotionControls,TypographyControls} from './editor/controls';
 import Editor from './editor/Editor';
-import Rail,{type Screen} from './shell/Rail';import ProjectScreen from './screens/ProjectScreen';import SettingsScreen from './screens/SettingsScreen';import ProjectsTable,{AiFirstRun} from './screens/ProjectsTable';import {AiChip} from './ui/ai';import StatusLine from './shell/StatusLine';
+import Rail,{type Screen} from './shell/Rail';import ProjectScreen from './screens/ProjectScreen';import SettingsScreen from './screens/SettingsScreen';import ProjectsTable,{AiFirstRun} from './screens/ProjectsTable';import {AiChip,useAi} from './ui/ai';import StatusLine from './shell/StatusLine';
 const defaults:Settings={count:'auto',model:'small.en',language:'en',picker:'heuristic',style:'clean',threshold:.6,punchIn:false,progressBar:false,faceTrack:false,framing:'center',musicEnabled:false,musicVolume:-29,editTemplate:'context-hit',font:'anton',accentColor:'#ffe36c',captionPosition:'lower',motionIntensity:'punchy',hookEnabled:true,hookText:'',hookDuration:2.8,punchInterval:2.4,punchZoom:1.1};
 /** On-screen context without links, and empty when it is just the stream's title (server/onscreen.mjs does the same). */
 const shortDate=(iso:string)=>{const d=new Date(iso);return Number.isNaN(+d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'});};
@@ -32,6 +32,9 @@ export default function App(){
  const [queueing,setQueueing]=useState(false),[notice,setNotice]=useState('');
  useEffect(()=>{if(job)setBatchTemplate(projectTemplate(job));setNotice('');},[job?.id,job?.exports.length]);
  const refresh=async()=>{const list=await api<Job[]>('/api/jobs');setJobs(list);return list;};
+ // A key saved or removed in Settings → AI changes what /api/health reports (campaign rules, picker choices).
+ const aiStatus=useAi().status,seenAi=useRef(aiStatus);
+ useEffect(()=>{if(seenAi.current&&aiStatus!==seenAi.current)api<Health>('/api/health').then(setHealth).catch(()=>{});seenAi.current=aiStatus;},[aiStatus]);
  useEffect(()=>{Promise.all([api<Health>('/api/health'),api<Job[]>('/api/jobs')]).then(([h,list])=>{setHealth(h);setJobs(list);const last=lastTemplate(h.templates||[])||h.templates?.find(t=>t.id==='context-hit');setSettings(s=>({...s,...(last?.settings||{}),outputFormat:lastShape(),editTemplate:last?.id||'context-hit',model:h.speech?.model||(h.cachedModels.includes('large-v3-turbo')?'large-v3-turbo':h.cachedModels.includes('small.en')?'small.en':s.model)}));if(activeId&&!list.some(j=>j.id===activeId))setActiveId(null);}).catch(e=>{setConnected(false);setError(e.message);});},[]);
  useEffect(()=>{if(!activeId){localStorage.removeItem('openclip-job');return;}localStorage.setItem('openclip-job',activeId);const es=new EventSource(`/api/jobs/${activeId}/events`);es.addEventListener('job',e=>{setJobs(old=>upsert(old,JSON.parse((e as MessageEvent).data)));setConnected(true);});es.onopen=()=>setConnected(true);es.onerror=()=>setConnected(false);return()=>es.close();},[activeId]);
  useEffect(()=>{if(!jobs.some(busy))return;const t=setInterval(()=>refresh().catch(()=>setConnected(false)),5000);return()=>clearInterval(t);},[jobs.some(busy)]);
@@ -53,7 +56,7 @@ export default function App(){
  const plan=kind==='raw'?`Finds ${many} loud moments (about 30 s each) and cuts them as they happened · no transcription, no captions, no edits · ${wideNew?'16:9':'9:16'}`:moment?`Finds ${many} ${moment.label.toLowerCase()}s (${moment.play[0]}–${moment.play[1]} s each) and edits every one as ${chosen?.name}${health?.providers.judge&&settings.picker==='heuristic'?` · AI picks the best of up to 30 candidates`:''}`:`Finds ${many} moments (about a minute each) and edits them as ${chosen?.name||'a custom edit'}${campaignOn?' · following your campaign':''}`;
  function chooseKind(k:Kind){if(k===kind)return;const list=templates.filter(t=>groupOf(t)===k),next=list.find(t=>t.id===lastTemplate(list)?.id)||list[0];if(next)setSettings({...settings,...withTemplate(settings,next)});}
  async function openClip(id:string){if(!job)return;const list=await refresh();const c=list.find(j=>j.id===job.id)?.clips.find(x=>x.id===id);if(c)setEditor(c);}
-  const navigate=(s:Screen)=>{setEditor(null);setError('');document.querySelector('.vy-main')?.scrollTo(0,0);if(s==='projects'||s==='project'){setScreen('editor');if(s==='projects')setActiveId(null);}else setScreen(s);};
+  const navigate=(s:Screen)=>{setEditor(null);setPosting(null);setError('');document.querySelector('.vy-main')?.scrollTo(0,0);if(s==='projects'||s==='project'){setScreen('editor');if(s==='projects')setActiveId(null);}else setScreen(s);};
  const railScreen=(screen==='editor'?(job?'project':'projects'):screen) as Screen;
  useEffect(()=>{const go=(e:Event)=>navigate((e as CustomEvent).detail);addEventListener('vyrlo:navigate',go);return()=>removeEventListener('vyrlo:navigate',go);});
  return <div className="vy-app">

@@ -8,7 +8,9 @@ const NAMES:Record<string,string>={gemini:'Gemini',groq:'Groq',ollama:'Ollama',c
 let state:AiStatus|null=null;const listeners=new Set<()=>void>();
 const emit=()=>listeners.forEach(l=>l());
 /** Reloads the AI status from the server (after a key is saved or removed). */
-export async function refreshAi(){try{const r=await fetch('/api/settings/ai');if(r.ok){state=await r.json();emit();}}catch{/* keep the last known status */}}
+export async function refreshAi(){let ok=false;try{const r=await fetch('/api/settings/ai');if(r.ok){state=await r.json();ok=true;emit();}}catch{/* keep the last known status */}
+ // Server still starting (or restarting after an update): try again until the first status arrives.
+ if(!ok&&!state&&listeners.size)setTimeout(refreshAi,4000);}
 const subscribe=(l:()=>void)=>{listeners.add(l);if(!state&&listeners.size===1)refreshAi();return()=>{listeners.delete(l);};};
 
 /** {status, ready, name}: ready when titles, hooks, labels and campaign rules can use an AI provider. */
@@ -19,7 +21,10 @@ export function useAi(){
 }
 
 /** Opens Settings → AI from anywhere in the app. */
-export const openAiSettings=()=>window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));
+export const openAiSettings=()=>{
+ // From inside the clip editor or the post dialog, leaving closes it: ask first so edits aren't lost silently.
+ if(document.querySelector('dialog[open]')&&!window.confirm('Open Settings → AI? This closes this window, and changes you haven’t saved here will be lost.'))return;
+ window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));};
 
 /** "AI on · Gemini" or "AI off · Add a free key", placed beside the feature that needs it. */
 export function AiChip({need='ai'}:{need?:'ai'|'openai'|'claude'}){
