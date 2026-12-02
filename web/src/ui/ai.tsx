@@ -23,7 +23,7 @@ export function useAi(){
 /** Opens Settings → AI from anywhere in the app. */
 export const openAiSettings=()=>{
  // From inside the clip editor or the post dialog, leaving closes it: ask first so edits aren't lost silently.
- if(document.querySelector('dialog[open]')&&!window.confirm('Open Settings → AI? This closes this window, and changes you haven’t saved here will be lost.'))return;
+ if(document.querySelector('dialog[open].editor-dialog')&&!window.confirm('Open Settings → AI? This closes this window, and changes you haven’t saved here will be lost.'))return;
  window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));};
 
 /** "AI on · Gemini" or "AI off · Add a free key", placed beside the feature that needs it. */

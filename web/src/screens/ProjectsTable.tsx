@@ -14,7 +14,7 @@ function state(j:Job):[string,string]{
  return ['Done','ok'];
 }
 
-export default function ProjectsTable({jobs,onOpen}:{jobs:Job[];onOpen:(j:Job)=>void}){
+export default function ProjectsTable({jobs,photoVersion,onOpen}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void}){
  if(!jobs.length)return <p className="ph-empty">No projects yet. Paste a link above to start your first one.</p>;
  return <section className="ph-projects" aria-labelledby="ph-projects-title">
   <h2 id="ph-projects-title">Projects <span className="num">{jobs.length}</span></h2>
@@ -22,7 +22,7 @@ export default function ProjectsTable({jobs,onOpen}:{jobs:Job[];onOpen:(j:Job)=>
    <colgroup><col style={{width:'22%'}}/><col/><col style={{width:'10%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'14%'}}/><col style={{width:'10%'}}/></colgroup>
    <thead><tr><th scope="col">Creator</th><th scope="col">Video</th><th scope="col">Source</th><th scope="col" className="r">Length</th><th scope="col" className="r">Clips</th><th scope="col">State</th><th scope="col" className="r">Created</th></tr></thead>
    <tbody>{jobs.map(j=>{const [s,tone]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
-    <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
+    <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={photoVersion[j.id]||0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
     <td className="ph-title" title={j.title||undefined}>{j.title||'Preparing…'}</td>
     <td>{SOURCE[j.source.type]||'File'}</td>
     <td className="r num">{j.metadata?formatTime(j.metadata.duration):'—'}</td>
