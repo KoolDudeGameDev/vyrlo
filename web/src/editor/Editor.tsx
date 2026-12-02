@@ -1,7 +1,7 @@
 // The clip editor: trim, captions, style, effects and metadata for one clip.
 import {AiChip,useAi,aiOffReason} from '../ui/ai';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Scissors,Plus,Check,Loader2,X,Captions,SlidersHorizontal,Upload,Sparkles,Minus} from 'lucide-react';
+import {Scissors,Plus,Check,Loader2,X,Captions,SlidersHorizontal,Upload,Sparkles,Minus,RotateCcw} from 'lucide-react';
 import LivePreview from '../LivePreview';
 import {StackEditor,stackLayout,type Facecam,type StackLayout} from '../StackEditor';
 import {EffectsLane,EngagementControls,MusicLibrary,TitleChips,UndoBar,ShortcutsHelp,CutsAndParts,useUndo,newEffect} from '../EffectsLane';
@@ -78,6 +78,10 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
   else if((e.key==='Delete'||e.key==='Backspace')&&selectedFx){e.preventDefault();setFx(fx.filter(x=>x.id!==selectedFx));setSelectedFx(null);}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&v&&!(e.target as HTMLElement).closest('[role=tablist]')){e.preventDefault();v.currentTime=Math.max(0,v.currentTime+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:.1));}}
  const draft:Clip={...clip,start,end,title,settings:{...effects,style},cuts,parts,effects:fx,wordEdits:edits};
+ // "Reset style": the project's own look (what new clips in it get), keeping this clip's trims, cuts and words.
+ const projectLook={...job.options,hookText:'',contextText:onScreen(String(job.options.contextText??''),job.title)} as Partial<Settings>&EngagementSettings,projectStyle=String(job.options.style);
+ const styleChanged=style!==projectStyle||[...new Set([...Object.keys(projectLook),'hookEnabled','editTemplate'])].some(k=>JSON.stringify((effects as Record<string,unknown>)[k]??null)!==JSON.stringify((projectLook as Record<string,unknown>)[k]??null));
+ const resetStyle=()=>{if(window.confirm('Reset this clip’s template, captions, hook and look to the project defaults? Trims and cuts stay.'))set({settings:projectLook,style:projectStyle},'reset-style');};
  const styleQuick=<><TemplateGallery value={effects} templates={health?.templates||[]} onChange={v=>{set({settings:v,style:String(v.style||style)});}}/>
   {!!effects.watermark&&<button type="button" className="secondary small" onClick={()=>setEffects({...effects,watermark:''})}>Remove watermark</button>}
   <div className="quick-grid"><label><Label>Caption style</Label><StylePicker value={style} styles={health?.styles||['clean']} onChange={setStyle}/></label><label className="check-option"><input type="checkbox" checked={effects.captionsEnabled!==false} onChange={e=>setEffects({...effects,captionsEnabled:e.target.checked})}/>Show synchronized speech captions</label><label className="check-option"><input type="checkbox" checked={!!effects.hookEnabled} onChange={e=>setEffects({...effects,hookEnabled:e.target.checked})}/>On-screen hook</label></div>
@@ -117,6 +121,6 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
     <div className="editor-tip"><Check size={17}/><p>Trim points follow source time. Captions are retimed automatically after cuts and silence removal.</p></div>
    </div></div>
   </div></div>
-  <div className="editor-footer"><button className="text-button" onClick={onClose}>Cancel</button><details className="footer-ready"><summary><ReadyCheck clip={draft} job={job} compact/><span>Checklist</span></summary><div className="footer-ready-panel"><ReadyCheck clip={draft} job={job}/></div></details><div className="editor-save"><button type="button" className="text-button" disabled={saving||uploadingMusic||!!problem||!loaded} title="Keeps your changes without making a new video yet; the clip card shows Update video" onClick={()=>submit(false)}>Save without updating the video</button><button className="primary" disabled={saving||uploadingMusic||!!problem||!loaded} title="Saves your changes and makes the new video in the background" onClick={()=>submit(true)}>{saving?<Loader2 className="spin" size={17}/>:<Check size={17}/>}Save</button></div></div>
+  <div className="editor-footer"><button className="text-button" onClick={onClose}>Cancel</button>{styleChanged&&<button type="button" className="text-button" title="Template, captions, hook and look go back to this project's defaults. Trims and cuts stay." onClick={resetStyle}><RotateCcw size={14}/>Reset style</button>}<details className="footer-ready"><summary><ReadyCheck clip={draft} job={job} compact/><span>Checklist</span></summary><div className="footer-ready-panel"><ReadyCheck clip={draft} job={job}/></div></details><div className="editor-save"><button type="button" className="text-button" disabled={saving||uploadingMusic||!!problem||!loaded} title="Keeps your changes without making a new video yet; the clip card shows Update video" onClick={()=>submit(false)}>Save without updating the video</button><button className="primary" disabled={saving||uploadingMusic||!!problem||!loaded} title="Saves your changes and makes the new video in the background" onClick={()=>submit(true)}>{saving?<Loader2 className="spin" size={17}/>:<Check size={17}/>}Save</button></div></div>
  </dialog>;
 }
