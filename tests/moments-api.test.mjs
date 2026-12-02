@@ -73,3 +73,27 @@ test('music library lists, serves and accepts tracks with safe names',async t=>{
  r=await fetch(`${base}/api/music/${encodeURIComponent('My Beat.wav')}`);assert.equal(r.status,200);r=await fetch(`${base}/api/music/${encodeURIComponent('..\\job.json')}`);assert.equal(r.status,404);
  assert.ok(fs.readdirSync(path.join(store.root,'music-library')).every(n=>!n.startsWith('incoming-')),'no leftovers');
 });
+
+test('fit shortens an edit to 60 s by moving the start, keeps the payoff, and saves nothing',async t=>{
+ const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}/fit`;
+ store.update(job.id,{clips:store.get(job.id).clips.map(c=>({...c,peakAt:70}))});
+ // The stored payoff sits at 170 s on the source (100 + 70); a 90 s span plays about 90 s.
+ let r=await fetch(url,json('POST',{start:100,end:190,cuts:[{start:105,end:107}],effects:[{id:'z1',type:'zoom',at:104},{id:'z2',type:'zoom',at:175}]}));assert.equal(r.status,200,await r.clone().text());
+ const fit=await r.json();assert.equal(fit.fitted,true);assert.ok(fit.played<=60&&fit.played>50,`plays ${fit.played}`);
+ assert.ok(fit.start>100&&fit.start<=162,'the start moved later, at least 8 s before the payoff');assert.equal(fit.end,190,'the ending stays');
+ assert.deepEqual(fit.cuts,[],'a cut before the new start goes');assert.deepEqual(fit.effects.map(e=>e.id),['z2'],'effects before the new start go');
+ assert.equal(store.get(job.id).clips[0].start,100,'fit is read-only');
+ r=await fetch(url,json('POST',{start:100,end:140}));const short=await r.json();assert.equal(short.fitted,false);assert.equal(short.start,100);assert.ok(short.played<=40);
+ r=await fetch(url,json('POST',{start:100,end:400}));assert.equal(r.status,400,'over 3 minutes of source is refused');
+});
+
+test('PATCH over 60 s needs allowLong, which keeps up to 3 minutes and is stored on the clip',async t=>{
+ const {store,app,job,clipId}=fixture(t),base=await listen(t,app),url=`${base}/api/jobs/${job.id}/clips/${clipId}`;
+ let r=await fetch(url,json('PATCH',{start:100,end:190}));assert.equal(r.status,400);assert.match((await r.json()).error,/between 10 and 60/);
+ r=await fetch(url,json('PATCH',{start:100,end:190,allowLong:true}));assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).allowLong,true);
+ r=await fetch(url,json('PATCH',{title:'Still long'}));assert.equal(r.status,200,'the stored choice holds for later saves');
+ r=await fetch(url,json('PATCH',{allowLong:'yes'}));assert.equal(r.status,400);
+ r=await fetch(url,json('PATCH',{allowLong:false}));assert.equal(r.status,400,'turning it off re-applies the 60 s rule');
+ r=await fetch(url,json('PATCH',{start:100,end:300,allowLong:true}));assert.equal(r.status,400,'over 3 minutes is refused');
+ assert.equal(store.get(job.id).clips[0].end,190);
+});
