@@ -56,3 +56,8 @@ test('turning a template off keeps the look but drops its special effects and it
  assert.equal(off.editTemplate,'custom');assert.equal(off.skullEnding,false);assert.equal(off.actionLabels,false);
  assert.equal(off.font,'anton');assert.equal(off.count,3);
 });
+
+test('the source-span limit is 90 s for Shorts and 3 minutes for kept-longer or 16:9 edits',async()=>{
+ const {trimError}=await import('../web/src/logic.mjs');
+ assert.match(trimError(0,120,600),/90 seconds/);assert.equal(trimError(0,120,600,20,180),'');assert.match(trimError(0,200,600,20,180),/3 minutes/);
+});

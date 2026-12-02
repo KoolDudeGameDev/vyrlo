@@ -24,6 +24,7 @@ function TrimBar({start,end,clipStart,clipEnd,duration,onSeek}:{start:number;end
 }
 type EditorDoc={start:number;end:number;title:string;edits:Record<string,string>;style:string;settings:Partial<Settings>&EngagementSettings;cuts:Range[];parts:Range[];fx:Effect[]};
 const isTyping=(el:EventTarget|null)=>{const e=el as HTMLElement|null;if(!e)return false;if(e.isContentEditable||e.tagName==='TEXTAREA'||e.tagName==='SELECT')return true;return e.tagName==='INPUT'&&!/^(checkbox|radio|range|button|file|color)$/.test((e as HTMLInputElement).type);};
+const LENGTH_KEYS=['editTemplate','coldOpen','coldOpenSeconds','coldOpenAt','skullEnding','revealFx','loopEnding','keepPauses','threshold'];
 const FX_KEYS:Record<string,EffectType>={z:'zoom',s:'shake',f:'flash',r:'replay',p:'pop'};
 const WORD_MODES:[string,string][]=[['preview','Preview'],['start','Set start'],['end','Set end'],['cut','Cut'],['pop','Pop word'],['edit','Edit captions']];
 const MODE_HELP:Record<string,string>={preview:'Click a word to hear it in the original video.',start:'Click the first word you want in this clip.',end:'Click the last word you want in this clip.',cut:'Click the first and last word to remove (or drag across them). Click a struck-out word to restore it.',pop:'Click a word to pop it on screen as big text.',edit:'Choose a word and correct its text. The original audio stays the same.'};
@@ -63,12 +64,17 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // clipper keeps it longer (allowLong, up to 3 minutes). An undone fit is never redone for the same range.
  const wide=effects.outputFormat==='video',[long,setLong]=useState(clip.allowLong===true),[fitNote,setFitNote]=useState<{to:number;key:string}|null>(null),declined=useRef(new Set<string>());
  // The server's played length for a range, once asked, wins over the editor's looser estimate.
- const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=JSON.stringify([start,end,cuts,parts]),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>60.05,fitLive=useRef(0);
+ // Keyed on everything that changes how long the edit plays: the range, cuts, parts, freezes and replays, and the settings
+ // that add time (cold open, skull ending, reveal hold) or trim it (pauses, loop ending).
+ const lengthKey=(s:number,e:number,c:Range[],f:Effect[])=>JSON.stringify([s,e,c,parts,f.filter(x=>x.type==='freeze'||x.type==='replay').map(x=>[x.at,x.duration]),LENGTH_KEYS.map(k=>(effects as Record<string,unknown>)[k])]);
+ const [measured,setMeasured]=useState<{key:string;played:number}|null>(null),rangeKey=lengthKey(start,end,cuts,fx),plays=measured?.key===rangeKey?measured.played:played,overShorts=!wide&&plays>60.05,fitLive=useRef(0);
  async function fitNow(){const id=++fitLive.current,key=rangeKey;try{const r=await api<{start:number;end:number;played:number;fitted:boolean;cuts:Range[];effects:Effect[]}>(`/api/jobs/${job.id}/clips/${clip.id}/fit`,{method:'POST',body:JSON.stringify({start,end,cuts:normalizeCuts(cuts,start,end),parts,effects:effectsInside(fx,start,end,parts),settings:{...effects,style}})});
-  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.played});return;}const next=JSON.stringify([r.start,r.end,r.cuts,parts]);declined.current.add(key);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});set({start:r.start,end:r.end,cuts:r.cuts,fx:r.effects});}catch{/* the over-60 note below still explains it */}}
- useEffect(()=>{if(wide||long||!loaded||!words.length||played<=58||declined.current.has(rangeKey)||measured?.key===rangeKey)return;const timer=setTimeout(fitNow,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,long,loaded,wide,effects.editTemplate,played>58]);
+  if(id!==fitLive.current)return;if(!r.fitted){setMeasured({key,played:r.played});return;}const next=lengthKey(r.start,r.end,r.cuts,r.effects);declined.current.add(key);setLong(false);setMeasured({key:next,played:r.played});setFitNote({to:r.played,key:next});set({start:r.start,end:r.end,cuts:r.cuts,fx:r.effects});}catch{/* the over-60 note below still explains it */}}
+ // The editor's own estimate leaves out freezes, replays, the cold open and the skull ending, so the server measures any
+ // edit past 50 s (or past 90 s of source) and fits it when it really plays over a minute.
+ useEffect(()=>{if(wide||long||!loaded||!words.length||(played<=50&&end-start<=90)||declined.current.has(rangeKey)||measured?.key===rangeKey)return;const timer=setTimeout(fitNow,500);return()=>{clearTimeout(timer);fitLive.current++;};},[rangeKey,long,loaded,wide,played>50]);
  const keepLonger=()=>{if(fitNote?.key===rangeKey)undo();setLong(true);setFitNote(null);};
- const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20));
+ const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20),wide||long?180:90);
  const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over the 60 s Shorts limit.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'');
  const pickRange=pick&&words[pick.a]&&words[pick.b]?{start:words[pick.a].start,end:words[pick.b].end}:null,pickInside=!!pickRange&&pickRange.start>=start-.01&&pickRange.end<=end+.01,pickOutside=!!pickRange&&(pickRange.end<=start||pickRange.start>=end);
  function cutPicked(){if(!pickRange||!pickInside)return;set({cuts:normalizeCuts([...cuts,pickRange],start,end)});setPick(null);secondClick.current=false;}
