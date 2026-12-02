@@ -104,3 +104,27 @@ test('ai settings: only the latest 20 backups of .env are kept',()=>{
  for(let i=0;i<25;i++)saveKey({root,env,provider:'gemini',values:{key:GEMINI.replace('7f2c',String(1000+i))}});
  assert.equal(fs.readdirSync(path.join(root,'.cache','env-backup')).length,20);
 });
+test('ai settings: a Windows variable that overrides .env is reported as coming from Windows',()=>{
+ const root=folder(),win='AIzaWindowsKey0123456789abcdefghij9999';
+ fs.writeFileSync(path.join(root,'.env'),`GEMINI_API_KEY=${GEMINI}\n`);
+ const env={GEMINI_API_KEY:win};
+ assert.equal(aiSettings({root,env}).providers.find(p=>p.id==='gemini').source,'environment');
+});
+test('ai settings: an "export NAME=" line is replaced too, so it cannot hide the saved key',()=>{
+ const root=folder(),env={};
+ fs.writeFileSync(path.join(root,'.env'),`GROQ_API_KEY=gsk_oldKeyOld0123456789abcdef\nexport GROQ_API_KEY=gsk_olderKey0123456789abcdef\n`);
+ saveKey({root,env,provider:'groq',values:{key:'gsk_newKeyNew0123456789abcdef'}});
+ const text=fs.readFileSync(path.join(root,'.env'),'utf8');
+ assert.equal(text.match(/GROQ_API_KEY=/g).length,1);assert.equal(env.GROQ_API_KEY,'gsk_newKeyNew0123456789abcdef');
+});
+test('ai settings: backups are trimmed by when they were made, not by file time',()=>{
+ const root=folder(),env={},dir=path.join(root,'.cache','env-backup');
+ for(let i=0;i<20;i++)saveKey({root,env,provider:'gemini',values:{key:GEMINI.replace('7f2c',String(2000+i))}});
+ fs.writeFileSync(path.join(dir,'.env-1000-1'),'old');// made long ago, but its file time is now
+ saveKey({root,env,provider:'gemini',values:{key:GEMINI}});
+ const names=fs.readdirSync(dir);assert.equal(names.length,20);assert.ok(!names.includes('.env-1000-1'));
+});
+test('ai settings: a bad model name is not blamed on the key',async()=>{
+ const r=await testKey('gemini',{ask:async()=>{throw new Error('Gemini request failed (HTTP 400): model "gemini-x" is invalid.');}});
+ assert.doesNotMatch(r.message,/refused this key/);assert.match(r.message,/model/);
+});

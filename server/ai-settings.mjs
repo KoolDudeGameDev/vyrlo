@@ -30,7 +30,8 @@ export function aiSettings({root=ROOT,env=process.env}={}){
   const vars=Object.values(p.vars),set=vars.filter(v=>String(env[v]||'').trim());
   const shown=id==='ollama'?(env.OLLAMA_MODEL||env.OLLAMA_HOST||(env.OLLAMA_API_KEY?mask(env.OLLAMA_API_KEY):'')):mask(env[p.vars.key]);
   return {id,name:p.name,free:p.free,url:p.url,note:p.note||'',configured:set.length>0,
-   source:set.length?(set.some(v=>String(saved[v]||'').trim())?'file':'environment'):null,masked:set.length?shown:''};
+   // "file" only when the value in use is the file's: a Windows variable wins over .env, so saving there would do nothing.
+   source:set.length?(set.some(v=>String(saved[v]||'').trim()&&env[v]===saved[v])?'file':'environment'):null,masked:set.length?shown:''};
  });
  return {providers,active:metadataProvider(env)};
 }
@@ -43,12 +44,14 @@ function writeVars({root,env,vars}){
   const backups=path.join(root,'.cache','env-backup');fs.mkdirSync(backups,{recursive:true});
   fs.copyFileSync(file,path.join(backups,`${path.basename(file)}-${Date.now()}-${process.hrtime.bigint()}`));
   // Keep the latest 20: they hold keys in plain text, like .env itself.
-  const old=fs.readdirSync(backups).map(n=>path.join(backups,n)).sort((a,b)=>fs.statSync(b).mtimeMs-fs.statSync(a).mtimeMs||b.localeCompare(a));
-  for(const extra of old.slice(20))fs.rmSync(extra,{force:true});
+  // Ordered by the time in the name: a copy keeps the original's file time on Windows.
+  const made=n=>{const m=n.match(/-(\d+)-(\d+)$/);return m?m[1].padStart(16,'0')+m[2].padStart(24,'0'):'';};
+  const old=fs.readdirSync(backups).sort((a,b)=>made(b).localeCompare(made(a)));
+  for(const extra of old.slice(20))fs.rmSync(path.join(backups,extra),{force:true});
  }
  const lines=text.replace(/\r\n/g,'\n').split('\n');if(lines.at(-1)==='')lines.pop();
  for(const [name,value] of Object.entries(vars)){
-  const isLive=l=>new RegExp(`^\\s*${name}\\s*=`).test(l),live=lines.findIndex(isLive),commented=lines.findIndex(l=>new RegExp(`^\\s*#\\s*${name}\\s*=`).test(l));
+  const isLive=l=>new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=`).test(l),live=lines.findIndex(isLive),commented=lines.findIndex(l=>new RegExp(`^\\s*#\\s*${name}\\s*=`).test(l));
   let at=live>=0?live:commented;if(at>=0)lines[at]=`${name}=${value}`;else at=lines.push(`${name}=${value}`)-1;
   // A second live line would win when .env is read, hiding the key just saved.
   for(let i=lines.length-1;i>at;i--)if(isLive(lines[i]))lines.splice(i,1);
@@ -86,7 +89,7 @@ async function askProvider(id,env=process.env){
   const r=await fetch('https://api.openai.com/v1/models',{headers:{authorization:`Bearer ${env.OPENAI_API_KEY||''}`},signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Object.assign(new Error(`OpenAI error ${r.status}`),{status:r.status});return {ok:true};
  }
- // One try of the main model within 15 s: no fallback model, no retries.
+ // One try of the main model within 15 s: no Gemini fallback model, no retries.
  const client=id==='claude'?new Anthropic({apiKey:env.ANTHROPIC_API_KEY||null,authToken:env.ANTHROPIC_AUTH_TOKEN||null,timeout:15000,maxRetries:0}):undefined;
  const {data}=await askAI({schema:Pong,system:'Connection check. Reply with the JSON {"ok": true} and nothing else.',user:'ping',maxTokens:200,timeout:15000},{client,env:{...env,METADATA_AI:id,GEMINI_FALLBACK_MODELS:''},retryDelays:[]});
  return data;
@@ -99,7 +102,7 @@ export async function testKey(id,{ask=askProvider}={}){
  catch(e){
   const text=String(e?.message||e);
   if(e?.name==='TimeoutError'||/aborted|timed? ?out|could not reach/i.test(text))return {ok:false,message:`${p.name} didn't answer within 15 seconds. Check your internet connection and try again.`};
-  if([401,403].includes(e?.status)||/\b40[13]\b|not valid|invalid|unauthori[sz]ed|permission|rejected/i.test(text))return {ok:false,message:`${p.name} refused this key. Check you copied all of it, or make a new key on ${p.name}'s page.`};
+  if([401,403].includes(e?.status)||/\b40[13]\b|rejected the API key|API key not valid|unauthori[sz]ed/i.test(text))return {ok:false,message:`${p.name} refused this key. Check you copied all of it, or make a new key on ${p.name}'s page.`};
   return {ok:false,message:`${p.name} test failed: ${text.slice(0,160)}`};
  }
 }
