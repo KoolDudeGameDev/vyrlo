@@ -198,6 +198,10 @@ begin
       DelTree(App + '\work', True, True, True);
       DelTree(App + '\.cache', True, True, True);
       DeleteFile(App + '\.env');
+      { The app also reads settings saved under these names by Notepad or Explorer. }
+      DeleteFile(App + '\.env.txt');
+      DeleteFile(App + '\.env.env');
+      DeleteFile(App + '\env');
     end;
     RemoveDir(App);
   end;
