@@ -1,11 +1,23 @@
 # Third-party notices
 
-Original application code is MIT. This file does not replace upstream licenses. Runtime dependencies are installed separately, not relicensed by this project. Preserve their license files when distributing a built bundle or packaged executable.
+Original application code is MIT. This file does not replace upstream licenses. The Windows installer (`Vyrlo-Setup-<version>.exe`) bundles the executables listed under "Bundled in the installer", each with its licence file under `runtime\` in the install folder; everything else is installed or downloaded by setup and keeps its own licence.
+
+## Bundled in the installer
 
 | Component | License / source | Use |
 | --- | --- | --- |
-| FFmpeg / ffprobe | [LGPL/GPL depending on build](https://ffmpeg.org/legal.html) | External video/audio executable. The development machine's libx264-enabled build is GPL; no FFmpeg binary is bundled. Packaging a build requires its corresponding distribution obligations. |
-| libass | [ISC](https://github.com/libass/libass) | Subtitle rendering in external FFmpeg. |
+| FFmpeg / ffprobe 9.0.2, "full" build by Gyan Doshi | [GPL-3.0](https://www.gyan.dev/ffmpeg/builds/) (licence text in `runtime\ffmpeg\LICENSE`) | Video and audio processing. Unmodified binaries from [GyanD/codexffmpeg 9.0.2](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). Source: FFmpeg 9.0.2 at <https://ffmpeg.org/releases/>; the build's configuration and library list are documented at <https://www.gyan.dev/ffmpeg/builds/>. |
+| libass | [ISC](https://github.com/libass/libass) | Subtitle rendering, built into the bundled FFmpeg. |
+| Node.js 24 | [MIT and bundled third-party notices](https://github.com/nodejs/node/blob/main/LICENSE) (`runtime\node\LICENSE`) | Runs the Vyrlo server and setup. |
+| uv | [MIT or Apache-2.0](https://github.com/astral-sh/uv) (`runtime\uv\LICENSE-MIT`, `LICENSE-APACHE`) | Installs Python and the Python packages. |
+| Microsoft Visual C++ Redistributable | [Microsoft software license terms](https://visualstudio.microsoft.com/license-terms/) | Installed only when Windows' copy is too old for the speech engine. |
+
+## Installed or downloaded by setup
+
+| Component | License / source | Use |
+| --- | --- | --- |
+| Python 3.12 (python-build-standalone) | [PSF License](https://docs.python.org/3/license.html) | Downloaded by uv into `.cache\python`. |
+| NVIDIA cuBLAS and cuDNN | [NVIDIA software license](https://docs.nvidia.com/cuda/eula/) | Downloaded only on PCs with a capable NVIDIA card, for speech on the graphics card. |
 | faster-whisper | [MIT](https://github.com/SYSTRAN/faster-whisper/blob/master/LICENSE) | Local speech recognition. |
 | CTranslate2 | [MIT](https://github.com/OpenNMT/CTranslate2/blob/master/LICENSE) | Inference runtime. |
 | Whisper models | [MIT](https://github.com/openai/whisper/blob/main/LICENSE) | Downloaded on demand via faster-whisper; not bundled. |
@@ -27,7 +39,7 @@ Original application code is MIT. This file does not replace upstream licenses. 
 
 Bundled fonts: **Work Sans** (Wei Huang and contributors) and **Red Hat Mono** (Red Hat and contributors) under SIL Open Font License 1.1. Full font notices accompany the fonts in `assets/fonts/`, `web/public/fonts/` and `site/media/`. They were copied from existing installed font assets; no reference-kit application code was copied.
 
-The project does not bundle non-commercial model weights, MusicGen, downloaded YouTube media, user music, API keys, a Python environment or third-party executables. The release demo is original generated graphics and synthetic audio, with manually timed captions. Optional APIs have separate service terms and charges.
+The project does not bundle non-commercial model weights, MusicGen, downloaded YouTube media, user music or API keys; the only bundled executables are those listed above. The release demo is original generated graphics and synthetic audio, with manually timed captions. Optional APIs have separate service terms and charges.
 
 Additional bundled fonts for edit templates: **Anton** (Copyright 2020 The Anton Project Authors) and **Barlow Condensed Bold** (Copyright 2017 The Barlow Project Authors), both SIL Open Font License 1.1. Downloaded from the official [Anton](https://github.com/google/fonts/tree/main/ofl/anton) and [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) Google Fonts directories. Full OFL notices accompany server and browser copies. No vendor template projects, third-party videos or branding were copied; template demos use original graphics and synthetic audio.
 
@@ -40,10 +52,3 @@ Burned-in title font: **Montserrat** Black and ExtraBold (Copyright 2011 The Mon
 Glow Card caption font: **Luckiest Guy** (Copyright 2010 Brian J. Bonislawsky DBA Astigmatic), Apache License 2.0, downloaded from the official [Google Fonts repository](https://github.com/google/fonts/tree/main/apache/luckiestguy) (SHA-256 cfbdd68a039f92df51cf3721506af6242e64594c6325fe0bedbeff3fe385d980). The license accompanies the font as `assets/fonts/LuckiestGuy-LICENSE.txt` and `web/public/fonts/LuckiestGuy-LICENSE.txt`. The Glow Card frame art (`assets/overlays/`) is original, drawn by `scripts/make-cam-card.py`.
 
 Example media in `docs/media/` (screenshots, GIF previews and MP4 examples) contains excerpts of **Tears of Steel**, (CC) Blender Foundation | mango.blender.org, licensed under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: short excerpts, cropped to 9:16, re-encoded, with captions, titles, colour effects and original synthesized sounds added by Vyrlo. The film itself is not bundled.
-
-## VoltAgent awesome-claude-code-subagents (MIT)
-
-`.claude/agents/debugger.md`, `performance-engineer.md`, `python-pro.md`, `qa-expert.md` and `react-specialist.md`
-are adapted from https://github.com/VoltAgent/awesome-claude-code-subagents (commit ed74d115), Copyright (c) 2025
-VoltAgent, MIT License. Each file has an added "Vyrlo project rules" block. Full licence text:
-`.claude/agents/licenses/VoltAgent-LICENSE.txt`. These are development aids for Claude Code, not part of the app.
