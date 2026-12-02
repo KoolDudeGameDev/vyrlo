@@ -22,8 +22,7 @@
     "launch": "node scripts/launch.mjs",
     "build:installer": "node scripts/build-installer.mjs",
     "package:source": "node scripts/package-source.mjs",
-    "automate": "node scripts/automation-cli.mjs",
-    "setup:references": "node scripts/prepare-references.mjs"
+    "automate": "node scripts/automation-cli.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",

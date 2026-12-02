@@ -77,7 +77,7 @@ type Effect = {
 
 ## Reference template contract (2026-11-04)
 
-Templates are replicated from measured viral references; see `.cache/references/<id>/analysis/spec.json` and `presets/edits.json` → `referenceUrl`.
+Templates are replicated from measured viral references; `presets/edits.json` → `referenceUrl` names the Short each one was measured on.
 
 ### Clip settings (validated in `server/options.mjs`)
 | Key | Values | Meaning |
