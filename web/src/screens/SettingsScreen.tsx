@@ -54,7 +54,7 @@ function Provider({p,active}:{p:AiProvider;active:boolean}){
    {ollama&&<><input aria-label="Ollama model" placeholder="Model you pulled in Ollama" value={model} onChange={e=>setModel(e.target.value)} autoComplete="off" spellCheck={false}/><input aria-label="Ollama address" placeholder="Address, blank for this computer" value={host} onChange={e=>setHost(e.target.value)} autoComplete="off" spellCheck={false}/></>}
    <input type="password" aria-label={`${p.name} key`} placeholder={ollama?'Ollama Cloud key, only for Ollama Cloud':p.configured?'Paste a new key to replace it':`Paste your ${p.name} key`} value={key} onChange={e=>setKey(e.target.value)} autoComplete="off" spellCheck={false}/>
    <div className="st-actions">
-    <button className="btn-primary btn-sm" disabled={!canSave||!!busy}>{busy==='save'?<Loader2 className="spin" size={14}/>:null}Save</button>
+    <button className={canSave?'btn-primary btn-sm':'btn btn-sm'} disabled={!canSave||!!busy}>{busy==='save'?<Loader2 className="spin" size={14}/>:null}Save</button>
     {p.configured&&<button type="button" className="btn btn-sm" disabled={!!busy} onClick={test}>{busy==='test'?<Loader2 className="spin" size={14}/>:<RefreshCw size={14}/>}Test</button>}
     <a className="btn-text btn-sm" href={p.url} target="_blank" rel="noopener noreferrer">{ollama?'Get Ollama':`Get a ${p.free?'free ':''}key`}<ExternalLink size={13}/></a>
     {p.configured&&<button type="button" className="icon-btn st-remove" disabled={!!busy} aria-label={`Remove the ${p.name} key`} title="Remove" onClick={remove}><Trash2 size={14}/></button>}
