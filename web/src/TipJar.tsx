@@ -2,12 +2,14 @@ import {useEffect,useRef,useState} from 'react';
 import {Coffee,X,Scissors,ExternalLink} from 'lucide-react';
 import qr from './assets/tip-qr-code.png';import kofiQr from './assets/tip-kofi-qr.png';
 
-// "Buy me a coffee": the author's InstaPay (GCash) QR and Ko-fi. It opens when a project starts and whenever something is
-// generated (exports, countdowns, summaries, cuts), and from the Tip me button. It never blocks the work itself.
+// "Buy me a coffee": the author's InstaPay (GCash) QR and Ko-fi. It opens from the coffee button in the rail and, at most
+// once a day, after an export succeeds. It never blocks the work itself.
 export const KOFI_URL='https://ko-fi.com/kooldudedev',AUTHOR='KoolDudeDev',AUTHOR_URL=KOFI_URL;
 const EVENT='openclip:tip';
 /** Show the tip popup (the action that triggered it carries on in the background). */
 export function askTip(){window.dispatchEvent(new Event(EVENT));}
+/** After a successful export: show the popup unless it already showed today. */
+export function askTipAfterExport(){const day=new Date().toDateString();try{if(localStorage.getItem('openclip-tip-day')===day)return;localStorage.setItem('openclip-tip-day',day);}catch{return;}askTip();}
 
 export function TipButton({compact=false}:{compact?:boolean}){
  return <button type="button" className={`tip-button ${compact?'compact':''}`} onClick={askTip}><Coffee size={compact?15:17}/>{compact?'Tip me':'Buy me a coffee'}</button>;
