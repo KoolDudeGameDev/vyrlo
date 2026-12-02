@@ -10,7 +10,7 @@ import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapBut
 import {AiChip} from '../ui/ai';import {ApplyStyle} from '../SavedStyles';
 
 type PostTarget=Clip|{id:string;title:string;settings:Record<string,unknown>};
-type Props={job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
+type Props={focusId?:string|null;job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
  action:(path:string,body?:unknown)=>Promise<void>;keep:(c:Clip)=>void;refresh:()=>Promise<unknown>;onEdit:(c:Clip)=>void;onOpenClip:(id:string)=>void;
  patchClip:(c:Clip,patch:{title?:string;settings?:Record<string,unknown>})=>Promise<void>;
  onPost:(c:PostTarget)=>void;onCut:()=>void;onCalendar:()=>void;onError:(m:string)=>void;addAllToCalendar:(c:Clip[])=>void;
@@ -45,7 +45,7 @@ function clipState(job:Job,c:Clip,jobBusy:boolean):[string,string]{
 
 export default function ProjectScreen(p:Props){
  const {job,health,jobBusy}=p;
- const [selectedId,setSelectedId]=useState<string|null>(job.clips[0]?.id||null),[confirmClip,setConfirmClip]=useState<string|null>(null),[tab,setTab]=useState<'details'|'template'|'checks'>('details');
+ const [selectedId,setSelectedId]=useState<string|null>(job.clips.some(c=>c.id===p.focusId)?p.focusId!:job.clips[0]?.id||null),[confirmClip,setConfirmClip]=useState<string|null>(null),[tab,setTab]=useState<'details'|'template'|'checks'>('details');
  const clip=job.clips.find(c=>c.id===selectedId)||job.clips[0]||null;
  useEffect(()=>{if(!job.clips.some(c=>c.id===selectedId))setSelectedId(job.clips[0]?.id||null);},[job.id,job.clips.map(c=>c.id).join()]);
  // A clip whose video changed while the clipper looked elsewhere stays lit until it is selected.
