@@ -22,28 +22,36 @@ function Picker({styles,value,onChange,label}:{styles:SavedStyle[];value:string;
  return <select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}><option value="">{styles.length?'Choose a saved style':'No saved styles yet'}</option>{styles.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>;
 }
 
+/** "Save as style…": names this clip's look and adds it to the list. */
+function useSaveStyle(look:Record<string,unknown>,onSaved:(id:string)=>void,onError:(m:string)=>void){
+ const book=useStyles(),[naming,setNaming]=useState(false),[name,setName]=useState(''),[busy,setBusy]=useState(false);
+ async function save(e:React.FormEvent){e.preventDefault();setBusy(true);try{const s=await book.save(name.trim(),look);onSaved(s.id);setNaming(false);setName('');}catch(err){onError((err as Error).message);}finally{setBusy(false);}}
+ const button=<button type="button" className="btn-text btn-sm" onClick={()=>{setNaming(!naming);setName(`My style ${book.styles.length+1}`);}}>Save as style…</button>;
+ const form=naming&&<><form className="style-shelf-row" onSubmit={save}><input aria-label="Style name" autoFocus maxLength={40} value={name} onChange={e=>setName(e.target.value)}/><button className="btn btn-sm" disabled={busy||!name.trim()}><Check size={14}/>Save style</button><button type="button" className="btn-text btn-sm" onClick={()=>setNaming(false)}>Cancel</button></form>
+  <small className="style-shelf-note">Saves the template, captions, hook display, look and sound. Hook text, trims and boxes stay with each clip.</small></>;
+ return {button,form};
+}
+
 /** Editor: apply a saved style to this clip, or save this clip's look as a new one. */
 export function StyleShelf({look,onApply,onError}:{look:Record<string,unknown>;onApply:(settings:Record<string,unknown>)=>void;onError:(m:string)=>void}){
- const book=useStyles(),[id,setId]=useState(''),[naming,setNaming]=useState(false),[name,setName]=useState(''),[busy,setBusy]=useState(false);
+ const book=useStyles(),[id,setId]=useState(''),saving=useSaveStyle(look,setId,onError);
  const chosen=book.styles.find(s=>s.id===id);
- async function save(e:React.FormEvent){e.preventDefault();setBusy(true);try{const s=await book.save(name.trim(),look);setId(s.id);setNaming(false);setName('');}catch(err){onError((err as Error).message);}finally{setBusy(false);}}
  async function remove(){if(!chosen||!window.confirm(`Delete the style “${chosen.name}”? Clips that use it keep their look.`))return;try{await book.remove(chosen.id);setId('');}catch(err){onError((err as Error).message);}}
  return <div className="style-shelf">
   <div className="style-shelf-row"><Bookmark size={15} aria-hidden="true"/><Picker label="My styles" styles={book.styles} value={id} onChange={setId}/>
    <button type="button" className="btn btn-sm" disabled={!chosen} title="Use this style's template, captions, hook display, look and sound on this clip" onClick={()=>chosen&&onApply(chosen.settings)}>Apply</button>
    {chosen&&<button type="button" className="icon-btn" aria-label={`Delete the style ${chosen.name}`} title="Delete this style" onClick={remove}><Trash2 size={14}/></button>}
-   <button type="button" className="btn-text btn-sm" onClick={()=>{setNaming(!naming);setName(`My style ${book.styles.length+1}`);}}>Save as style…</button></div>
-  {naming&&<form className="style-shelf-row" onSubmit={save}><input aria-label="Style name" autoFocus maxLength={40} value={name} onChange={e=>setName(e.target.value)}/><button className="btn btn-sm" disabled={busy||!name.trim()}><Check size={14}/>Save style</button><button type="button" className="btn-text btn-sm" onClick={()=>setNaming(false)}>Cancel</button></form>}
-  {naming&&<small className="style-shelf-note">Saves the template, captions, hook display, look and sound. Hook text, trims and boxes stay with each clip.</small>}
+   {saving.button}</div>
+  {saving.form}
  </div>;
 }
 
-/** Project: apply a saved style to the selected clip or every kept clip. */
-export function ApplyStyle({disabled,keptCount,onApply}:{disabled:boolean;keptCount:number;onApply:(styleId:string,all:boolean)=>void}){
- const book=useStyles(),[id,setId]=useState('');
+/** Project: apply a saved style to the selected clip or every kept clip, or save the selected clip's look as one. */
+export function ApplyStyle({disabled,keptCount,look,onApply,onError}:{disabled:boolean;keptCount:number;look:Record<string,unknown>;onApply:(styleId:string,all:boolean)=>void;onError:(m:string)=>void}){
+ const book=useStyles(),[id,setId]=useState(''),saving=useSaveStyle(look,setId,onError);
  return <><Picker label="Saved style" styles={book.styles} value={id} onChange={setId}/>
-  <div className="pj-edit-row"><button className="btn btn-sm" aria-label="Apply the style to this clip" disabled={disabled||!id} onClick={()=>onApply(id,false)}>This clip</button><button className="btn btn-sm" aria-label={`Apply the style to all ${keptCount} kept clips`} disabled={disabled||!id||!keptCount} onClick={()=>onApply(id,true)}>All kept ({keptCount})</button></div>
-  {!book.styles.length&&<p className="pj-hint">Save a look in the clip editor (Style → Save as style…) to reuse it here.</p>}</>;
+  <div className="pj-edit-row"><button className="btn btn-sm" aria-label="Apply the style to this clip" disabled={disabled||!id} onClick={()=>onApply(id,false)}>This clip</button><button className="btn btn-sm" aria-label={`Apply the style to all ${keptCount} kept clips`} disabled={disabled||!id||!keptCount} onClick={()=>onApply(id,true)}>All kept ({keptCount})</button>{saving.button}</div>
+  {saving.form}</>;
 }
 
 /** New project: start from a saved style; the default one is chosen for you. */
