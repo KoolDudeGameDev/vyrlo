@@ -2,7 +2,7 @@
 // Keys never leave the server in full: the app only ever sees the first and last four characters.
 import fs from 'node:fs';import path from 'node:path';import dotenv from 'dotenv';import {z} from 'zod';
 import Anthropic from '@anthropic-ai/sdk';
-import {ROOT} from './config.mjs';import {decodeEnv,loadEnv} from './env.mjs';import {askAI,metadataProvider} from './metadata-ai.mjs';
+import {ROOT} from './config.mjs';import {decodeEnv,loadEnv} from './env.mjs';import {askAI,metadataProvider,metadataModel} from './metadata-ai.mjs';
 
 export const PROVIDERS={
  gemini:{name:'Gemini',free:true,url:'https://aistudio.google.com/app/apikey',vars:{key:'GEMINI_API_KEY'}},
@@ -23,7 +23,7 @@ const provider=id=>{const p=Object.hasOwn(PROVIDERS,id)?PROVIDERS[id]:null;if(!p
 const envFile=root=>FILES.map(n=>path.join(root,n)).find(f=>{try{return fs.statSync(f).isFile();}catch{return false;}})||path.join(root,'.env');
 const fileValues=root=>{const f=envFile(root);try{return dotenv.parse(decodeEnv(fs.readFileSync(f)).text);}catch{return {};}};
 
-/** {providers:[{id,name,free,url,note,configured,source,masked}], active} for Settings → AI and the AI chips. */
+/** {providers:[{id,name,free,url,note,configured,source,masked}], active, model} for Settings → AI and the AI chips. */
 export function aiSettings({root=ROOT,env=process.env}={}){
  const saved=fileValues(root);
  const providers=Object.entries(PROVIDERS).map(([id,p])=>{
@@ -33,7 +33,7 @@ export function aiSettings({root=ROOT,env=process.env}={}){
    // "file" only when the value in use is the file's: a Windows variable wins over .env, so saving there would do nothing.
    source:set.length?(set.some(v=>String(saved[v]||'').trim()&&env[v]===saved[v])?'file':'environment'):null,masked:set.length?shown:''};
  });
- return {providers,active:metadataProvider(env)};
+ return {providers,active:metadataProvider(env),model:metadataModel(env)};
 }
 
 /** Rewrites only the given variables in the settings file (UTF-8, comments and other lines kept, old file backed up). */

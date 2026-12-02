@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCheck,CircleAlert} from 'lucide-react';
 import type {Health} from '../types';
 import {useAi,refreshAi,type AiProvider} from '../ui/ai';
-import UpdateCheck from '../UpdateCheck';import {askTip} from '../TipJar';
+import UpdateCheck from '../UpdateCheck';import {speechLabel} from '../editor/controls';import {askTip} from '../TipJar';
 
 async function call<T>(url:string,method:string,body?:unknown):Promise<T>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);return d;}
 
@@ -16,18 +16,20 @@ function EnvProblems({status}:{status:unknown}){
 }
 
 export default function SettingsScreen({health}:{health:Health|null}){
- const {status,ready,name}=useAi(),speech=health?.speech;
+ const {status,ready,name,model}=useAi(),speech=health?.speech;
  return <section className="st">
   <header className="st-head"><h1>Settings</h1></header>
   <section className="st-section" aria-labelledby="st-ai">
-   <div className="st-section-head"><h2 id="st-ai">AI</h2>{status&&<span className={`chip ${ready?'chip-on':'chip-off'}`}>{ready?`On · ${name}`:'Off'}</span>}</div>
+   <div className="st-section-head"><h2 id="st-ai">AI</h2>{status&&<span className={`chip ${ready?'chip-on':'chip-off'}`}>{ready?`On · ${name}${model?` · ${model}`:''}`:'Off'}</span>}</div>
    <p className="st-lead">Titles, hashtags, hooks, action labels, campaign rules and caption translation use an AI provider with your own key. Everything else works without one. Gemini and Groq have free keys.</p>
    <EnvProblems status={status}/>
    {!status?<div className="skeleton" style={{height:180}}/>:<div className="st-providers">{status.providers.map(p=><Provider key={p.id} p={p} active={status.active===p.id}/>)}</div>}
   </section>
   <section className="st-section" aria-labelledby="st-speech">
    <div className="st-section-head"><h2 id="st-speech">Speech</h2></div>
-   <dl className="st-facts"><div><dt>Runs on</dt><dd><Cpu size={14}/>{speech?(speech.device==='cuda'?`Graphics card · ${speech.gpu}`:'Processor'):'…'}</dd></div><div><dt>Default model</dt><dd className="num">{speech?.model||'…'}</dd></div><div><dt>Why</dt><dd>{speech?.reason||'…'}</dd></div></dl>
+   <dl className="st-facts"><div><dt>Model</dt><dd>{speech?<><b className="num">{speech.model}</b><span className="st-dim">{speechLabel(speech.model)}</span></>:'…'}</dd></div>
+    <div><dt>Runs on</dt><dd className="st-stack"><span><Cpu size={14}/>{speech?(speech.device==='cuda'?`Graphics card · ${speech.gpu}`:'Processor'):'…'}</span>{speech?.device==='cpu'&&speech.reason&&<small className="st-dim">{speech.reason.replace(/,? so speech runs on the processor\.?$/,'.')}</small>}</dd></div></dl>
+   <p className="st-note">New projects use this model. To use another one for a project, pick it under Transcription when you start the project.</p>
   </section>
   <section className="st-section" aria-labelledby="st-updates">
    <div className="st-section-head"><h2 id="st-updates">Updates</h2></div>

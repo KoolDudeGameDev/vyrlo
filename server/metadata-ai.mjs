@@ -71,6 +71,8 @@ export function metadataProviders(env=process.env){
  return [...Object.keys(OPEN_PROVIDERS).filter(id=>providerReady(OPEN_PROVIDERS[id],env)),...(hasClaude(env)?['claude']:[])];
 }
 export const metadataProvider=env=>metadataProviders(env)[0]||null;
+/** The model the active provider would use, or null with no provider. */
+export function metadataModel(env=process.env){const id=metadataProvider(env);return !id?null:id==='claude'?MODEL:OPEN_PROVIDERS[id]?.model(env)||null;}
 const busy=message=>Object.assign(new Error(message),{busy:true});
 
 async function askOpenProvider(id,{schema,system,user,env,fetchImpl,retryDelays,timeout,model}){

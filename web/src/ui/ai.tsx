@@ -2,7 +2,7 @@
 import {useSyncExternalStore} from 'react';
 
 export type AiProvider={id:string;name:string;free:boolean;url:string;note:string;configured:boolean;source:'file'|'environment'|null;masked:string};
-export type AiStatus={providers:AiProvider[];active:string|null};
+export type AiStatus={providers:AiProvider[];active:string|null;model?:string|null};
 
 const NAMES:Record<string,string>={gemini:'Gemini',groq:'Groq',ollama:'Ollama',claude:'Claude'};
 let state:AiStatus|null=null;const listeners=new Set<()=>void>();
@@ -17,7 +17,7 @@ const subscribe=(l:()=>void)=>{listeners.add(l);if(!state&&listeners.size===1)re
 export function useAi(){
  const status=useSyncExternalStore(subscribe,()=>state);
  const active=status?.active||null;
- return {status,ready:!!active,name:active?NAMES[active]||active:'',loaded:!!status};
+ return {status,ready:!!active,name:active?NAMES[active]||active:'',model:status?.model||'',loaded:!!status};
 }
 
 /** Opens Settings → AI from anywhere in the app. */

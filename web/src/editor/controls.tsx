@@ -7,6 +7,8 @@ import type {Health,Settings,EditTemplate,Sound} from '../types';
 import {templateChanges,withTemplate,withoutTemplate,saveTweaks,firstSentence} from '../logic.mjs';
 export function Label({children}:React.PropsWithChildren){return <span className="field-label">{children}</span>;}
 export const SPEECH_MODELS=[['large-v3-turbo','Best accuracy · slower'],['small.en','Fast · English'],['small','Fast · any language'],['medium.en','Balanced · English'],['medium','Balanced · any language']];
+/** "Fast · English" for small.en: the model's speed and languages, as the model menus name it. */
+export const speechLabel=(id:string)=>SPEECH_MODELS.find(([m])=>m===id)?.[1]||id;
 export function SpeechModelSelect({value,cached,onChange}:{value:string;cached:string[];onChange:(v:string)=>void}){return <select aria-label="Speech model" value={value} onChange={e=>onChange(e.target.value)}>{SPEECH_MODELS.map(([id,name])=><option key={id} value={id}>{name}{cached.includes(id)?' · ready':id==='large-v3-turbo'?' · 1.6 GB download':''}</option>)}</select>;}
 export function StylePicker({value,onChange,styles}:{value:string;onChange:(v:string)=>void;styles:string[]}){const names:Record<string,string>={clean:'Clean captions',creator:'Creator pop',focus:'Focus / terminal',editorial:'Editorial captions',reaction:'Reaction captions',impact:'Impact captions',podcast:'Podcast emphasis',explain:'Explainer',story:'Story captions',gaming:'Reaction hits'};return <select aria-label="Caption style" value={value} onChange={e=>onChange(e.target.value)}>{styles.map(s=><option key={s} value={s}>{names[s]||s}</option>)}</select>;}
 export type Kind='meme'|'standard'|'raw';

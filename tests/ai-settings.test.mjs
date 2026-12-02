@@ -128,3 +128,10 @@ test('ai settings: a bad model name is not blamed on the key',async()=>{
  const r=await testKey('gemini',{ask:async()=>{throw new Error('Gemini request failed (HTTP 400): model "gemini-x" is invalid.');}});
  assert.doesNotMatch(r.message,/refused this key/);assert.match(r.message,/model/);
 });
+test('ai settings: the status names the model the active provider uses',()=>{
+ const root=folder();
+ assert.equal(aiSettings({root,env:{GEMINI_API_KEY:GEMINI}}).model,'gemini-3.8-flash');
+ assert.equal(aiSettings({root,env:{GEMINI_API_KEY:GEMINI,GEMINI_MODEL:'gemini-x'}}).model,'gemini-x');
+ assert.equal(aiSettings({root,env:{OLLAMA_MODEL:'llama3.1'}}).model,'llama3.1');
+ assert.equal(aiSettings({root,env:{}}).model,null);
+});
