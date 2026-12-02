@@ -1,0 +1,58 @@
+/* The app frame: rail | screen, with the status line across the bottom. Only the screen area scrolls. */
+.vy-app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 28px;height:100vh;overflow:hidden;background:var(--shell)}
+.vy-main{grid-column:2;grid-row:1;min-width:0;overflow:auto;background:var(--panel);border-left:1px solid var(--line)}
+.vy-main>main{min-height:100%;padding:0}
+.vy-page{padding:var(--s6) var(--s8);display:grid;gap:var(--s5);max-width:1180px}
+.vy-page>h1{font-size:var(--fs-5)}
+
+/* Rail. */
+.vy-rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:var(--s3);min-height:0;padding:var(--s4) var(--s3) var(--s3)}
+.vy-brand{display:flex;align-items:center;gap:var(--s2);padding:2px var(--s2) var(--s2);color:var(--chalk);text-decoration:none;font-weight:800;font-stretch:112%;font-size:19px;letter-spacing:-.02em}
+.vy-brand i{width:10px;height:10px;background:var(--sync);border-radius:2px}
+.vy-new{width:100%}
+.vy-nav{display:grid;gap:2px}
+.vy-nav button{display:flex;align-items:center;gap:var(--s3);height:34px;padding:0 var(--s3);border:0;border-radius:var(--r);background:none;color:var(--chalk-2);font:500 var(--fs-3)/1 var(--font);text-align:left;transition:background-color var(--t-fast),color var(--t-fast)}
+.vy-nav button:hover{background:var(--panel-2);color:var(--chalk)}
+.vy-nav button[aria-current=page]{background:var(--panel-2);color:var(--chalk);box-shadow:inset 2px 0 0 var(--sync)}
+.vy-nav svg{flex:none;color:currentColor}
+
+/* Recent projects: fast switching. */
+.vy-recent{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:var(--s3)}
+.vy-recent-title{display:flex;justify-content:space-between;padding:0 var(--s2) var(--s2)}
+.vy-recent nav{overflow:auto;display:grid;gap:1px;align-content:start;margin:0 calc(var(--s1) * -1);padding:0 var(--s1)}
+.vy-recent .history-row{position:relative;display:flex;align-items:center;border-radius:var(--r)}
+.vy-recent .history-row:hover{background:var(--panel-2)}
+.vy-recent .history-item{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s2);padding:6px var(--s2);border:0;background:none;color:var(--chalk);text-align:left;border-radius:var(--r)}
+.vy-recent .history-item.active{background:var(--panel-2);box-shadow:inset 2px 0 0 var(--sync)}
+.vy-recent .history-item>span{min-width:0;display:grid}
+.vy-recent .history-item strong{font-size:var(--fs-3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vy-recent .history-item small{font-size:var(--fs-1);color:var(--chalk-3)}
+.vy-recent .history-item .history-date{display:none}
+.vy-recent .creator-avatar{width:28px;height:28px;flex:none;border-radius:6px;overflow:hidden}
+.vy-recent .creator-avatar img{width:100%;height:100%;object-fit:cover}
+.vy-recent .history-photo,.vy-recent .history-delete{display:none;flex:none;width:26px;height:26px;place-items:center;border:0;border-radius:var(--r-sm);background:none;color:var(--chalk-3)}
+.vy-recent .history-row:hover .history-photo,.vy-recent .history-row:hover .history-delete,.vy-recent .history-row:focus-within .history-photo,.vy-recent .history-row:focus-within .history-delete{display:grid}
+.vy-recent .history-photo:hover,.vy-recent .history-delete:hover{background:var(--panel-3);color:var(--chalk)}
+.vy-recent .history-delete:hover{color:var(--take)}
+.vy-recent .history-confirm{position:absolute;inset:auto 0 auto 0;top:100%;z-index:5;display:grid;gap:var(--s2);padding:var(--s3);background:var(--panel-2);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow-pop);font-size:var(--fs-2)}
+.vy-recent .history-confirm button{min-height:28px;border-radius:var(--r-sm);border:1px solid var(--line-strong);background:var(--panel-3);color:var(--chalk);font:600 var(--fs-2)/1 var(--font)}
+.vy-recent .history-confirm .danger{color:var(--take)}
+.vy-recent .empty-history{padding:var(--s2);color:var(--chalk-3);font-size:var(--fs-2)}
+
+/* Rail foot. */
+.vy-rail-foot{display:grid;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s3)}
+.vy-coffee{width:100%;justify-content:flex-start}
+.vy-version{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding:0 var(--s1);font-size:var(--fs-1);color:var(--chalk-3)}
+.vy-version .update-button{border:0;background:none;color:var(--chalk-2);font:500 var(--fs-1)/1 var(--font);display:inline-flex;align-items:center;gap:5px;padding:4px}
+.vy-version .update-button:hover{color:var(--chalk)}
+
+/* Status line. */
+.vy-status{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:var(--s5);padding:0 var(--s4);border-top:1px solid var(--line);background:var(--shell);font-size:var(--fs-1);color:var(--chalk-3);white-space:nowrap;overflow:hidden}
+.vy-status b{font-weight:600;color:var(--chalk-2)}
+.vy-status button{border:0;background:none;padding:0;color:var(--sync);font:600 var(--fs-1)/1 var(--font);text-decoration:underline;text-underline-offset:2px}
+.vy-conn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.vy-conn i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.vy-conn.off i{background:var(--roll);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+@media (max-width:1100px){:root{--rail:196px}}
