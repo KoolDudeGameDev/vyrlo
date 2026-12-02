@@ -1,6 +1,6 @@
 // All projects as a table under the new-project form. Columns have fixed widths so nothing shifts while one renders.
 import {useState} from 'react';
-import {Sparkles,X} from 'lucide-react';
+import {Sparkles,X,Trash2} from 'lucide-react';
 import type {Job} from '../types';
 import {formatTime} from '../logic.mjs';
 import {CreatorAvatar,creatorName} from '../CreatorPhoto';
@@ -14,13 +14,15 @@ function state(j:Job):[string,string]{
  return ['Done','ok'];
 }
 
-export default function ProjectsTable({jobs,photoVersion,onOpen,onNew}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void}){
+/** Why a project can't be deleted right now, or '' when it can. */
+const cannotDelete=(j:Job)=>working(j)?'Stop processing before deleting this project':j.clips.some(c=>c.render)?'Wait for the clips that are updating':'';
+export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void;onDelete:(j:Job)=>void}){
  if(!jobs.length)return <p className="ph-empty">No projects yet. Start one with <button type="button" className="link-button" onClick={onNew}>New project</button>.</p>;
  return <section className="ph-projects" aria-labelledby="ph-projects-title">
   <h2 id="ph-projects-title">Projects <span className="num">{jobs.length}</span></h2>
   <table className="ph-table">
-   <colgroup><col style={{width:'22%'}}/><col/><col style={{width:'10%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'14%'}}/><col style={{width:'10%'}}/></colgroup>
-   <thead><tr><th scope="col">Creator</th><th scope="col">Video</th><th scope="col">Source</th><th scope="col" className="r">Length</th><th scope="col" className="r">Clips</th><th scope="col">State</th><th scope="col" className="r">Created</th></tr></thead>
+   <colgroup><col style={{width:'22%'}}/><col/><col style={{width:'10%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'14%'}}/><col style={{width:'10%'}}/><col style={{width:'48px'}}/></colgroup>
+   <thead><tr><th scope="col">Creator</th><th scope="col">Video</th><th scope="col">Source</th><th scope="col" className="r">Length</th><th scope="col" className="r">Clips</th><th scope="col">State</th><th scope="col" className="r">Created</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
    <tbody>{jobs.map(j=>{const [s,tone]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
     <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={photoVersion[j.id]||0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
     <td className="ph-title" title={j.title||undefined}>{j.title||'Preparing…'}</td>
@@ -29,6 +31,8 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew}:{jobs:Job
     <td className="r num">{j.clips.length||'—'}</td>
     <td><span className={`ph-state ${tone}`}>{s}</span></td>
     <td className="r num">{new Date(j.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td>
+    <td className="ph-actions">{(()=>{const why=cannotDelete(j),name=j.title||creatorName(j);return <button type="button" className="icon-btn ph-delete" aria-label={`Delete ${name}`} aria-disabled={!!why||undefined} title={why||'Delete project'}
+     onClick={e=>{e.stopPropagation();if(why)return;if(window.confirm(`Delete “${name}” with its clips and files? This can’t be undone.`))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>
    </tr>;})}</tbody>
   </table>
  </section>;
