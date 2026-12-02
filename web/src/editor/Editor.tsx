@@ -90,10 +90,13 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  const leave=()=>{if(unsaved&&!window.confirm('Leave the clip editor? Changes you haven’t saved will be lost.'))return;onClose();};
  // The page's keys work wherever focus is: Space plays, I/O set the trim, X cuts, Z/S/F/R/P add effects, Esc goes back.
  useEffect(()=>{addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey);});
- function onKey(e:KeyboardEvent){const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,typing=isTyping(e.target);
-  if(e.key==='Escape'&&!typing&&!document.querySelector('dialog[open]')){e.preventDefault();leave();return;}
+ function onKey(e:KeyboardEvent){const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,typing=isTyping(e.target),el=e.target instanceof Element?e.target:null;
+  // Esc closes the open section the focus is in first; the next Esc goes back.
+  if(e.key==='Escape'&&!typing&&!document.querySelector('dialog[open]')){e.preventDefault();const open=el?.closest('details[open]');if(open instanceof HTMLDetailsElement){open.open=false;open.querySelector('summary')?.focus();return;}leave();return;}
   if(mod&&!typing&&(k==='z'||k==='y')){e.preventDefault();if(k==='y'||e.shiftKey)redo();else undo();return;}
   if(typing||mod||e.altKey)return;const v=video.current;
+  // Space ticks a focused checkbox or opens a focused section, as it does everywhere else; otherwise it plays.
+  if(e.key===' '&&el?.closest('input[type=checkbox],input[type=radio],summary,[role=checkbox],[role=switch]'))return;
   if(e.key===' '){e.preventDefault();if(v){if(v.paused)v.play().catch(()=>{});else v.pause();}}
   else if(k==='i'&&v)setStart(Number(v.currentTime.toFixed(2)));else if(k==='o'&&v)setEnd(Number(v.currentTime.toFixed(2)));
   else if(k==='x'){if(pickInside)cutPicked();}
