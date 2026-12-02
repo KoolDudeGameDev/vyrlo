@@ -1,0 +1,80 @@
+/* Elements and the shared controls every screen uses. */
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{height:100%}
+body{margin:0;background:var(--shell);color:var(--chalk);font:400 var(--fs-3)/var(--lh) var(--font);font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--sync);color:var(--sync-ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+a{color:var(--chalk);text-decoration-color:var(--chalk-3);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--sync)}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+img,video,svg{display:block;max-width:100%}
+.num,time,.tc{font-variant-numeric:tabular-nums}
+.label{font-size:var(--fs-1);font-weight:600;letter-spacing:var(--track-label);text-transform:uppercase;color:var(--chalk-2)}
+.muted{color:var(--chalk-2)}
+
+/* Scrollbars in the palette. */
+*{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line-strong);border:3px solid transparent;border-radius:10px;background-clip:padding-box}
+
+/* Buttons. One .btn-primary per view. */
+button,[role=button],summary,select,label[for],input[type=checkbox],input[type=radio]{cursor:pointer}
+button:disabled,[aria-disabled=true]{cursor:not-allowed}
+.btn,.btn-primary,.btn-text{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:34px;padding:0 var(--s4);border-radius:var(--r);font:600 var(--fs-3)/1 var(--font);white-space:nowrap;transition:transform var(--t-slow) var(--ease-spring),background-color var(--t-fast),box-shadow var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.btn{background:var(--panel-2);color:var(--chalk);border:1px solid var(--line-strong);box-shadow:var(--shadow-button)}
+.btn:not(:disabled):not([aria-disabled=true]):hover{background:var(--panel-3);border-color:var(--chalk-3)}
+.btn-primary{background:var(--sync);color:var(--sync-ink);border:0;box-shadow:var(--shadow-primary)}
+.btn-primary:not(:disabled):not([aria-disabled=true]):hover{background:var(--sync-hover);transform:translateY(-2px)}
+.btn-primary:not(:disabled):not([aria-disabled=true]):active{transform:translateY(0);box-shadow:var(--shadow-primary-press);transition-duration:0s}
+.btn:not(:disabled):not([aria-disabled=true]):active,.btn-text:not(:disabled):active{transform:scale(.97);transition-duration:0s}
+.btn-text{background:none;border:0;color:var(--chalk-2);padding:0 var(--s2)}
+.btn-text:not(:disabled):hover{color:var(--chalk)}
+.btn:disabled,.btn-primary:disabled,.btn-text:disabled,[aria-disabled=true].btn,[aria-disabled=true].btn-primary{opacity:.45;box-shadow:none}
+.btn-danger{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent)}
+.btn-sm{min-height:28px;padding:0 var(--s3);font-size:var(--fs-2)}
+.icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);border:0;background:none;color:var(--chalk-2)}
+.icon-btn:hover{background:var(--panel-3);color:var(--chalk)}
+
+/* Fields. Guidance lives in the placeholder. */
+input[type=text],input[type=url],input[type=search],input[type=password],input[type=number],input:not([type]),select,textarea{width:100%;min-height:34px;padding:7px var(--s3);border-radius:var(--r);border:1px solid var(--line-strong);background:var(--panel-2);color:var(--chalk);font:400 var(--fs-3)/1.35 var(--font);transition:border-color var(--t-fast),background-color var(--t-fast)}
+textarea{min-height:72px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--chalk-3)}
+input:hover,select:hover,textarea:hover{border-color:var(--chalk-3)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sync);background:var(--panel-3)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--sync)}
+.field{display:grid;gap:6px}
+.field-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
+
+/* Tabs with a sliding indicator (set --tab-x/--tab-w from the active tab). */
+.tabs{position:relative;display:flex;gap:var(--s1);border-bottom:1px solid var(--line)}
+.tabs button{position:relative;border:0;background:none;color:var(--chalk-2);font:600 var(--fs-3)/1 var(--font);padding:11px var(--s2) 10px}
+.tabs button:hover{color:var(--chalk)}
+.tabs button[aria-selected=true]{color:var(--chalk)}
+.tabs button[aria-selected=true]::after{content:'';position:absolute;left:var(--s2);right:var(--s2);bottom:-1px;height:2px;background:var(--sync);border-radius:2px;view-transition-name:tab-indicator}
+
+/* Chips: state and availability. */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 var(--s2);border-radius:999px;border:1px solid var(--line-strong);font:600 var(--fs-1)/1 var(--font);letter-spacing:.02em;color:var(--chalk-2);white-space:nowrap}
+.chip-on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--ok-soft)}
+.chip-off{color:var(--chalk-2)}
+.chip-off a,.chip-off button{color:var(--sync);font:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px}
+.chip-warn{color:var(--roll);border-color:color-mix(in srgb,var(--roll) 40%,transparent)}
+.chip-fail{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent);background:var(--take-soft)}
+
+/* Panels are separated by hairlines, never shadows. */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg)}
+.hairline{border-top:1px solid var(--line)}
+
+/* Dialogs settle on the spring; the backdrop dims the slate. */
+dialog{color:var(--chalk);background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:0}
+dialog::backdrop{background:rgb(8 9 10 / .62)}
+dialog[open]{animation:dialog-in var(--t) var(--ease-out)}
+@keyframes dialog-in{from{opacity:0;transform:translateY(6px) scale(.985)}}
+
+/* Skeletons shaped like the content they stand for. */
+.skeleton{background:linear-gradient(90deg,var(--panel-2) 0 40%,var(--panel-3) 50%,var(--panel-2) 60% 100%) 0 0/300% 100%;border-radius:var(--r-sm);animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-150% 0}}
+
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .btn-primary:not(:disabled):hover{transform:none}
+}

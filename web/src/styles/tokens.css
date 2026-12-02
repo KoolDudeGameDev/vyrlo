@@ -1,0 +1,59 @@
+/* Vyrlo: Slate & Leader. One look for the whole app; every colour, size and curve comes from here. */
+@font-face{font-family:Archivo;src:url(/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+
+:root{
+ color-scheme:dark;
+ /* Ground: the slate. */
+ --shell:#17191C;          /* app background, rail */
+ --panel:#1E2124;          /* work areas */
+ --panel-2:#25282C;        /* raised: inputs, selected rows, slate */
+ --panel-3:#2E3237;        /* hover on raised */
+ --line:#33373C;           /* 1px hairlines between panels and rows */
+ --line-strong:#454A50;
+ /* Ink: chalk. */
+ --chalk:#ECE9E1;
+ --chalk-2:#B9B6AE;        /* secondary text (≥4.5:1 on panel) */
+ --chalk-3:#8C8A84;        /* hints, placeholders on panel-2 */
+ /* Signal. */
+ --sync:#F2C230;           /* the one primary action per view, the active state */
+ --sync-hover:#FFD24A;
+ --sync-ink:#1A1600;       /* text on sync */
+ --sync-shade:#B88A00;
+ --sync-soft:rgb(242 194 48 / .14);
+ --take:#E5533D;           /* failure only */
+ --take-soft:rgb(229 83 61 / .14);
+ --roll:#E0A040;           /* rendering, in progress */
+ --ok:#7FCB9A;             /* rendered, saved */
+ --ok-soft:rgb(127 203 154 / .12);
+ --focus:#F2C230;
+
+ /* Type. */
+ --font:Archivo,'Segoe UI',system-ui,sans-serif;
+ --fs-1:11px;  /* small-caps labels, status line */
+ --fs-2:12.5px;/* meta, chips */
+ --fs-3:13.5px;/* body, controls */
+ --fs-4:15px;  /* row titles */
+ --fs-5:18px;  /* screen and project titles */
+ --fs-6:22px;  /* slate figures */
+ --lh:1.4;
+ --track-label:.08em;
+
+ /* Space: a 4px grid, compact by default. */
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
+ --r-sm:5px;--r:7px;--r-lg:10px;
+ --rail:220px;--list:420px;--inspector:320px;--bar:36px;
+
+ /* Motion (design-stack): waited-on ≤200ms, continuity ≤300ms. */
+ --ease-out:cubic-bezier(.2,.8,.2,1);
+ --ease-spring:linear(0,.074,.233,.415,.583,.723,.829,.906,.956,.987,1.005,1.013,1.015,1.014,1.012,1.009,1.007,1.004,1.003,1.002,1);
+ --t-fast:120ms;--t:180ms;--t-slow:280ms;
+
+ /* Buttons look pressable (design-stack §4), in sync yellow. */
+ --shadow-primary:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 -2px 0 rgb(184 138 0 / .32),0 1px 2px rgb(0 0 0 / .35),0 6px 18px -6px rgb(242 194 48 / .55);
+ --shadow-primary-press:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(184 138 0 / .3),0 1px 1px rgb(0 0 0 / .3),0 2px 8px -4px rgb(242 194 48 / .45);
+ --shadow-button:inset 0 1px 0 rgb(255 255 255 / .07),0 1px 2px rgb(0 0 0 / .3);
+ --shadow-pop:0 12px 32px -8px rgb(0 0 0 / .6),0 2px 6px rgb(0 0 0 / .35);
+
+ /* The clapper stripe: only on the active slate and the export moment. */
+ --clapper:repeating-linear-gradient(-45deg,var(--chalk) 0 9px,#101113 9px 18px);
+}
