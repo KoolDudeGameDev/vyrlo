@@ -149,6 +149,13 @@
 .framing-editorial .live-caption{color:var(--line-strong);text-shadow:none}
 .posting-side{display:grid;gap:18px;position:sticky;top:18px}
 .posting-side .posting-form{display:grid;gap:12px}
+/* Calendar: title and log on one line; filters, select all and upload in a toolbar above the list. */
+.posting-calendar{display:grid;gap:12px;align-content:start;min-width:0}
+.posting-head{display:flex;align-items:center;gap:10px;min-height:40px}
+.posting-head h2{margin:0 auto 0 0}
+.posting-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.posting-toolbar .format-filter{margin-right:auto}
+.posting-form>h2{display:flex;align-items:center;gap:8px;margin:0}
 .schedule-planner h2{display:flex;align-items:center;gap:8px}
 .time-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .time-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface);border:max(1px,calc(3px*var(--bwk))) solid var(--edge);border-radius:10px;padding:2px 6px;box-shadow:2px 2px 0 var(--pop-c)}
