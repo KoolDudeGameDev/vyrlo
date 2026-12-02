@@ -112,8 +112,8 @@
 .mock-editorial .mock-caption{color:var(--line-strong);text-shadow:none}
 .live-preview{display:flex;flex-direction:column;gap:8px;min-width:0}
 .live-mode{display:flex;gap:6px}
-.live-mode button{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:3px solid var(--ink);border-radius:999px;background:var(--panel-2);color:var(--ink);font-weight:700;font-size:13px}
-.live-mode button.chosen{background:var(--yellow)}
+.live-mode button{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--line-strong);border-radius:999px;background:var(--panel-2);color:var(--chalk-2);font-weight:700;font-size:13px}
+.live-mode button.chosen{background:var(--sync);border-color:var(--sync);color:var(--shell)}
 .live-frame{position:relative;overflow:hidden;background:#000;border:4px solid var(--ink);border-radius:10px;container-type:inline-size;margin:0 auto}
 .live-frame.original{width:100%}
 .live-frame.original video{display:block;width:100%}
@@ -131,7 +131,7 @@
 .live-badge{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:6px;background:#000a;color:var(--chalk);font-size:11px;font-weight:700;z-index:3;pointer-events:none}
 .live-controls{display:flex;align-items:center;gap:10px}
 .live-controls input[type=range]{flex:1;min-width:0}
-.live-time{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+.live-time{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;color:var(--chalk-2);white-space:nowrap}
 .clock-fields{align-items:start}
 .clock-field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .clock-row{display:flex;align-items:stretch;gap:4px}
@@ -369,3 +369,6 @@
 @keyframes live-rewind{from{opacity:1}
 to{opacity:0}
 }
+
+/* An editor error sits in its own banner above the tab, with room around it, instead of red text pressed onto the controls. */
+.editor-workbench>[role=alert]{margin:0 0 var(--s3);padding:var(--s2) var(--s3);border:1px solid color-mix(in srgb,var(--take) 45%,transparent);border-radius:var(--r);background:var(--take-soft);color:var(--chalk);font-size:var(--fs-2);line-height:1.5}
