@@ -164,7 +164,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  app.post('/api/jobs/:id/styles/apply',(req,res)=>{const job=get(req);editable(job);const ids=req.body?.clipIds,style=styles.get(req.body?.styleId);
   if(!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!job.clips.some(c=>c.id===id)))throw fail('Choose existing clips for the style');
   // The look replaces the clip's look; its hook, context line, boxes and positions stay.
-  const clips=job.clips.map(c=>ids.includes(c.id)?{...c,dirty:true,settings:validateOptions({...job.options,...c.settings,...style.settings})}:c);res.json(publicJob(store.update(job.id,{clips,compilation:null})));
+  const transcript=transcriptOf(job),clips=job.clips.map(c=>ids.includes(c.id)?refit({...c,dirty:true,settings:validateOptions({...job.options,...c.settings,...style.settings})},transcript):c);res.json(publicJob(store.update(job.id,{clips,compilation:null})));
  });
  app.post('/api/jobs/:id/templates',async(req,res)=>{const job=get(req);editable(job);const ids=req.body.clipIds;if(!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!job.clips.some(c=>c.id===id)))throw fail('Choose existing clips for the template');
   const apply=c=>({...c,dirty:true,settings:validateOptions(applyTemplate(req.body.templateId,{...job.options,...c.settings}))});apply(job.clips.find(c=>ids.includes(c.id)));
@@ -173,7 +173,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   // A template with its own hook voice (Glow Card) rewrites the on-screen hooks of those clips; titles, packaging and hooks the owner edited stay.
   const hooks=new Map();if(normalizeTemplateMeta(EDIT_TEMPLATES.find(t=>t.id===req.body.templateId)?.metadata)?.hookVoice==='genz'){const folder=store.folder(job.id),picked=job.clips.filter(c=>ids.includes(c.id)&&needsGenz(c)).map(apply);
    try{if(picked.length){const transcript=JSON.parse(fs.readFileSync(path.join(folder,'transcript.json'),'utf8'));for(const c of (await titleClips(job,picked,transcript,{folder})).clips)if(c.hook)hooks.set(c.id,c.hook);}}catch{/* keep the current hooks */}}
-  const fresh=get(req);editable(fresh);const clips=fresh.clips.map(c=>{if(!ids.includes(c.id))return c;const next=apply(c),hook=hooks.get(c.id);return hook&&needsGenz(c)?{...next,hook,hookVoice:'genz',settings:{...next.settings,hookText:hook}}:next;});res.json(publicJob(store.update(job.id,{clips,compilation:null})));
+  const fresh=get(req);editable(fresh);const transcript=transcriptOf(fresh),clips=fresh.clips.map(c=>{if(!ids.includes(c.id))return c;const next=apply(c),hook=hooks.get(c.id);return refit(hook&&needsGenz(c)?{...next,hook,hookVoice:'genz',settings:{...next.settings,hookText:hook}}:next,transcript);});res.json(publicJob(store.update(job.id,{clips,compilation:null})));
  });
  const musicUpload=multer({storage:multer.diskStorage({destination:(req,file,cb)=>cb(null,store.folder(req.params.id)),filename:(req,file,cb)=>{const ext=path.extname(file.originalname).toLowerCase();if(!['.mp3','.wav','.m4a','.ogg','.flac'].includes(ext))return cb(fail('Choose an MP3, WAV, M4A, OGG or FLAC music file'));cb(null,`music-${randomUUID()}${ext}`);}}),limits:{fileSize:200*1024**2,files:1}});
  app.post('/api/jobs/:id/music',(req,res,next)=>{editable(get(req));next();},musicUpload.single('music'),async(req,res)=>{
@@ -217,18 +217,33 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   const main=words.filter(w=>w.end>start&&w.start<end);if(main.length){start=Math.max(0,Math.min(start,main[0].start));end=Math.min(job.metadata.duration,Math.max(end,main.at(-1).end));}
   // The payoff stays where it is on the source, whatever the clipper did to the start.
   const payoff=Number.isFinite(old.peakAt)?old.start+old.peakAt:null,clip={...old,start,end,cuts,parts,effects,peakAt:payoff===null?undefined:Math.min(end,Math.max(start,payoff))-start};
+  const out=fitShort(words,clip,options);
+  res.json({start:out.start,end:out.end,played:+playedLength(words,out,options).toFixed(1),fitted:out!==clip,cuts:out.cuts,effects:out.effects});
+ });
+ /** A clip fitted by the clip finder's rule (drop setup, keep the payoff) to 60 s played, or 3 minutes for videos; Shorts
+  * also stay within 90 s of source. Cuts and effects outside the new range go. Returns the same clip when it already fits. */
+ function fitShort(words,clip,options){
   let out=fitPlayed(words,clip,options,options.outputFormat==='video'?180:PLAY_MAX);
-  // Shorts also stay within 90 s of source (the editor's limit): drop setup from the start, unless that would cut into
-  // the 8 s before the payoff; then the end comes in instead.
+  // Within 90 s of source (the editor's limit): drop setup from the start, unless that would cut into the 8 s before the
+  // payoff; then the end comes in instead.
   if(options.outputFormat!=='video'&&out.end-out.start>SPAN_MAX){
    const peak=Number.isFinite(out.peakAt)?out.start+out.peakAt:null,first=words.find(w=>w.start-.08>=out.end-SPAN_MAX&&w.start<out.end);
    let a=first?+Math.max(0,first.start-.08).toFixed(3):out.end-SPAN_MAX,b=out.end;
    if(peak!==null&&a>peak-8){a=Math.max(out.start,peak-8);const last=words.filter(w=>w.start>=a&&w.end+.1<=a+SPAN_MAX).at(-1);b=last?+(last.end+.1).toFixed(3):a+SPAN_MAX;}
    out={...out,start:a,end:b,...(peak!==null?{peakAt:+(peak-a).toFixed(2)}:{})};
   }
-  const inside=t=>t>=out.start&&t<=out.end||parts.some(p=>t>=p.start&&t<=p.end);
-  res.json({start:out.start,end:out.end,played:+playedLength(words,out,options).toFixed(1),fitted:out!==clip,cuts:cuts.map(c=>({start:Math.max(c.start,out.start),end:Math.min(c.end,out.end)})).filter(c=>c.end-c.start>=.1),effects:effects.filter(f=>inside(f.at))});
- });
+  if(out===clip)return clip;
+  const inside=t=>t>=out.start&&t<=out.end||(clip.parts||[]).some(p=>t>=p.start&&t<=p.end);
+  return {...out,cuts:(clip.cuts||[]).map(c=>({start:Math.max(c.start,out.start),end:Math.min(c.end,out.end)})).filter(c=>c.end-c.start>=.1),effects:(clip.effects||[]).filter(f=>inside(f.at))};
+ }
+ /** A new look can add time (skull ending, cold open, a reveal hold): a Short that now plays over 60 s is fitted again,
+  * unless it was kept longer. `transcript` reads the project's transcript once per request. */
+ function refit(clip,transcript){
+  const o=clip.settings;if(o.outputFormat==='video'||o.rawClip||clip.allowLong===true)return clip;
+  const words=transcript().words||[];if(!words.length||playedLength(words,clip,o)<=PLAY_MAX+.05)return clip;
+  return fitShort(words,clip,o);
+ }
+ const transcriptOf=job=>{let t;return ()=>t??=(()=>{try{return JSON.parse(fs.readFileSync(path.join(store.folder(job.id),'transcript.json'),'utf8'));}catch{return {words:[]};}})();};
  // Whole-stream timeline, hand-picked clips and swaps (docs/EDIT-CONTRACT.md).
  app.get('/api/jobs/:id/timeline',(req,res)=>{const job=get(req),folder=store.folder(job.id);if(!job.host){const host=streamPeople(job,{folder}).host;if(host)store.update(job.id,{host:{name:host.name,short:host.short}});}res.json(jobTimeline(store.get(job.id),folder));});
  async function momentClip(job,range,base={}){
