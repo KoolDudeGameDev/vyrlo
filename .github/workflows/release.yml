@@ -50,4 +50,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           git for-each-ref "refs/tags/$env:TAG" --format='%(contents)' | Out-File -Encoding utf8 notes.md
-          gh release create $env:TAG (Get-Item dist/Vyrlo-Setup-*.exe).FullName --repo KoolDudeGameDev/vyrlo-releases --title "Vyrlo $env:TAG" --notes-file notes.md
+          # The bundled FFmpeg is GPL-3.0: publish its source with every release (THIRD_PARTY_NOTICES.md points here).
+          $ff = (Get-Content scripts/release-runtimes.json | ConvertFrom-Json).ffmpeg.url
+          if ($ff -notmatch '/ffmpeg-([\d.]+)-full_build') { throw "Cannot read the FFmpeg version from $ff" }
+          $src = "ffmpeg-$($Matches[1]).tar.xz"
+          Invoke-WebRequest "https://ffmpeg.org/releases/$src" -OutFile $src
+          gh release create $env:TAG (Get-Item dist/Vyrlo-Setup-*.exe).FullName (Get-Item $src).FullName --repo KoolDudeGameDev/vyrlo-releases --title "Vyrlo $env:TAG" --notes-file notes.md
