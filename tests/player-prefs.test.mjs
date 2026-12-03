@@ -24,3 +24,14 @@ test('toggleMute keeps the volume, and unmuting at 0 restores half volume',()=>{
  assert.deepEqual(toggleMute({volume:0,muted:true,speed:2}),{volume:.5,muted:false,speed:2});
  assert.deepEqual(toggleMute({volume:0,muted:false,speed:1}),{volume:.5,muted:false,speed:1});
 });
+test('with storage blocked, changes still hold for the page',()=>{
+ savePlayerPrefs({volume:.4,speed:2},broken);
+ assert.deepEqual(readPlayerPrefs(broken),{volume:.4,muted:false,speed:2});
+ savePlayerPrefs({muted:true},broken);
+ assert.deepEqual(toggleMute(readPlayerPrefs(broken)),{volume:.4,muted:false,speed:2});
+});
+test('with storage full (reads work, writes fail), changes still hold for the page',()=>{
+ const m=new Map([['vyrlo-player',JSON.stringify({volume:.9,muted:false,speed:1})]]);
+ const full={getItem:k=>m.get(k)??null,setItem(){throw new Error('QuotaExceededError');}};
+ savePlayerPrefs({volume:.2},full);assert.equal(readPlayerPrefs(full).volume,.2);
+});

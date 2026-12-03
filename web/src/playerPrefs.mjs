@@ -9,15 +9,20 @@ function clean(p){
  return {volume:Number.isFinite(v)?Math.min(1,Math.max(0,v)):1,muted:p?.muted===true,speed:SPEEDS.includes(p?.speed)?p.speed:1};
 }
 
-/** The saved prefs, or the defaults when storage is empty, broken or blocked. */
+// The last change, while storage refuses writes (blocked site data, full quota): storage would read back stale.
+let memory=null;
+
+/** The saved prefs; the defaults when nothing (or nothing readable) is saved. */
 export function readPlayerPrefs(storage){
- try{const raw=store(storage)?.getItem(KEY);return raw?clean(JSON.parse(raw)):{...DEFAULTS};}catch{return {...DEFAULTS};}
+ if(memory)return {...memory};
+ let raw;try{raw=store(storage)?.getItem(KEY);}catch{return {...DEFAULTS};}
+ try{return raw?clean(JSON.parse(raw)):{...DEFAULTS};}catch{return {...DEFAULTS};}
 }
 
 /** Merge a change into the saved prefs and return the result (kept in memory even when storage refuses it). */
 export function savePlayerPrefs(patch,storage){
  const next=clean({...readPlayerPrefs(storage),...patch});
- try{store(storage)?.setItem(KEY,JSON.stringify(next));}catch{/* storage blocked: the change still applies to this page */}
+ try{store(storage)?.setItem(KEY,JSON.stringify(next));memory=null;}catch{memory=next;}
  return next;
 }
 
