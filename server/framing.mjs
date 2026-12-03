@@ -10,10 +10,11 @@ export function cropFraction(width,height,{outWidth=1080,outHeight=1920}={}){ret
 export function smoothFaceTrack(samples,{fraction=.316,window=.9,deadZone=.18,margin=.04}={}){
  const list=samples.filter(p=>Number.isFinite(p.time)).sort((a,b)=>a.time-b.time),seen=list.filter(p=>Number.isFinite(p.rawX));if(!seen.length)return list;
  const half=fraction/2;
- // Fill gaps: hold the nearest detection for up to 2 s, otherwise ease between neighbours.
+ // Fill gaps: hold the nearest detection for up to 2 s, otherwise ease between neighbours. Neighbours further apart than
+ // the crop are two subjects (two cams): hold the nearest one, so the gap switches at its middle instead of sliding across.
  const filled=list.map(p=>{if(Number.isFinite(p.rawX))return {...p,target:p.rawX};const before=[...seen].reverse().find(s=>s.time<=p.time),after=seen.find(s=>s.time>=p.time);
   const near=[before,after].filter(Boolean).sort((a,b)=>Math.abs(a.time-p.time)-Math.abs(b.time-p.time))[0];
-  if(Math.abs(near.time-p.time)<=2||!before||!after)return {...p,target:near.rawX};return {...p,target:before.rawX+(after.rawX-before.rawX)*(p.time-before.time)/Math.max(.001,after.time-before.time)};});
+  if(Math.abs(near.time-p.time)<=2||!before||!after||Math.abs(after.rawX-before.rawX)>fraction)return {...p,target:near.rawX};return {...p,target:before.rawX+(after.rawX-before.rawX)*(p.time-before.time)/Math.max(.001,after.time-before.time)};});
  // A jump wider than the crop is another subject (two cams in a reaction stream): smooth each side on its own, so the
  // shot after the cut is framed as it settles instead of as a blend of both cams.
  let part=0;const parts=filled.map((p,i)=>i&&Math.abs(p.target-filled[i-1].target)>fraction?++part:part);

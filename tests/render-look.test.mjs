@@ -59,3 +59,13 @@ test('long camera paths compile to a shallow expression ffmpeg accepts',()=>{
 test('punch-ins land on speech beats when there are any',()=>{
  const opts=applyTemplate('context-hit',{});assert.match(zoomFilter(opts,[1.2,6]),/between\(on\/30,1\.200,/);assert.match(zoomFilter(opts,[]),/mod\(on/);
 });
+test('face follow cuts between two cams across a long gap with no faces',()=>{
+ // Left cam seen until 10 s, no detections 10–20 s, right cam from 20 s. Easing across the gap slid the crop over
+ // both cams in steps too small to count as a switch.
+ const fraction=cropFraction(1920,1080),samples=Array.from({length:76},(_,i)=>{const t=i*.4,x=t<=10?.2:.8,seen=t<=10||t>=20;
+  return seen?{time:t,centerX:.5,rawX:x,left:x-.03,right:x+.03}:{time:t,centerX:.5};});
+ const out=smoothFaceTrack(samples,{fraction});
+ assert.ok(out.every(p=>p.centerX<.35||p.centerX>.65),'no frame sits between the two cams');
+ const path=mapFaceTrack(samples,[{start:0,end:30,outputStart:0,outputEnd:30}],{fraction});
+ const mid=path.filter(p=>p.centerX>.35&&p.centerX<.65);assert.equal(mid.length,0,'the crop path never rests between the cams');
+});
