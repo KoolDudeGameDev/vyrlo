@@ -2,9 +2,9 @@
 
 Vyrlo itself is covered by the licence terms in `LICENSE`. The components below keep their own licences, which this file does not replace; nothing in Vyrlo's terms limits the rights they give you.
 
-## OpenClip
+## Portions of Vyrlo's source code
 
-Vyrlo began as OpenClip. Its code is used under the MIT License:
+Portions of Vyrlo's source code are used under the MIT License:
 
 ```text
 MIT License
