@@ -98,7 +98,8 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  function wordEnter(i:number){if(mode!=='cut'||!dragging.current||anchor.current===null||anchor.current===i)return;secondClick.current=false;setPick({a:Math.min(anchor.current,i),b:Math.max(anchor.current,i)});}
  function clickWord(w:Word,i:number){if(mode==='start')setStart(w.start);else if(mode==='end')setEnd(w.end);else if(mode==='edit')setEditing(i);else if(mode==='pop')addFx('pop',{text:String(edits[i]??w.text).replace(/[^\p{L}\p{N}'’!?]/gu,'').toUpperCase().slice(0,24)},w.start);if(mode==='cut')return;if(video.current){video.current.currentTime=w.start;if(mode==='preview')video.current.play().catch(()=>{});}}
  // Leaving with unsaved changes asks first (the rail checks data-unsaved on the page too).
- const unsaved=canUndo||metadataEdited,number=String(job.clips.findIndex(c=>c.id===clip.id)+1).padStart(2,'0');
+ // "Keep it longer" lives outside the undo history (and can undo the fit it answers), so it counts on its own.
+ const unsaved=canUndo||metadataEdited||long!==(clip.allowLong===true),number=String(job.clips.findIndex(c=>c.id===clip.id)+1).padStart(2,'0');
  const leave=()=>{if(unsaved&&!window.confirm('Leave the clip editor? Changes you haven’t saved will be lost.'))return;onClose();};
  // The page's keys work wherever focus is: Space plays, I/O set the trim, X cuts, Z/S/F/R/P add effects, Esc goes back.
  useEffect(()=>{addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey);});
@@ -109,6 +110,8 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
   addEventListener('pointerdown',down,true);addEventListener('keydown',key,true);addEventListener('focusin',focus,true);
   return()=>{removeEventListener('pointerdown',down,true);removeEventListener('keydown',key,true);removeEventListener('focusin',focus,true);};},[]);
  function onKey(e:KeyboardEvent){const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,typing=isTyping(e.target),el=e.target instanceof Element?e.target:null,keyboardFocus=!!el&&!pointerFocus.current;
+  // Only keys pressed in the editor (or with nothing focused): the rail beside it has buttons and confirms of its own.
+  if(el&&el!==document.body&&!el.closest('.ed'))return;
   // Esc closes the open section keyboard focus is in first; the next Esc goes back. After a mouse click it goes back at once.
   if(e.key==='Escape'&&!typing&&!document.querySelector('dialog[open]')){e.preventDefault();const open=keyboardFocus?el?.closest('details[open]'):null;if(open instanceof HTMLDetailsElement){open.open=false;open.querySelector('summary')?.focus();return;}leave();return;}
   if(mod&&!typing&&(k==='z'||k==='y')){e.preventDefault();if(k==='y'||e.shiftKey)redo();else undo();return;}
