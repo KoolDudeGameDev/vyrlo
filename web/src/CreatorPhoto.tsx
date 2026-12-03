@@ -15,12 +15,15 @@ export function CreatorAvatar({job,version,status}:{job:Job;version:number;statu
  return <span className="creator-avatar" aria-hidden="true" style={{'--avatar-hue':hue(name)} as React.CSSProperties}>{shown?<img src={shown} alt=""/>:<span>{initials(name)}</span>}<i className={`history-dot ${status}`}/></span>;
 }
 
+// Scrolls an opened confirm or menu into view once. A ref made inline is a new function each render, and React calls
+// it again on every re-render (live updates come every few seconds), which kept pulling the list back to it.
+const scrollNear=(el:HTMLElement|null)=>{el?.scrollIntoView({block:'nearest',behavior:'smooth'});};
 /** Small menu on a project row: pick a photo for its creator, or go back to the channel's own picture. */
 export function CreatorPhotoMenu({job,onChanged,onClose}:{job:Job;onChanged:()=>void;onClose:()=>void}){
  const input=useRef<HTMLInputElement>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function send(init:RequestInit){setBusy(true);setError('');try{const r=await fetch(`/api/jobs/${job.id}/creator/photo`,init);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the photo');onChanged();onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function pick(file?:File){if(!file)return;const form=new FormData();form.append('photo',file);send({method:'POST',body:form});}
- return <div className="history-confirm creator-menu" role="group" aria-label={`Photo for ${creatorName(job)}`} ref={el=>el?.scrollIntoView({block:'nearest',behavior:'smooth'})} onKeyDown={e=>{if(e.key==='Escape'&&!busy)onClose();}}>
+ return <div className="history-confirm creator-menu" role="group" aria-label={`Photo for ${creatorName(job)}`} ref={scrollNear} onKeyDown={e=>{if(e.key==='Escape'&&!busy)onClose();}}>
   <span>Photo for <b translate="no">{creatorName(job)}</b>{job.creator?.platform&&job.creator.platform!=='upload'?' (used for all their projects)':''}</span>
   <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={e=>pick(e.target.files?.[0])}/>
   <button type="button" disabled={busy} onClick={()=>input.current?.click()}>{busy?<Loader2 className="spin" size={14}/>:<Camera size={14}/>}Choose picture</button>
