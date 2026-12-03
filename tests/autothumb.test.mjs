@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 import {CACHE} from '../server/config.mjs';import {thumbText,gameLabel,autoThumbnail} from '../server/autothumb.mjs';
 
 test('thumbnail words: short and punchy, without the streamer\'s name',()=>{
@@ -17,7 +17,7 @@ test('game label: our own lettering for the game name, nothing for non-game cate
  assert.equal(gameLabel({}),'');
 });
 test('auto thumbnail: 1080p section, facecam box, reaction frames and the words go to the worker',async()=>{
- fs.mkdirSync(CACHE,{recursive:true});const folder=fs.mkdtempSync(path.join(CACHE,'thumb-'));fs.mkdirSync(path.join(folder,'clips'));fs.mkdirSync(path.join(folder,'hires'));
+ fs.mkdirSync(CACHE,{recursive:true});const folder=fs.mkdtempSync(path.join(CACHE,'thumb-'));after(()=>fs.rmSync(folder,{recursive:true,force:true,maxRetries:5}));fs.mkdirSync(path.join(folder,'clips'));fs.mkdirSync(path.join(folder,'hires'));
  // A facecam already found for this clip, and a section covering it.
  const clip={id:'c1',start:100,end:130,title:'Jynxzi Shocked by GTA 6 Realism'};
  fs.writeFileSync(path.join(folder,'clips','c1.facecam.json'),JSON.stringify({found:true,box:[0,.44,.23,.31],start:100,end:130}));

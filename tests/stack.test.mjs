@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';
 import {stackPanels,defaultGameBox,stackFilters,stackPlan,validBox,SPLIT_MIN,SPLIT_MAX} from '../server/stack.mjs';
 import {coverRect} from '../web/src/logic.mjs';
 import {validateOptions} from '../server/options.mjs';
@@ -72,7 +72,7 @@ function wav(file,seconds,loudAt=[]){
  fs.writeFileSync(file,Buffer.concat([h,data]));
 }
 test('reaction zooms: the opening hook plus the loudest moments, spaced apart, away from the ending',()=>{
- fs.mkdirSync(CACHE,{recursive:true});const file=path.join(fs.mkdtempSync(path.join(CACHE,'react-')),'audio.wav');
+ fs.mkdirSync(CACHE,{recursive:true});const tmp=fs.mkdtempSync(path.join(CACHE,'react-'));after(()=>fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5}));const file=path.join(tmp,'audio.wav');
  // Source 100-160 s plays as output 0-60 s; shouts at source 110, 112 (too close to 110), 130 and 158 (inside the ending).
  wav(file,170,[[110,26000],[112,18000],[130,20000],[158,26000]]);
  assert.equal(readPcm(file,1,2).samples.length,16000);

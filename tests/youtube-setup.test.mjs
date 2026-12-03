@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 import {YouTubeClient} from '../server/youtube.mjs';import {CACHE} from '../server/config.mjs';
 import {clientFromJson,googleFix,googleApiError} from '../server/youtube-errors.mjs';
 
@@ -40,7 +40,7 @@ test('connecting: a refused sign-in, a missing upload permission and a missing c
 
 test('the page Google returns to explains a failed sign-in instead of showing raw JSON',async t=>{
  const {createApp}=await import('../server/app.mjs');const {JobStore}=await import('../server/jobs.mjs');const {randomUUID}=await import('node:crypto');
- const store=new JobStore(path.join(CACHE,'api-yt-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const ytRoot=path.join(CACHE,'api-yt-'+randomUUID());after(()=>fs.rmSync(ytRoot,{recursive:true,force:true,maxRetries:5}));const store=new JobStore(ytRoot);const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});
  const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));
  const r=await fetch(`http://127.0.0.1:${server.address().port}/api/youtube/callback?state=old&error=access_denied`);

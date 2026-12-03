@@ -1,8 +1,10 @@
-import test from 'node:test';import assert from 'node:assert/strict';import path from 'node:path';import fs from 'node:fs';import {randomUUID} from 'node:crypto';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';import path from 'node:path';import fs from 'node:fs';import {randomUUID} from 'node:crypto';
 import {createApp,linkOldPosts} from '../server/app.mjs';import {JobStore} from '../server/jobs.mjs';import {ROOT} from '../server/config.mjs';
 import {YouTubeClient} from '../server/youtube.mjs';
+const made=[];after(()=>{for(const d of made)fs.rmSync(d,{recursive:true,force:true,maxRetries:5});});
+const scratch=()=>{const d=path.join(ROOT,'.cache','api-tests-'+randomUUID());made.push(d);return d;};
 test('API rejects non-YouTube URLs, exposes persisted jobs, blocks foreign mutation origins',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const pending=new Set();const queue={isBusy:id=>pending.has(id),enqueue(id){pending.add(id);},cancel(id){pending.delete(id);}};
+ const store=new JobStore(scratch());const pending=new Set();const queue={isBusy:id=>pending.has(id),enqueue(id){pending.add(id);},cancel(id){pending.delete(id);}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));const base=`http://127.0.0.1:${server.address().port}`;
  let r=await fetch(base+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:'http://127.0.0.1/secrets'})});assert.equal(r.status,400);
  r=await fetch(base+'/api/jobs',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.test'},body:'{}'});assert.equal(r.status,403);
@@ -36,14 +38,14 @@ test('API rejects non-YouTube URLs, exposes persisted jobs, blocks foreign mutat
  r=await fetch(base+`/api/jobs/${job.id}/export/${clipId}?download=1`);assert.equal(r.status,409);
 });
 test('a clip\'s Post panel is pre-filled with generated YouTube metadata and its export format',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const store=new JobStore(scratch());const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>{server.close();fs.rmSync(store.root,{recursive:true,force:true});});const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'local',path:'x.mp4',name:'Costume night'},{});store.update(job.id,{status:'complete',title:'Costume night',clips:[{id:'c1',start:0,end:30,title:'The costume reveal nobody expected',hook:'',score:80,reasons:[],kept:true,settings:{},contextText:'A costume reveal at a party'}],exports:[]});
  let r=await fetch(`${base}/api/jobs/${job.id}/clips/c1/publication`);assert.equal(r.status,200);const p=await r.json();
  assert.equal(p.metadata.title,'The costume reveal nobody expected');assert.ok(Array.isArray(p.metadata.tags));assert.ok(p.metadata.categoryId);assert.equal(p.exported,false);assert.equal(p.connected,false);
  r=await fetch(`${base}/api/jobs/${job.id}/clips/missing/publication`);assert.equal(r.status,404);});
 test('stream summary requests validate format, length and a finished transcript before queueing',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queued=[];const queue={isBusy:()=>false,enqueue:(...a)=>queued.push(a),cancel(){}};
+ const store=new JobStore(scratch());const queued=[];const queue={isBusy:()=>false,enqueue:(...a)=>queued.push(a),cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>{server.close();fs.rmSync(store.root,{recursive:true,force:true});});const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'local',path:'x.mp4',name:'Stream'},{});store.update(job.id,{status:'complete'});const post=body=>fetch(`${base}/api/jobs/${job.id}/summary`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
  assert.equal((await post({format:'tiktok'})).status,400);assert.equal((await post({format:'video',targetSeconds:123})).status,400);
@@ -51,7 +53,7 @@ test('stream summary requests validate format, length and a finished transcript 
  fs.writeFileSync(path.join(store.folder(job.id),'transcript.json'),'{"words":[],"duration":0}');r=await post({format:'shorts',targetSeconds:60});assert.equal(r.status,202);assert.deepEqual(queued.at(-1),[job.id,'summary',[],{format:'shorts',targetSeconds:60}]);
  assert.equal((await fetch(`${base}/api/jobs/${job.id}/summary`)).status,404);assert.equal((await fetch(`${base}/api/jobs/${job.id}/clips/stream-summary/publication`)).status,404);});
 test('Write with AI sends the clip\'s edited transcript and returns limit-checked YouTube metadata',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};const seen=[];
+ const store=new JobStore(scratch());const queue={isBusy:()=>false,enqueue(){},cancel(){}};const seen=[];
  const writeMetadata=async input=>{seen.push(input);return {title:'Spider-Man gets caught off guard',description:'Hook\nMore',tags:['spider-man','irl'],hashtags:['#spiderman'],rationale:'Surprise lead.',model:'claude-opus-5-5'};};
  const app=createApp({store,queue,writeMetadata,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>{server.close();fs.rmSync(store.root,{recursive:true,force:true});});const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'youtube',url:'https://youtu.be/R6gKMvetXUU'},{});store.update(job.id,{status:'complete',title:'Halloween stream',clips:[{id:'c1',start:1,end:3,title:'t',hook:'',score:70,reasons:[],kept:true,settings:{outputFormat:'video'},wordEdits:{1:'Spider-Man'}}],exports:[]});
@@ -61,7 +63,7 @@ test('Write with AI sends the clip\'s edited transcript and returns limit-checke
  assert.equal(body.metadata.title,'Spider-Man gets caught off guard');assert.deepEqual(body.hashtags,['#spiderman']);assert.equal(body.trendingUsed,0);
  r=await fetch(`${base}/api/jobs/${job.id}/clips/stream-summary/metadata/ai`,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});assert.equal(r.status,404);});
 test('deleting a project removes its whole folder; busy or missing projects are refused',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const pending=new Set();const queue={isBusy:id=>pending.has(id),enqueue(id){pending.add(id);},cancel(id){pending.delete(id);}};
+ const store=new JobStore(scratch());const pending=new Set();const queue={isBusy:id=>pending.has(id),enqueue(id){pending.add(id);},cancel(id){pending.delete(id);}};
  t.after(()=>fs.rmSync(store.root,{recursive:true,force:true}));
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'upload',filename:'stream.mp4'});const folder=store.folder(job.id);fs.mkdirSync(path.join(folder,'exports'));fs.writeFileSync(path.join(folder,'source.mp4'),'video');fs.writeFileSync(path.join(folder,'exports','a.mp4'),'clip');
@@ -88,7 +90,7 @@ test('posts added before clip links are re-linked by identical export size, else
 });
 test('adding a clip to the calendar twice updates the one draft, and a posted clip is skipped',async t=>{
  const {execFileSync}=await import('node:child_process');
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const store=new JobStore(scratch());const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));t.after(()=>fs.rmSync(store.root,{recursive:true,force:true}));const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({source:{type:'upload'},options:{}}),clipId=randomUUID(),file=path.join(store.folder(job.id),'exports',clipId+'.mp4');fs.mkdirSync(path.dirname(file),{recursive:true});
  const make=()=>execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','color=c=black:s=1080x1920:d=1:r=30','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-t','1','-c:v','libx264','-c:a','aac','-shortest',file]);make();
@@ -101,7 +103,7 @@ test('adding a clip to the calendar twice updates the one draft, and a posted cl
  r=await add();again=await r.json();assert.equal(again.existing,'posted');assert.equal(fs.readdirSync(path.join(store.root,'posting')).filter(n=>/^[a-f0-9-]{36}$/.test(n)).length,1,'still one post');
 });
 test('exports, sources and transcripts are served when the app lives under a dot-folder',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID(),'.hidden-root'));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const store=new JobStore(path.join(scratch(),'.hidden-root'));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'upload'},{}),folder=store.folder(job.id),clipId=randomUUID();fs.mkdirSync(path.join(folder,'exports'),{recursive:true});
  fs.writeFileSync(path.join(folder,'exports',`${clipId}.mp4`),'video');fs.writeFileSync(path.join(folder,'transcript.json'),'{"words":[]}');fs.writeFileSync(path.join(folder,'source.mp4'),'source');
@@ -109,7 +111,7 @@ test('exports, sources and transcripts are served when the app lives under a dot
  for(const [url,body] of [[`/api/jobs/${job.id}/export/${clipId}`,'video'],[`/api/jobs/${job.id}/export/${clipId}?download=1`,'video'],[`/api/jobs/${job.id}/source`,'source'],[`/api/jobs/${job.id}/transcript`,'{"words":[]}']]){const r=await fetch(base+url);assert.equal(r.status,200,url);assert.equal(await r.text(),body);}
 });
 test('short meme clips can be edited; other templates still need 20 seconds',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const store=new JobStore(scratch());const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));const base=`http://127.0.0.1:${server.address().port}`;
  const job=store.create({type:'upload'},{editTemplate:'skull-ending'}),clipId=randomUUID(),words=Array.from({length:40},(_,i)=>({text:'word',start:100+i*.3,end:100+i*.3+.25}));
  fs.mkdirSync(store.folder(job.id),{recursive:true});fs.writeFileSync(path.join(store.folder(job.id),'transcript.json'),JSON.stringify({words,duration:600}));
@@ -119,7 +121,7 @@ test('short meme clips can be edited; other templates still need 20 seconds',asy
  r=await patch({settings:{editTemplate:'context-hit'}});assert.equal(r.status,400);assert.match((await r.json()).error,/at least 20 seconds/);
 });
 test('API creates Twitch and Kick jobs from their links and accepts live Twitch channels and refuses Kick channels with a clear reason',async t=>{
- const store=new JobStore(path.join(ROOT,'.cache','api-tests-'+randomUUID()));const queue={isBusy:()=>false,enqueue(){},cancel(){}};
+ const store=new JobStore(scratch());const queue={isBusy:()=>false,enqueue(){},cancel(){}};
  const app=createApp({store,queue,youtube:new YouTubeClient({folder:path.join(store.root,'youtube-auth')})});const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s));});t.after(()=>new Promise(r=>server.close(r)));const base=`http://127.0.0.1:${server.address().port}`;
  const post=url=>fetch(base+'/api/jobs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url})});
  let r=await post('https://www.twitch.tv/kyle/v/2921164270');assert.equal(r.status,202);let job=await r.json();assert.deepEqual(job.source,{type:'twitch',kind:'video',name:'',url:'https://www.twitch.tv/videos/2921164270',section:null});

@@ -1,8 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 import {CACHE} from '../server/config.mjs';import {validateOptions} from '../server/options.mjs';
 import {scanMode,draftModel,mergeRanges,uncovered,mergeTranscript,scanRegions,fastScan,ensureTranscribed,hotBudget,FAST_AFTER,PAD_BEFORE,PAD_AFTER} from '../server/scan.mjs';
 
-const tmp=name=>{fs.mkdirSync(CACHE,{recursive:true});return fs.mkdtempSync(path.join(CACHE,`${name}-`));};
+const tmp=name=>{fs.mkdirSync(CACHE,{recursive:true});const d=fs.mkdtempSync(path.join(CACHE,`${name}-`));made.push(d);return d;};
+const made=[];after(()=>{for(const d of made)fs.rmSync(d,{recursive:true,force:true,maxRetries:5});});
 test('scan mode: long streams get the fast scan unless the owner asks for a full transcript',()=>{
  assert.equal(scanMode(validateOptions({}),FAST_AFTER+1),'fast');assert.equal(scanMode(validateOptions({}),FAST_AFTER),'full');
  assert.equal(scanMode(validateOptions({scan:'full'}),FAST_AFTER*5),'full');assert.equal(scanMode(validateOptions({scan:'fast'}),600),'fast');

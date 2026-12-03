@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
+import test,{after} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
 import {CACHE} from '../server/config.mjs';import {run} from '../server/process.mjs';
 import {parseSourceUrl,jobSource,isRemote} from '../server/sources.mjs';
 import {importSource,importMode,formatFor,ensureSection,prefetchSections,readSections,PROXY_AFTER,SECTION_PAD} from '../server/remote.mjs';
@@ -35,7 +35,8 @@ test('import mode: long streams get a light copy, short videos and clip links do
  assert.doesNotMatch(formatFor('twitch','proxy',360),/audio/,'the light copy keeps video, so the editor can preview it');
 });
 
-const tmp=name=>{fs.mkdirSync(CACHE,{recursive:true});return fs.mkdtempSync(path.join(CACHE,`${name}-`));};
+const tmp=name=>{fs.mkdirSync(CACHE,{recursive:true});const d=fs.mkdtempSync(path.join(CACHE,`${name}-`));made.push(d);return d;};
+const made=[];after(()=>{for(const d of made)fs.rmSync(d,{recursive:true,force:true,maxRetries:5});});
 const info=(over={})=>({title:'GTA RP heist night',uploader:'summit1g',uploader_id:'summit1g',duration:37965,is_live:false,live_status:'was_live',chapters:[{start_time:0,end_time:12752,title:'Grand Theft Auto V'}],categories:['Grand Theft Auto V'],webpage_url:'https://www.twitch.tv/videos/2929997205',...over});
 test('import: a 10-hour Twitch VOD downloads a 360p light copy and records how to fetch 1080p sections',async()=>{
  const folder=tmp('import');const calls=[];
