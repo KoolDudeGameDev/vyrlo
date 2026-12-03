@@ -151,6 +151,8 @@
 .live-badge{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:6px;background:#000a;color:var(--chalk);font-size:11px;font-weight:700;z-index:3;pointer-events:none}
 .live-controls{display:flex;align-items:center;gap:10px}
 .live-controls input[type=range]{flex:1;min-width:0}
+.vol-control{display:inline-flex;align-items:center;gap:4px}
+.vol-control input[type=range].scrub{flex:none;width:84px}
 .live-time{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;color:var(--chalk-2);white-space:nowrap}
 .clock-fields{align-items:start}
 .clock-field{display:flex;flex-direction:column;gap:5px;min-width:0}

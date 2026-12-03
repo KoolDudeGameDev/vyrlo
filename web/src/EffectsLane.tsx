@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState,type RefObject} from 'react';
 import {ZoomIn,Vibrate,Zap,Snowflake,Rewind,Type,Volume2,Trash2,Play,Undo2,Redo2,Keyboard,Plus,X,Scissors,Asterisk} from 'lucide-react';
 import type {Effect,EffectType,Range,Sound,Settings,EngagementSettings} from './types';
 import {clock,toOutput,toSource,outputLength,EFFECT_DEFAULTS,EFFECT_LIMITS,historyPush,historyUndo,historyRedo} from './logic.mjs';
+import {readPlayerPrefs} from './playerPrefs.mjs';
 
 type Segment=Range&{outStart:number;part?:boolean};
 type Value=Partial<Settings>&EngagementSettings;
@@ -70,7 +71,7 @@ export function EffectsLane({video,segments,effects,beats,autoOn,selected,sounds
  </section>;
 }
 
-function playSound(id:string){if(!id)return;const a=new Audio(`/api/sounds/${id}`);a.volume=.8;a.play().catch(()=>{});}
+function playSound(id:string){if(!id)return;const a=new Audio(`/api/sounds/${id}`);const p=readPlayerPrefs();a.volume=p.muted?0:.8*p.volume;a.play().catch(()=>{});}
 export function SoundSelect({value,sounds,onChange,label='Sound'}:{value:string;sounds:Sound[];onChange:(v:string)=>void;label?:string}){
  const groups=[...new Set(sounds.map(s=>s.group))];
  return <div className="sound-select"><label><span className="field-label">{label}</span><select aria-label={label} value={value} onChange={e=>{onChange(e.target.value);playSound(e.target.value);}}><option value="">None</option>{groups.map(g=><optgroup key={g} label={g}>{sounds.filter(s=>s.group===g).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}</select></label><button type="button" className="icon-button small" disabled={!value} aria-label="Play sound" title="Play sound" onClick={()=>playSound(value)}><Play size={14}/></button>{!sounds.length&&<small>Sounds load when the server is updated.</small>}</div>;

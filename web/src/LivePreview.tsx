@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties,type RefObject} from 'react';
 import {Play,Pause,Eye,Film} from 'lucide-react';
 import type {Word,Settings,Effect,Range,EngagementSettings} from './types';
-import {StackCanvas,type StackLayout} from './StackEditor';
+import {StackCanvas,type StackLayout} from './StackEditor';import VolumeControl from './ui/VolumeControl';
 import {clock,centerAt,cropBox,captionChunk,accentWord,toOutput,toSource,outputLength} from './logic.mjs';
 
 /** On-video hook in the modern clipper look: heavy outlined capitals with one accent word. */
@@ -125,6 +125,6 @@ export default function LivePreview({video,src,segments,words,settings,hook,sour
     {onCaptionMove&&settings.captionsEnabled!==false&&<CaptionHandle x={capX} y={capY} custom={custom} onMove={onCaptionMove}/>}
     <span className="live-badge">Preview</span></>}
   </div>
-  {mode==='edited'&&<div className="live-controls"><button type="button" className="icon-button" onClick={toggle} aria-label={playing?'Pause preview':'Play preview'}>{playing?<Pause size={18}/>:<Play size={18}/>}</button><input type="range" className="scrub" style={{'--p':total>0?Math.min(1,Math.max(0,elapsed/total)):0} as React.CSSProperties} aria-label="Preview position" min={0} max={Math.max(.1,total)} step={0.05} value={Math.min(total,Math.max(0,elapsed))} onChange={e=>seek(e.target.valueAsNumber)}/><span className="live-time">{clock(elapsed)} / {clock(total)}</span></div>}
+  {mode==='edited'&&<div className="live-controls"><button type="button" className="icon-button" onClick={toggle} aria-label={playing?'Pause preview':'Play preview'}>{playing?<Pause size={18}/>:<Play size={18}/>}</button><input type="range" className="scrub" style={{'--p':total>0?Math.min(1,Math.max(0,elapsed/total)):0} as React.CSSProperties} aria-label="Preview position" min={0} max={Math.max(.1,total)} step={0.05} value={Math.min(total,Math.max(0,elapsed))} onChange={e=>seek(e.target.valueAsNumber)}/><span className="live-time">{clock(elapsed)} / {clock(total)}</span><VolumeControl video={video}/></div>}
  </div>;
 }
