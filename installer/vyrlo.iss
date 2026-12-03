@@ -46,7 +46,7 @@ WelcomeLabel2=This installs Vyrlo [ver] and everything it needs: the video tools
 
 [InstallDelete]
 ; An update replaces the app's own folders. Projects (work), models and downloads (.cache), Python (.venv) and
-; settings (.env) are never touched.
+; settings (.env) are never touched, except the one unused .cache folder below.
 Type: filesandordirs; Name: "{app}\server"
 Type: filesandordirs; Name: "{app}\web"
 Type: filesandordirs; Name: "{app}\workers"
