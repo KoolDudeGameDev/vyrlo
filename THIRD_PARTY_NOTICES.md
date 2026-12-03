@@ -1,18 +1,49 @@
 # Third-party notices
 
-Original application code is MIT. This file does not replace upstream licenses. The Windows installer (`Vyrlo-Setup-<version>.exe`) bundles the executables listed under "Bundled in the installer", each with its licence file under `runtime\` in the install folder; everything else is installed or downloaded by setup and keeps its own licence.
+Vyrlo itself is covered by the licence terms in `LICENSE`. The components below keep their own licences, which this file does not replace; nothing in Vyrlo's terms limits the rights they give you.
 
-## Bundled in the installer
+## OpenClip
+
+Vyrlo began as OpenClip. Its code is used under the MIT License:
+
+```text
+MIT License
+
+Copyright (c) 2026 Jaspher Tampos (Jaspher19) and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Components
+The Windows installer (`Vyrlo-Setup-<version>.exe`) bundles the executables listed under "Bundled in the installer", each with its licence file under `runtime\` in the install folder; everything else is installed or downloaded by setup and keeps its own licence.
+
+### Bundled in the installer
 
 | Component | License / source | Use |
 | --- | --- | --- |
-| FFmpeg / ffprobe 9.0.2, "full" build by Gyan Doshi | [GPL-3.0](https://www.gyan.dev/ffmpeg/builds/) (licence text in `runtime\ffmpeg\LICENSE`) | Video and audio processing. Unmodified binaries from [GyanD/codexffmpeg 9.0.2](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). Source: FFmpeg 9.0.2 at <https://ffmpeg.org/releases/>; the build's configuration and library list are documented at <https://www.gyan.dev/ffmpeg/builds/>. |
+| FFmpeg / ffprobe 9.0.2, "full" build by Gyan Doshi | [GPL-3.0](https://www.gyan.dev/ffmpeg/builds/) (licence text in `runtime\ffmpeg\LICENSE`) | Video and audio processing. Unmodified binaries from [GyanD/codexffmpeg 9.0.2](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). Source: FFmpeg 9.0.2 is attached to every Vyrlo release as `ffmpeg-9.0.2.tar.xz` on <https://github.com/KoolDudeGameDev/vyrlo-releases/releases> (also at <https://ffmpeg.org/releases/>); the build's configuration and library list are documented at <https://www.gyan.dev/ffmpeg/builds/>. |
 | libass | [ISC](https://github.com/libass/libass) | Subtitle rendering, built into the bundled FFmpeg. |
 | Node.js 24 | [MIT and bundled third-party notices](https://github.com/nodejs/node/blob/main/LICENSE) (`runtime\node\LICENSE`) | Runs the Vyrlo server and setup. |
 | uv | [MIT or Apache-2.0](https://github.com/astral-sh/uv) (`runtime\uv\LICENSE-MIT`, `LICENSE-APACHE`) | Installs Python and the Python packages. |
 | Microsoft Visual C++ Redistributable | [Microsoft software license terms](https://visualstudio.microsoft.com/license-terms/) | Installed only when Windows' copy is too old for the speech engine. |
 
-## Installed or downloaded by setup
+### Installed or downloaded by setup
 
 | Component | License / source | Use |
 | --- | --- | --- |

@@ -1,22 +1,50 @@
-MIT License
+VYRLO LICENCE TERMS
 
-Copyright (c) 2026 KoolDudeDev (KoolDudeGameDev)
-Copyright (c) 2026 Jaspher Tampos (Jaspher19) and contributors
+Copyright (c) 2026 KoolDudeDev (KoolDudeGameDev). All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+By installing or using Vyrlo you agree to these terms. If you do not agree, do not install or use it.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
+   You may install Vyrlo on computers you use and use it, free of charge, to make videos for yourself or for
+   your work, including videos you are paid for.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. What you may not do
+   Unless KoolDudeDev agrees in writing, you may not:
+   - copy, share, sell, rent or publish Vyrlo or its installer, or offer it as part of another product or service;
+   - change Vyrlo, or release anything made from its code;
+   - remove or change these terms or the copyright notices.
+   You may make copies only as needed to install, update and back up your own copy, and you may do anything the
+   law lets you do whatever these terms say.
+
+3. Third-party parts
+   Vyrlo includes and downloads third-party software, fonts and models, listed with their licences in
+   THIRD_PARTY_NOTICES.md. Each is covered by its own licence, not by these terms. Nothing in these terms limits
+   the rights those licences give you. In particular, the bundled FFmpeg is licensed under the GNU General Public
+   License version 3, and its source code is published with each Vyrlo release.
+
+4. Your videos and accounts
+   You are responsible for what you download, edit and post with Vyrlo. Only use videos you have the right to
+   use (for example, under a creator's clipping campaign), and follow the terms of the sites you download from
+   and post to, such as YouTube, Twitch, Kick and TikTok. Vyrlo is not made by or affiliated with any of them.
+
+5. Privacy
+   Vyrlo runs on your computer and does not collect your data. PRIVACY.md says what it connects to and when.
+
+6. Updates
+   Vyrlo checks for new versions and installs one only when you choose to. These terms, as included with a
+   version, apply to that version.
+
+7. No warranty
+   Vyrlo is provided "as is", without warranty of any kind, express or implied, including warranties of
+   merchantability, fitness for a particular purpose and non-infringement.
+
+8. Limit of liability
+   To the fullest extent the law allows, KoolDudeDev is not liable for any claim, damage or loss arising from
+   Vyrlo or its use, including lost videos, lost earnings, account strikes or takedowns.
+
+9. Ending
+   Your right to use Vyrlo ends automatically if you break these terms. When it ends, stop using Vyrlo and
+   uninstall it.
+
+Vyrlo began as OpenClip by Jaspher Tampos (Jaspher19) and contributors, used under the MIT License. That code
+keeps its MIT License, reproduced in THIRD_PARTY_NOTICES.md.

@@ -47,4 +47,4 @@ and publishes it on the public releases repo, where Vyrlo's in-app updater finds
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 KoolDudeDev. All rights reserved; use is covered by the terms in [LICENSE](LICENSE). Vyrlo began as OpenClip (MIT), and that notice and the third-party components are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Privacy: [PRIVACY.md](PRIVACY.md).

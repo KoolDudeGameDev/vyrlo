@@ -10,5 +10,5 @@ Converted to 48 kHz mono PCM, peak-normalised to -0.3 dBFS with a 30 ms fade-out
 
 meme/boom, bass-hit, whoosh, riser, rewind, ding, scratch, pop, shutter, crowd-ooh, phonk-drop, skull-808:
   Original sounds synthesised by this repository's scripts/make-sfx.mjs with ffmpeg (no recordings or samples).
-  Dedicated to the public domain under CC0 1.0, and also covered by the repository's MIT license.
+  Dedicated to the public domain under CC0 1.0.
   Regenerate with: node scripts/make-sfx.mjs
