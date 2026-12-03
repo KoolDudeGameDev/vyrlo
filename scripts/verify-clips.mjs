@@ -1,8 +1,8 @@
 // `node scripts/verify-clips.mjs <project id> [--frames]`: checks a project's finished clips the way the media shows them,
 // since tests passing has not been enough (silent exports, captions off the voice, letterboxed streams). Read-only: it
-// never changes media; --frames saves start, middle and end stills to .cache/tmp/verify/<id>/. Exit 1: a clip needs attention.
+// writes nothing but --frames stills in .cache/tmp/verify/<id>/. Exit 1: a clip needs attention; 2: the check could not run.
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
-import {WORK,CACHE,PYTHON,ROOT} from '../server/config.mjs';import {JobStore} from '../server/jobs.mjs';import {run,probe} from '../server/process.mjs';
+import {WORK,CACHE,PYTHON,ROOT} from '../server/config.mjs';import {fromStored,mapPaths} from '../server/stored-paths.mjs';import {run,probe} from '../server/process.mjs';
 import {measureExport,warningsFor} from '../server/qc.mjs';import {readSections} from '../server/remote.mjs';
 
 const SYNC_OK=.04,MATCH_OK=.5,SECTION_OK=.35,ms=x=>Math.round(x*1000)/1000;
@@ -15,7 +15,8 @@ export function syncWindow(edl){
  const len=Math.min(best.end-best.start,best.outputEnd-best.outputStart)-.6;if(len<3)return null;
  return {skip:ms(best.outputStart+.3),probe:ms(Math.min(12,len)),expected:ms(best.start-best.outputStart)};
 }
-export const expectedSize=format=>format==='video'?[1920,1080]:[1080,1920];
+/** [width,height] a finished clip should have. Exports older than editSettings go by their recorded orientation. */
+export const expectedSize=(format,{width,height}={})=>(format?format==='video':width>height)?[1920,1080]:[1080,1920];
 /** A problem with caption/sound sync, or null when the sound sits where the captions expect it. delay > 0: the sound comes late. */
 export function syncNote({delay,confidence}){
  if(!(confidence>MATCH_OK))return `Sync not confirmed: the sound matched the stream poorly (match ${Number(confidence||0).toFixed(2)}); listen to it`;
@@ -23,7 +24,7 @@ export function syncNote({delay,confidence}){
  return null;
 }
 /** Full-quality sections this clip plays from that were not matched to the stream's sound. */
-export const sectionNotes=(sections,{start,end})=>sections.filter(s=>s.end>start&&s.start<end&&!(s.confidence>=SECTION_OK))
+export const sectionNotes=(sections,{start,end})=>sections.filter(s=>s.end>start&&s.start<end&&!(s.aligned&&s.confidence>=SECTION_OK))
  .map(s=>`Full-quality part at ${clock(s.start)} not matched to the stream (confidence ${Number(s.confidence||0).toFixed(2)}): picture may be off from the sound`);
 /** A framing note that means the face tools broke during the render (not "no face in this footage"), else null. */
 export const framingProblem=note=>/face tracking unavailable|not installed|search failed|couldn.t load/i.test(note||'')?`Framing fell back to a center crop because the face tools failed: render it again (${note})`:null;
@@ -53,26 +54,33 @@ async function saveFrames(file,duration,out){
 async function main(argv){
  const prefix=argv.find(a=>!a.startsWith('--')),frames=argv.includes('--frames');
  const ids=fs.existsSync(WORK)?fs.readdirSync(WORK).filter(n=>/^[a-f0-9-]{36}$/.test(n)):[];const id=findProject(ids,prefix);
- const store=new JobStore(WORK),job=store.get(id),folder=store.folder(id),sections=job.remote?.proxy?readSections(folder).map(s=>({...s,file:path.join(folder,'hires',s.file)})):[];
+ // Read job.json directly: a JobStore would purge work/.deleted-* folders, and this check must change nothing.
+ const folder=path.join(WORK,id),job=mapPaths(JSON.parse(fs.readFileSync(path.join(folder,'job.json'),'utf8')),['sourcePath','musicPath'],p=>fromStored(WORK,p)),sections=job.remote?.proxy?readSections(folder).map(s=>({...s,file:path.join(folder,'hires',s.file)})):[];
  // The newest export of each clip whose file is still there.
  const latest=new Map();for(const e of job.exports||[])if(fs.existsSync(path.join(folder,'exports',e.filename)))latest.set(e.clipId,e);
  console.log(`${job.title||id} · ${latest.size} finished clip${latest.size===1?'':'s'}${sections.length?` · ${sections.length} full-quality parts`:''}`);
- if(!latest.size){console.log('Nothing to check: no finished clips yet.');return 1;}
+ if(!latest.size){console.log('Nothing to check: no finished clips yet.');return 2;}
  let bad=0,n=0;
  for(const e of latest.values()){n++;const clip=(job.clips||[]).find(c=>c.id===e.clipId)||{},file=path.join(folder,'exports',e.filename),notes=[];
-  const timeline=(()=>{try{return JSON.parse(fs.readFileSync(path.join(folder,'clips',`${e.clipId}.edl.json`),'utf8'));}catch{return null;}})();
-  const meta=await probe(file),[w,h]=expectedSize(e.editSettings?.outputFormat);
+  // render.mjs writes the timeline when a render starts: one newer than the export belongs to a later render that did not finish.
+  const edlFile=path.join(folder,'clips',`${e.clipId}.edl.json`),stale=fs.existsSync(edlFile)&&fs.statSync(edlFile).mtimeMs>fs.statSync(file).mtimeMs;
+  const timeline=stale?null:(()=>{try{return JSON.parse(fs.readFileSync(edlFile,'utf8'));}catch{return null;}})();
+  let meta;try{meta=await probe(file);}catch(err){console.log(`\n${n}. ${clip.title||e.clipId} (${e.clipId.slice(0,8)})\n   ! Can't read this export (${err.message.split('\n')[0].replace('The source','it')}): render it again`);bad++;continue;}
+  const [w,h]=expectedSize(e.editSettings?.outputFormat,e);
   if(meta.width!==w||meta.height!==h)notes.push(`Size ${meta.width}x${meta.height}, expected ${w}x${h}`);
   if(timeline&&Math.abs(meta.duration-timeline.duration)>.5)notes.push(`Plays ${meta.duration.toFixed(1)} s but the edit is ${timeline.duration.toFixed(1)} s: the render may have stopped early`);
   const held=(timeline?.edl||[]).filter(x=>x.kind==='freeze'||x.kind==='skull').reduce((t,x)=>t+x.outputEnd-x.outputStart,0);
   let qc=null;try{qc=await measureExport(file);notes.push(...warningsFor(qc,{duration:meta.duration,held}));}catch(err){notes.push(`Sound and picture not checked: ${err.message.split('\n')[0]}`);}
-  const sync=timeline?await measureSync(folder,file,timeline.edl):{note:'Sync not checked: no saved edit timeline (render it again)'};if(sync.note)notes.push(sync.note);
-  if(sections.length&&Number.isFinite(e.sourceStart))notes.push(...sectionNotes(sections,{start:e.sourceStart,end:e.sourceEnd}));
+  const sync=timeline?await measureSync(folder,file,timeline.edl):stale?{}:{note:'Sync not checked: no saved edit timeline (render it again)'};if(sync.note)notes.push(sync.note);
+  // Every stretch the clip plays (extra parts and the cold open too), else the clip's own range.
+  const ranges=timeline?timeline.edl.filter(x=>x.end>x.start):Number.isFinite(e.sourceStart)?[{start:e.sourceStart,end:e.sourceEnd}]:[];
+  if(sections.length)notes.push(...new Set(ranges.flatMap(r=>sectionNotes(sections,r))));
   const framing=framingProblem(e.framing);if(framing)notes.push(framing);
   if(/preview copy/i.test(e.framing||''))notes.push('Made from the low-quality preview copy, not the full-quality stream');
   console.log(`\n${n}. ${clip.title||e.clipId} (${e.clipId.slice(0,8)})`);
   console.log(`   ${meta.width}x${meta.height} · ${meta.duration.toFixed(1)} s · loudness ${qc?.lufs==null?'?':qc.lufs.toFixed(1)} LUFS, peak ${qc?.peak==null?'?':qc.peak.toFixed(1)} dB · sound delay ${Number.isFinite(sync.delay)?`${sync.delay>=0?'+':''}${sync.delay.toFixed(3)} s (match ${sync.confidence.toFixed(2)})`:'not measured'}`);
   if(e.framing)console.log(`   framing: ${e.framing}`);
+  if(stale)console.log('   the edit changed after this export (a later render did not finish): length and sync not checked');
   if(e.editSettings?.captionOffsetMs)console.log(`   captions shifted ${e.editSettings.captionOffsetMs} ms on purpose (Caption timing setting)`);
   if(frames)console.log(`   frames: ${(await saveFrames(file,meta.duration,path.join(CACHE,'tmp','verify',id.slice(0,8),e.clipId.slice(0,8)))).map(f=>path.relative(ROOT,f)).join(', ')}`);
   for(const note of notes)console.log(`   ! ${note}`);if(notes.length)bad++;

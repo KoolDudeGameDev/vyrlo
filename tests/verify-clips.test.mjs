@@ -13,12 +13,14 @@ test('sync is measured on the longest plain stretch, mapped from export time to 
 
 test('size, sync and full-quality sections are judged by the rules in the verify-clips skill',()=>{
  assert.deepEqual(expectedSize('shorts'),[1080,1920]);assert.deepEqual(expectedSize('video'),[1920,1080]);
+ assert.deepEqual(expectedSize(undefined,{width:1920,height:1080}),[1920,1080],'an older export goes by its recorded orientation');
  assert.equal(syncNote({delay:.012,confidence:.9}),null);
  assert.match(syncNote({delay:.12,confidence:.9}),/0\.120 s late/);assert.match(syncNote({delay:-.12,confidence:.9}),/early/);
  assert.match(syncNote({delay:0,confidence:.3}),/match/);
  const sections=[{file:'a.mp4',start:0,end:100,confidence:.97,aligned:true},{file:'b.mp4',start:200,end:300,confidence:.2,aligned:false},{file:'c.mp4',start:400,end:500,confidence:.1,aligned:false}];
  assert.deepEqual(sectionNotes(sections,{start:50,end:250}).length,1,'only sections the clip uses, and only the bad one');
  assert.deepEqual(sectionNotes(sections,{start:0,end:90}),[]);
+ assert.equal(sectionNotes([{file:'d.mp4',start:0,end:100,confidence:.9,aligned:false}],{start:0,end:50}).length,1,'a confident match too far off is not used either');
  assert.match(framingProblem('Center fallback · face tracking unavailable'),/render it again/);
  assert.match(framingProblem('Face tools are not installed: run npm run setup:faces, then render again · center crop for now'),/failed/);
  assert.equal(framingProblem('Center fallback · no face detected'),null,'footage without a face is not a failure');
