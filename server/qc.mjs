@@ -22,9 +22,13 @@ export function warningsFor({lufs,peak,black=[],freezes=[]},{duration,held=0}={}
  if(frozen>=3)out.push(`Picture frozen for ${frozen.toFixed(1)} s`);
  return out;
 }
-/** Decode the export once (loudness, black frames, frozen picture) and return its warnings; [] if the check itself fails. */
+/** Decode the export once: {lufs, peak, black, freezes}. Throws if ffmpeg fails. */
+export async function measureExport(file,{signal,runCommand=run}={}){
+ const r=await runCommand('ffmpeg',['-hide_banner','-nostats','-i',file,'-filter_complex','[0:v]scale=270:-2,blackdetect=d=0.5:pix_th=0.08,freezedetect=n=0.003:d=2[vo];[0:a]ebur128=peak=true[ao]','-map','[vo]','-map','[ao]','-f','null','-'],{signal,timeout:10*60*1000});
+ return parseChecks(r.stderr||'');
+}
+/** The export's warnings (loudness, black frames, frozen picture); [] if the check itself fails. */
 export async function checkExport(file,context,{signal,runCommand=run}={}){
- try{const r=await runCommand('ffmpeg',['-hide_banner','-nostats','-i',file,'-filter_complex','[0:v]scale=270:-2,blackdetect=d=0.5:pix_th=0.08,freezedetect=n=0.003:d=2[vo];[0:a]ebur128=peak=true[ao]','-map','[vo]','-map','[ao]','-f','null','-'],{signal,timeout:10*60*1000});
-  return warningsFor(parseChecks(r.stderr||''),context);}
+ try{return warningsFor(await measureExport(file,{signal,runCommand}),context);}
  catch(e){if(signal?.aborted)throw e;return [];}
 }

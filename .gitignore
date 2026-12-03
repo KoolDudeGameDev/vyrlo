@@ -25,6 +25,7 @@ docs/VERIFICATION.md
 research_notes/
 reports/
 scripts/verify-*.mjs
+!scripts/verify-clips.mjs
 scripts/review-*.mjs
 scripts/check-*.mjs
 scripts/final-*.mjs
