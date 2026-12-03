@@ -1,4 +1,4 @@
-import {loadSignals,gameKeeps} from './signals.mjs';import {sourceTime,playedLength} from './edl.mjs';import {PLAY_MAX} from './selection.mjs';import {checkExport} from './qc.mjs';
+import {loadSignals,gameKeeps} from './signals.mjs';import {sourceTime,playedLength} from './edl.mjs';import {PLAY_MAX,EDIT_MAX} from './selection.mjs';import {checkExport} from './qc.mjs';
 import {effectBeats,effectAss,writeEffects,manualEffectsAss,gradeFilter,DEFAULT_SOUNDS} from './effects.mjs';
 import {clipFacecam,stackPlan,stackFilters,validBox,reactionWindows,faceToolsProblem} from './stack.mjs';
 import fs from 'node:fs';import path from 'node:path';import {buildClipEdl,retimeWords,clockEdl,placeEffects} from './edl.mjs';import {makeAss,makeSrt} from './captions.mjs';import {run,probe,filterScriptArgs} from './process.mjs';import {ROOT,PYTHON} from './config.mjs';import {zoomFilter} from './templates.mjs';import {publicationMetadata} from './context.mjs';import {validateOptions,MUSIC_NAME} from './options.mjs';import {mapFaceTrack,cropCenterExpression,cropFraction,letterboxBand,letterboxFilters} from './framing.mjs';import {hasProfanity} from './moments.mjs';import {ensureSection} from './remote.mjs';import {screenText} from './onscreen.mjs';import {memePlan,skullFilters,skullGraph,skullAss,skullSide,labelAss,lookFilter} from './meme-edit.mjs';
@@ -31,14 +31,17 @@ export function videoFilters(options,{beats=[],placed=[],ramps=[],looks=[],skull
  if(skull)filters.push(`[framed]${look}null[looked]`,...skullGraph('looked','graded',skull,{width,height}),`[graded]${captions}`);else filters.push(`[framed]${look}${captions}`);
  return {filters,note};}
 export const SETTING_KEYS=['outputFormat','editTemplate','style','font','accentColor','captionPosition','motionIntensity','punchIn','punchInterval','punchZoom','progressBar','hookEnabled','hookText','hookDuration','framing','threshold','titleMode','contextText','seriesLabel','captionsEnabled','captionReveal','captionOffsetMs','vfx','soundEffects','soundVolume','autoEffects','coldOpen','coldOpenSeconds','coldOpenAt','loopEnding','profanityAudio','cropX','musicTrack','letterboxAspect','watermark','watermarkY','flashColor','grade','revealFx','cutFlash','tintFlashes','skullEnding','actionLabels','hookReveal','hookPosition','keepPauses','camBox','gameBox','stackSplit','camTakeover','stackStyle','rawClip','captionX','captionY'];
+/** How long game-action keeps may make a clip play. The finder keeps Shorts to a minute; a clip that already plays longer was
+ * lengthened by the clipper and gets the editor's limit (EDIT_MAX, or 3 minutes when kept longer or for a 16:9 video). */
+export function keepLimit(clip,options,played){if(options.outputFormat==='video'||clip.allowLong===true)return 180;return played>PLAY_MAX+.05?EDIT_MAX:PLAY_MAX;}
 export async function renderClip(job,clip,transcript,{folder,signal,onProgress}={}){
  const options=validateOptions({...job.options,...clip.settings});const wide=options.outputFormat==='video',width=wide?1920:1080,height=wide?1080:1920;
  // Words carry the owner's caption edits; extra parts need words from outside the main range too.
  const all=transcript.words?.length?transcript.words.map((w,i)=>({...w,text:clip.wordEdits?.[i]??w.text})):(clip.words||[]),ranges=[{start:clip.start,end:clip.end},...(Array.isArray(clip.parts)?clip.parts:[])].filter(r=>r&&Number.isFinite(r.start)&&Number.isFinite(r.end));
  const words=all.filter(w=>ranges.some(r=>w.end>r.start&&w.start<r.end));
  const music=options.musicEnabled?musicPath(job,options):null;if(options.musicEnabled&&!music)throw new Error('Upload a local music file or turn background music off');
- // Clips picked before game signals existed keep their silent on-screen action too, unless that runs past a minute.
- const signals=loadSignals(folder);if(!clip.keep&&signals&&!options.keepPauses){const keep=gameKeeps(signals,words,clip.start,clip.end,{max:3});if(keep.length&&playedLength(words,{...clip,keep},options)<=PLAY_MAX)clip={...clip,keep};}
+ // Clips picked before game signals existed keep their silent on-screen action too, unless that runs past the clip's limit.
+ const signals=loadSignals(folder);if(!clip.keep&&signals&&!options.keepPauses){const keep=gameKeeps(signals,words,clip.start,clip.end,{max:3});if(keep.length&&playedLength(words,{...clip,keep},options)<=keepLimit(clip,options,playedLength(words,clip,options)))clip={...clip,keep};}
  const edl=clockEdl(buildClipEdl(words,clip,words.length?options:{...options,keepPauses:true},{silences:job.silences||[]}));
  if(!edl.some(isMain))throw new Error('This clip has no spoken words to export');
  const mapped=retimeWords(words,edl),retimed=mapped.map(w=>({...w,start:Math.max(0,w.start+options.captionOffsetMs/1000),end:Math.max(.01,w.end+options.captionOffsetMs/1000)})),duration=edl.at(-1).outputEnd;const clips=path.join(folder,'clips'),exports=path.join(folder,'exports');fs.mkdirSync(clips,{recursive:true});fs.mkdirSync(exports,{recursive:true});
