@@ -34,6 +34,7 @@ const store={get<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(ke
 const cleanSegs=(v:unknown):Seg[]=>Array.isArray(v)?v.filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start):[];
 function loadDraft(id:string):Seg[]{return cleanSegs(store.get<unknown>(`openclip-cut-${id}`,[]));}
 const hasOldDraft=(id:string)=>{try{return !!(localStorage.getItem(`openclip-cut-${id}`)||localStorage.getItem(`openclip-cut-look-${id}`));}catch{return false;}};
+const OPENING='Still opening this cut’s saved draft. Try again in a moment.';
 function loadLook(job:Job,saved?:Partial<Look>|null):Look{const v=saved||store.get<Partial<Look>>(`openclip-cut-look-${job.id}`,{});const format:Format=v.format==='video'||v.format==='shorts'?v.format:job.options.outputFormat==='video'?'video':'shorts';
  return {format,framing:['fill','fit','split'].includes(String(v.framing))?v.framing as Framing:format==='video'?'fit':'fill',layouts:{shorts:sameShapeLayout(v.layouts?.shorts)?v.layouts!.shorts:null,video:sameShapeLayout(v.layouts?.video)?v.layouts!.video:null},texts:Array.isArray(v.texts)?v.texts.filter(t=>t&&typeof t.text==='string'):[],captions:capState(v.captions)};}
 const mb=(n?:number)=>n?`${(n/1e6).toFixed(n>1e8?0:1)} MB`:'';
@@ -110,26 +111,32 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  // made while a save is on the way stays unsaved until the next save lands.
  const [saveState,setSaveState]=useState<{state:'loading'|'saved'|'unsaved'|'saving'|'failed';at:string|null;error?:string}>({state:'loading',at:null});
  const draftNow=useRef({segs,look});draftNow.current={segs,look};
- const version=useRef(0),savedVersion=useRef(0),saveTimer=useRef<number|undefined>(undefined);
+ // "loaded": the saved draft has arrived. Until then nothing is saved and the parts and look can't change, so a quick edit
+ // made on browser storage's copy can never be saved over the project's draft.
+ const version=useRef(0),savedVersion=useRef(0),saveTimer=useRef<number|undefined>(undefined),loaded=useRef(false);
  const draftUrl=`/api/jobs/${job.id}/cut-draft`,draftBody=()=>JSON.stringify({segments:draftNow.current.segs,look:draftNow.current.look});
- async function saveNow(){window.clearTimeout(saveTimer.current);const v=version.current;if(v===savedVersion.current)return;setSaveState(s=>({...s,state:'saving'}));
+ async function saveNow(){window.clearTimeout(saveTimer.current);const v=version.current;if(!loaded.current||v===savedVersion.current)return;setSaveState(s=>({...s,state:'saving'}));
   try{const r=await call<{savedAt:string}>(draftUrl,{method:'PUT',body:draftBody()});savedVersion.current=Math.max(savedVersion.current,v);
    setSaveState(s=>version.current===v?{state:'saved',at:r.savedAt}:{...s,state:'unsaved'});}
   catch(e){setSaveState(s=>({...s,state:'failed',error:(e as Error).message}));}}
  const changed=()=>{version.current++;setSaveState(s=>s.state==='loading'?s:{...s,state:'unsaved'});window.clearTimeout(saveTimer.current);saveTimer.current=window.setTimeout(()=>{void saveNow();},800);};
- const setSegs=(next:Seg[])=>{setSegsRaw(next);changed();};
- const setLook=(patch:Partial<Look>)=>{setLookRaw(old=>({...old,...patch}));changed();};
- // The saved draft replaces what browser storage had, unless the person already changed something. A draft that only
- // browser storage has (from before drafts were saved with the project) is saved over once.
- useEffect(()=>{let live=true;call<{segments:unknown;look:Partial<Look>|null;savedAt:string|null}>(draftUrl).then(d=>{if(!live)return;
-   if(version.current>0){setSaveState({state:'unsaved',at:d.savedAt});return;}
+ const opening=()=>{if(loaded.current)return false;setError(OPENING);return true;};
+ const setSegs=(next:Seg[])=>{if(opening())return;setSegsRaw(next);changed();};
+ const setLook=(patch:Partial<Look>)=>{if(opening())return;setLookRaw(old=>({...old,...patch}));changed();};
+ // The saved draft replaces what browser storage had. A draft that only browser storage has (from before drafts were
+ // saved with the project) is saved over once. If the draft can't be read, editing goes on and saves as usual.
+ useEffect(()=>{let live=true;loaded.current=false;call<{segments:unknown;look:Partial<Look>|null;savedAt:string|null}>(draftUrl).then(d=>{if(!live)return;
+   loaded.current=true;setError(e=>e===OPENING?'':e);
    if(d.savedAt){setSegsRaw(cleanSegs(d.segments));setLookRaw(loadLook(job,d.look));setSaveState({state:'saved',at:d.savedAt});}
    else if(hasOldDraft(job.id)){version.current++;setSaveState({state:'unsaved',at:null});void saveNow();}else setSaveState({state:'saved',at:null});})
-  .catch(e=>{if(live)setSaveState({state:'failed',at:null,error:(e as Error).message});});return()=>{live=false;};},[job.id]);
- // Leaving the cutter, or closing the tab, sends an unsaved change on its way.
- useEffect(()=>{const flush=()=>{if(version.current===savedVersion.current)return;window.clearTimeout(saveTimer.current);savedVersion.current=version.current;
-   fetch(draftUrl,{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:draftBody()}).catch(()=>{});};
-  window.addEventListener('pagehide',flush);return()=>{window.removeEventListener('pagehide',flush);flush();};},[draftUrl]);
+  .catch(e=>{if(!live)return;loaded.current=true;setError(x=>x===OPENING?'':x);setSaveState({state:'failed',at:null,error:(e as Error).message});});return()=>{live=false;};},[job.id]);
+ // Leaving the cutter, or closing the tab, sends an unsaved change on its way; it counts as saved once the server says so.
+ // Leaving sends an ordinary request (the app stays open). Closing the tab needs keepalive, which browsers refuse
+ // over 64 KB, so a bigger draft goes as an ordinary request and gets as far as the closing tab allows.
+ useEffect(()=>{const flush=(closing:boolean)=>{const v=version.current;if(!loaded.current||v===savedVersion.current)return;window.clearTimeout(saveTimer.current);
+   const body=draftBody(),keepalive=closing&&new Blob([body]).size<60_000;
+   fetch(draftUrl,{method:'PUT',keepalive,headers:{'Content-Type':'application/json'},body}).then(r=>{if(r.ok)savedVersion.current=Math.max(savedVersion.current,v);}).catch(()=>{});};
+  const close=()=>flush(true);window.addEventListener('pagehide',close);return()=>{window.removeEventListener('pagehide',close);flush(false);};},[draftUrl]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();void saveNow();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
  const setLayout=(next:Layout)=>setLook({layouts:{...look.layouts,[format]:next}});
  const setTexts=(next:TextItem[])=>setLook({texts:next});
