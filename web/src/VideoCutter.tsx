@@ -183,8 +183,9 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(Math.max(0,Math.min(duration,cur()+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))));}};
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
  // Live preview: redraw every animation frame from the source video, with the text on top.
+ const edgesNow=useRef(()=>{});
  const latest=useRef({framing,layout,texts,format,captions,capGroups});latest.current={framing,layout,texts,format,captions,capGroups};
- useEffect(()=>{let frame=0,lastBounds='',lastPreview='',previewDrawnAt=0,lastScene:typeof latest.current|null=null,lastSample='',sampleDrawnAt=0,sampleCanvas:HTMLCanvasElement|null=null;const draw=(now:number)=>{frame=requestAnimationFrame(draw);const c=canvas.current,v=video.current;if(!c||!v)return;const s=latest.current;
+ useEffect(()=>{let frame=0,lastBounds='',lastPreview='',previewDrawnAt=0,lastScene:typeof latest.current|null=null,lastSample='',sampleDrawnAt=0,sampleCanvas:HTMLCanvasElement|null=null;const draw=(now:number)=>{frame=requestAnimationFrame(draw);edgesNow.current();const c=canvas.current,v=video.current;if(!c||!v)return;const s=latest.current;
   if(pendingSeek.current&&v.readyState<2)return;
   const frameKey=[v.currentSrc,v.currentTime,v.readyState,c.width,c.height].join('|');
   if(s!==lastScene||frameKey!==lastPreview||now-previewDrawnAt>250){const ctx=c.getContext('2d');if(!ctx)return;ctx.imageSmoothingQuality='high';
@@ -212,10 +213,15 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  function add(seg:Seg){const s={start:round(Math.max(0,seg.start)),end:round(Math.min(duration,seg.end))};if(s.end-s.start<.5){setError('A part must be at least half a second long.');return;}setError('');setSegs([...segs,s]);}
  function endHere(){if(!video.current)return;const now=round(cur());if(markIn===null){setError('Press I (or Mark start) first, then O at the end of the part.');return;}add({start:Math.min(markIn,now),end:Math.max(markIn,now)});setMarkIn(null);}
  function playList(list:Seg[]){if(!video.current||!list.length)return;queue.current={list,i:0};go(list[0].start,true);}
- function onTime(){const v=video.current;if(!v||pendingSeek.current)return;const now=cur();setT(now);const q=queue.current,part=q?.list[q.i];
-  if(q&&part&&now>=part.end-.03){q.i++;const next=q.list[q.i];if(next)go(next.start,true);else{v.pause();queue.current=null;}return;}
-  // Leaving a full-quality part: carry on in the light copy (or the next part). Entering one while playing: switch up.
-  const at=srcRef.current;if(at&&now>=at.end-.4)go(now);else if(proxy&&!v.paused){const best=covering(now);if(best&&(!at||short(best)>short(at)))go(now,true);}}
+ // End of a part, or of a full-quality section (carry on in the light copy or the next part). Also checked on every
+ // animation frame while playing: timeupdate comes about 4 times a second, which is half a second of video at 2x.
+ function edges(v:HTMLVideoElement,now:number){const q=queue.current,part=q?.list[q.i];
+  if(q&&part&&now>=part.end-.03){q.i++;const next=q.list[q.i];if(next)go(next.start,true);else{v.pause();queue.current=null;}return true;}
+  const at=srcRef.current;if(at&&now>=at.end-.4){go(now);return true;}return false;}
+ edgesNow.current=()=>{const v=video.current;if(v&&!v.paused&&!pendingSeek.current)edges(v,cur());};
+ function onTime(){const v=video.current;if(!v||pendingSeek.current)return;const now=cur();setT(now);if(edges(v,now))return;
+  // Entering a full-quality part while playing: switch up.
+  const at=srcRef.current;if(proxy&&!v.paused){const best=covering(now);if(best&&(!at||short(best)>short(at)))go(now,true);}}
  const update=(i:number,patch:Partial<Seg>)=>setSegs(segs.map((s,k)=>k===i?{...s,...patch}:s));
  const move=(i:number,d:number)=>{const k=i+d;if(k<0||k>=segs.length)return;const next=[...segs];[next[i],next[k]]=[next[k],next[i]];setSegs(next);};
  const timeAt=(x:number)=>{const r=strip.current!.getBoundingClientRect();return Math.max(0,Math.min(duration,v0+(x-r.left)/r.width*span));};
