@@ -26,6 +26,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputBaseFilename=Vyrlo-Setup-{#AppVersion}
 SetupIconFile=vyrlo.ico
+; The licence terms page. Silent installs (in-app updates) skip it: the user accepted the terms when first installing.
+LicenseFile={#Stage}\LICENSE
 UninstallDisplayIcon={app}\vyrlo.ico
 UninstallDisplayName=Vyrlo
 Compression=lzma2/max
