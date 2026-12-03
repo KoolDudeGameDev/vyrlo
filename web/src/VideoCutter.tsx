@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,Upload,CalendarPlus,LayoutPanelTop,Maximize,Columns2,Save} from 'lucide-react';
-import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';import VolumeControl from './ui/VolumeControl';
+import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';import VolumeControl,{applyPlayerPrefs,muteToggle,setPlayerPrefs,usePlayerPrefs} from './ui/VolumeControl';import {SPEEDS} from './playerPrefs.mjs';
 import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
 import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} from './cutCaptions.mjs';
@@ -82,6 +82,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  const postPicker=useRef<HTMLDialogElement>(null);
  const [postChoice,setPostChoice]=useState<Cut|null>(null),[preparingTikTok,setPreparingTikTok]=useState(false);
  useEffect(()=>{if(postChoice&&!postPicker.current?.open)postPicker.current?.showModal();},[postChoice]);
+ const speed=usePlayerPrefs().speed;
  const duration=job.metadata?.duration||0,video=useRef<HTMLVideoElement>(null),strip=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),drag=useRef<number|null>(null),queue=useRef<{list:Seg[];i:number}|null>(null);
  const [segs,setSegsRaw]=useState<Seg[]>(()=>loadDraft(job.id)),[markIn,setMarkIn]=useState<number|null>(null),[t,setT]=useState(0),[playing,setPlaying]=useState(false);
  const [data,setData]=useState<Timeline|null>(null),[timelineNote,setTimelineNote]=useState(''),[view,setView]=useState<[number,number]|null>(null),[pick,setPick]=useState<[number,number]|null>(null);
@@ -174,9 +175,11 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  // Cuts render in the background: keep the project fresh until they finish (the live connection also pushes updates).
  const rendering=(job.cuts||[]).some(c=>c.status==='rendering');
  useEffect(()=>{if(!rendering)return;const timer=setInterval(()=>{call<Job>(`/api/jobs/${job.id}`).then(onChanged).catch(()=>{});},2000);return()=>clearInterval(timer);},[rendering,job.id]);
- // Keyboard: space plays, I marks the start, O adds the part from the mark to the playhead.
+ // Playback speed (1×, 1.5×, 2×) is only for watching; a new source load resets it, so onLoadedMetadata puts it back.
+ useEffect(()=>{const v=video.current;if(v){v.defaultPlaybackRate=speed;v.playbackRate=speed;}},[speed]);
+ // Keyboard: space plays, I marks the start, O adds the part from the mark to the playhead, M mutes.
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(isTyping(e.target)||e.ctrlKey||e.metaKey||e.altKey||(e.target as HTMLElement)?.closest?.('.cut-box, .cut-camera-sample'))return;const v=video.current;if(!v)return;const k=e.key.toLowerCase();
-  if(e.key===' '){e.preventDefault();if(v.paused)v.play().catch(()=>{});else v.pause();}else if(k==='i')setMarkIn(round(cur()));else if(k==='o')endHere();
+  if(e.key===' '){e.preventDefault();if(v.paused)v.play().catch(()=>{});else v.pause();}else if(k==='i')setMarkIn(round(cur()));else if(k==='o')endHere();else if(k==='m'){e.preventDefault();muteToggle();}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(Math.max(0,Math.min(duration,cur()+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))));}};
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
  // Live preview: redraw every animation frame from the source video, with the text on top.
@@ -268,7 +271,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
    <div className="cutter-left">
    <div className="cutter-player">
     <div className="cutter-video" style={{aspectRatio:String(aspect),width:`min(100%, calc(62vh * ${aspect.toFixed(4)}))`}}>
-     <video ref={video} src={src?.url||job.sourceUrl} preload="auto" playsInline onLoadedMetadata={e=>{const v=e.currentTarget;if(v.videoWidth&&v.videoHeight)setSize([v.videoWidth,v.videoHeight]);const p=pendingSeek.current;if(p){pendingSeek.current=null;v.currentTime=Math.max(0,p.t-(srcRef.current?.start||0));if(p.play)v.play().catch(()=>{});}}} onError={recoverPreview} onTimeUpdate={onTime} onPlay={()=>setPlaying(true)} onPause={()=>{setPlaying(false);maybeSharpen();}} onSeeked={maybeSharpen} onCanPlay={maybeSharpen} onClick={e=>{const v=e.currentTarget;if(v.paused)v.play().catch(()=>{});else v.pause();}}/>
+     <video ref={video} src={src?.url||job.sourceUrl} preload="auto" playsInline onLoadedMetadata={e=>{const v=e.currentTarget;applyPlayerPrefs(v,true);if(v.videoWidth&&v.videoHeight)setSize([v.videoWidth,v.videoHeight]);const p=pendingSeek.current;if(p){pendingSeek.current=null;v.currentTime=Math.max(0,p.t-(srcRef.current?.start||0));if(p.play)v.play().catch(()=>{});}}} onError={recoverPreview} onTimeUpdate={onTime} onPlay={()=>setPlaying(true)} onPause={()=>{setPlaying(false);maybeSharpen();}} onSeeked={maybeSharpen} onCanPlay={maybeSharpen} onClick={e=>{const v=e.currentTarget;if(v.paused)v.play().catch(()=>{});else v.pause();}}/>
      <span className={`cut-quality-badge ${src||!proxy?'hd':''}`}>{src?`Source section · ${short(src)}p`:proxy?`Light copy · ${Math.min(sw,sh)}p`:`${Math.min(sw,sh)}p`}</span>
      {split&&<div className="cut-box-layer">
       <CutBox box={layout.game} tone="game" label="Gameplay" ratio={gameRatio} lines={[0,.5,1]} selected={selected==='game'} onSelect={()=>setSelected('game')} onChange={b=>setLayout({...layout,game:b})}/>
@@ -278,6 +281,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
     {split&&<p className="cutter-hint"><span className="swatch cam"/>Pink is the camera, <span className="swatch game"/>green is the gameplay. Drag a box to move it, drag a corner to resize. Each box keeps the shape of its panel in the preview.</p>}
     <div className="cutter-controls">
      <button type="button" className="secondary" onClick={()=>{const v=video.current;if(!v)return;queue.current=null;if(v.paused)v.play().catch(()=>{});else v.pause();}}>{playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}</button>
+     <span className="live-mode speed-switch" role="radiogroup" aria-label="Playback speed">{SPEEDS.map(s=><button type="button" role="radio" key={s} aria-checked={speed===s} className={speed===s?'chosen':''} title="Playback speed, only while watching" onClick={()=>setPlayerPrefs({speed:s})}>{s}×</button>)}</span>
      <span className="cutter-clock" aria-live="off">{clock(t)} / {clock(duration)}</span>
      <VolumeControl video={video}/>
      <button type="button" className="secondary" title="Shortcut: I" onClick={()=>setMarkIn(round(cur()))}>Mark start (I)</button>
