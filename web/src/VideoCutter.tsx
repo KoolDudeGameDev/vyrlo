@@ -34,7 +34,7 @@ const store={get<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(ke
 const cleanSegs=(v:unknown):Seg[]=>Array.isArray(v)?v.filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start):[];
 function loadDraft(id:string):Seg[]{return cleanSegs(store.get<unknown>(`openclip-cut-${id}`,[]));}
 const hasOldDraft=(id:string)=>{try{return !!(localStorage.getItem(`openclip-cut-${id}`)||localStorage.getItem(`openclip-cut-look-${id}`));}catch{return false;}};
-const OPENING='Still opening this cut’s saved draft. Try again in a moment.';
+const OPENING='Still opening this cut’s saved draft. Try again in a moment.',UNOPENED='This cut’s saved draft didn’t open. Press Retry, then make your change.';
 function loadLook(job:Job,saved?:Partial<Look>|null):Look{const v=saved||store.get<Partial<Look>>(`openclip-cut-look-${job.id}`,{});const format:Format=v.format==='video'||v.format==='shorts'?v.format:job.options.outputFormat==='video'?'video':'shorts';
  return {format,framing:['fill','fit','split'].includes(String(v.framing))?v.framing as Framing:format==='video'?'fit':'fill',layouts:{shorts:sameShapeLayout(v.layouts?.shorts)?v.layouts!.shorts:null,video:sameShapeLayout(v.layouts?.video)?v.layouts!.video:null},texts:Array.isArray(v.texts)?v.texts.filter(t=>t&&typeof t.text==='string'):[],captions:capState(v.captions)};}
 const mb=(n?:number)=>n?`${(n/1e6).toFixed(n>1e8?0:1)} MB`:'';
@@ -109,7 +109,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  const {format,framing,texts}=look,captions=look.captions||capState(null),[sw,sh]=size,out=OUTPUT[format],layout:Layout=(look.layouts[format]||defaultLayout(format,sw,sh)) as Layout,split=framing==='split';
  // Saving: every change saves itself a moment later, and Save (Ctrl+S) saves now. "version" counts changes, so a change
  // made while a save is on the way stays unsaved until the next save lands.
- const [saveState,setSaveState]=useState<{state:'loading'|'saved'|'unsaved'|'saving'|'failed';at:string|null;error?:string}>({state:'loading',at:null});
+ const [saveState,setSaveState]=useState<{state:'loading'|'unopened'|'saved'|'unsaved'|'saving'|'failed';at:string|null;error?:string}>({state:'loading',at:null});
+ const [openTry,setOpenTry]=useState(0);
  const draftNow=useRef({segs,look});draftNow.current={segs,look};
  // "loaded": the saved draft has arrived. Until then nothing is saved and the parts and look can't change, so a quick edit
  // made on browser storage's copy can never be saved over the project's draft.
@@ -120,16 +121,19 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
    setSaveState(s=>version.current===v?{state:'saved',at:r.savedAt}:{...s,state:'unsaved'});}
   catch(e){setSaveState(s=>({...s,state:'failed',error:(e as Error).message}));}}
  const changed=()=>{version.current++;setSaveState(s=>s.state==='loading'?s:{...s,state:'unsaved'});window.clearTimeout(saveTimer.current);saveTimer.current=window.setTimeout(()=>{void saveNow();},800);};
- const opening=()=>{if(loaded.current)return false;setError(OPENING);return true;};
+ const opening=()=>{if(loaded.current)return false;setError(saveState.state==='unopened'?UNOPENED:OPENING);return true;};
  const setSegs=(next:Seg[])=>{if(opening())return;setSegsRaw(next);changed();};
  const setLook=(patch:Partial<Look>)=>{if(opening())return;setLookRaw(old=>({...old,...patch}));changed();};
  // The saved draft replaces what browser storage had. A draft that only browser storage has (from before drafts were
- // saved with the project) is saved over once. If the draft can't be read, editing goes on and saves as usual.
- useEffect(()=>{let live=true;loaded.current=false;call<{segments:unknown;look:Partial<Look>|null;savedAt:string|null}>(draftUrl).then(d=>{if(!live)return;
-   loaded.current=true;setError(e=>e===OPENING?'':e);
+ // saved with the project) is saved over once. If the draft can't be read (or takes over 15 s), editing stays locked
+ // until Retry opens it: browser storage's copy is old, and saving it would overwrite the real draft.
+ useEffect(()=>{let live=true;loaded.current=false;setSaveState({state:'loading',at:null});
+  call<{segments:unknown;look:Partial<Look>|null;savedAt:string|null}>(draftUrl,{signal:AbortSignal.timeout(15_000)}).then(d=>{if(!live)return;
+   loaded.current=true;setError(e=>e===OPENING||e===UNOPENED?'':e);
    if(d.savedAt){setSegsRaw(cleanSegs(d.segments));setLookRaw(loadLook(job,d.look));setSaveState({state:'saved',at:d.savedAt});}
    else if(hasOldDraft(job.id)){version.current++;setSaveState({state:'unsaved',at:null});void saveNow();}else setSaveState({state:'saved',at:null});})
-  .catch(e=>{if(!live)return;loaded.current=true;setError(x=>x===OPENING?'':x);setSaveState({state:'failed',at:null,error:(e as Error).message});});return()=>{live=false;};},[job.id]);
+  .catch(e=>{if(!live)return;setError(x=>x===OPENING?'':x);
+   setSaveState({state:'unopened',at:null,error:(e as Error).name==='TimeoutError'?'the app server took too long to answer':(e as Error).message});});return()=>{live=false;};},[job.id,openTry]);
  // Leaving the cutter, or closing the tab, sends an unsaved change on its way; it counts as saved once the server says so.
  // Leaving sends an ordinary request (the app stays open). Closing the tab needs keepalive, which browsers refuse
  // over 64 KB, so a bigger draft goes as an ordinary request and gets as far as the closing tab allows.
@@ -270,12 +274,13 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
   <div className="cutter-head"><div><h1 id="cutter-title">Video cutter</h1></div>
    <div className="cutter-head-end">
    <div className="cutter-save">
-    <button type="button" className="secondary" aria-keyshortcuts="Control+S" aria-disabled={saveState.state!=='unsaved'&&saveState.state!=='failed'}
-     title={saveState.state==='saved'?(saveState.at?`All changes saved · ${new Date(saveState.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Nothing to save yet'):'Save the parts and look of this cut (Ctrl+S)'}
-     onClick={()=>{if(saveState.state==='unsaved'||saveState.state==='failed')void saveNow();}}>
+    <button type="button" className="secondary" aria-keyshortcuts="Control+S" aria-disabled={!['unsaved','failed','unopened'].includes(saveState.state)}
+     title={saveState.state==='saved'?(saveState.at?`All changes saved · ${new Date(saveState.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Nothing to save yet'):saveState.state==='unopened'?'Try opening this cut’s saved draft again':'Save the parts and look of this cut (Ctrl+S)'}
+     onClick={()=>{if(saveState.state==='unopened')setOpenTry(n=>n+1);else if(saveState.state==='unsaved'||saveState.state==='failed')void saveNow();}}>
      {saveState.state==='saving'||saveState.state==='loading'?<Loader2 className="spin" size={15}/>:saveState.state==='saved'?<Check size={15}/>:<Save size={15}/>}
-     {saveState.state==='saving'?'Saving…':saveState.state==='saved'?'Saved':saveState.state==='loading'?'Opening…':'Save'}</button>
+     {saveState.state==='saving'?'Saving…':saveState.state==='saved'?'Saved':saveState.state==='loading'?'Opening…':saveState.state==='unopened'?'Retry':'Save'}</button>
     {saveState.state==='failed'&&<small role="alert">Not saved: {saveState.error}</small>}
+    {saveState.state==='unopened'&&<small role="alert">The saved draft didn’t open: {saveState.error}</small>}
    </div>
    <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {clock(j.metadata?.duration||0)}</option>)}</select></label></div></div>
   {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({job.stage}). You can mark parts now; exporting unlocks when it finishes.</p>}
