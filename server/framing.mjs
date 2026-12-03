@@ -14,22 +14,32 @@ export function smoothFaceTrack(samples,{fraction=.316,window=.9,deadZone=.18,ma
  const filled=list.map(p=>{if(Number.isFinite(p.rawX))return {...p,target:p.rawX};const before=[...seen].reverse().find(s=>s.time<=p.time),after=seen.find(s=>s.time>=p.time);
   const near=[before,after].filter(Boolean).sort((a,b)=>Math.abs(a.time-p.time)-Math.abs(b.time-p.time))[0];
   if(Math.abs(near.time-p.time)<=2||!before||!after)return {...p,target:near.rawX};return {...p,target:before.rawX+(after.rawX-before.rawX)*(p.time-before.time)/Math.max(.001,after.time-before.time)};});
+ // A jump wider than the crop is another subject (two cams in a reaction stream): smooth each side on its own, so the
+ // shot after the cut is framed as it settles instead of as a blend of both cams.
+ let part=0;const parts=filled.map((p,i)=>i&&Math.abs(p.target-filled[i-1].target)>fraction?++part:part);
  // Centred (non-causal) weighted average: no lag behind the subject.
- const smooth=filled.map(p=>{let sum=0,weight=0;for(const q of filled){const d=Math.abs(q.time-p.time);if(d>window)continue;const w=(1-d/window)*(Number.isFinite(q.rawX)?1:.35);sum+=q.target*w;weight+=w;}return weight?sum/weight:p.target;});
- // Dead zone: hold the shot until the subject drifts a meaningful share of the crop away.
- const held=[];for(const c of smooth){const prev=held.at(-1);held.push(prev===undefined||Math.abs(c-prev)>fraction*deadZone?c:prev);}
+ const smooth=filled.map((p,i)=>{let sum=0,weight=0;filled.forEach((q,j)=>{const d=Math.abs(q.time-p.time);if(d>window||parts[j]!==parts[i])return;const w=(1-d/window)*(Number.isFinite(q.rawX)?1:.35);sum+=q.target*w;weight+=w;});return weight?sum/weight:p.target;});
+ // Dead zone: hold the shot until the subject drifts a meaningful share of the crop away (a new subject always moves it).
+ const held=[];smooth.forEach((c,i)=>{const prev=held.at(-1);held.push(prev===undefined||parts[i]!==parts[i-1]||Math.abs(c-prev)>fraction*deadZone?c:prev);});
  // Hard rule: a detected face box always fits inside the crop (centre on it when it is wider than the crop).
  return filled.map((p,i)=>{let c=held[i];if(Number.isFinite(p.left)&&Number.isFinite(p.right)){const lo=p.right-half+margin*fraction,hi=p.left+half-margin*fraction;c=lo>hi?(p.left+p.right)/2:Math.max(lo,Math.min(hi,c));}
   return {...p,centerX:clamp(Math.max(half,Math.min(1-half,c)))};});
 }
 export function mapFaceTrack(samples,edl,{fraction}={}){
  const prepared=fraction?smoothFaceTrack(samples,{fraction}):samples;
- const source=prepared.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.centerX)).sort((a,b)=>a.time-b.time);if(!source.length)return [];
+ const sorted=prepared.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.centerX)).sort((a,b)=>a.time-b.time);if(!sorted.length)return [];
+ // A jump wider than the crop is a switch to another subject (two cams in a reaction stream): hold, then cut in one frame.
+ // A straight line between samples slid across the frame instead and showed a cam cut in half for about half a second.
+ const jump=fraction??.3,source=[];for(const p of sorted){const prev=source.at(-1);
+  if(prev&&Math.abs(p.centerX-prev.centerX)>jump){if(p.time-1/30>prev.time)source.push({time:p.time-1/30,centerX:prev.centerX,cut:true});source.push({...p,cut:true});}else source.push(p);}
  const valueAt=t=>{let a=source[0],b=source.at(-1);for(let i=0;i<source.length-1;i++)if(t>=source[i].time&&t<=source[i+1].time){a=source[i];b=source[i+1];break;}if(t<=source[0].time)return clamp(source[0].centerX);if(t>=source.at(-1).time)return clamp(source.at(-1).centerX);return clamp(a.centerX+(b.centerX-a.centerX)*(t-a.time)/Math.max(.001,b.time-a.time));};
- const points=[];for(const e of edl){points.push({time:e.outputStart,centerX:valueAt(e.start)});for(const p of source)if(p.time>e.start&&p.time<e.end)points.push({time:e.outputStart+(p.time-e.start)/(e.speed||1),centerX:clamp(p.centerX)});points.push({time:e.outputEnd,centerX:valueAt(e.end)});}
+ const points=[];for(const e of edl){points.push({time:e.outputStart,centerX:valueAt(e.start)});for(const p of source)if(p.time>e.start&&p.time<e.end)points.push({time:e.outputStart+(p.time-e.start)/(e.speed||1),centerX:clamp(p.centerX),...(p.cut?{cut:true}:{})});points.push({time:e.outputEnd,centerX:valueAt(e.end)});}
  // Keep a manageable finite filter expression and preserve hard EDL boundaries.
  const unique=[];for(const p of points){if(unique.length&&Math.abs(p.time-unique.at(-1).time)<.001)unique[unique.length-1]=p;else unique.push(p);}
- if(unique.length<=121)return unique;const sampled=[unique[0]];for(let i=1;i<120;i++)sampled.push(unique[Math.round(i*(unique.length-1)/120)]);sampled.push(unique.at(-1));return sampled;
+ if(unique.length<=121)return unique;
+ // Thinned to about 121 points, always keeping both points of each cut.
+ const keep=new Set([0,unique.length-1]);for(let i=1;i<120;i++)keep.add(Math.round(i*(unique.length-1)/120));unique.forEach((p,i)=>{if(p.cut)keep.add(i);});
+ return [...keep].sort((a,b)=>a-b).map(i=>unique[i]);
 }
 // Piecewise-linear path as a balanced if() tree: ffmpeg rejects expressions nested ~90 deep, a chain of 120 points would be.
 export function cropCenterExpression(track){const pts=track.filter((p,i)=>i===0||p.time>track[i-1].time);if(!pts.length)return '0.5';if(pts.length===1)return pts[0].centerX.toFixed(5);
