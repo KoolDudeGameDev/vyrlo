@@ -1,5 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';import {randomUUID,createHash} from 'node:crypto';import {uploadBody} from './youtube.mjs';
-import {writeJsonAtomic} from './atomic.mjs';
+import {writeJsonAtomic} from './atomic.mjs';import {toStored,fromStored,mapPaths} from './stored-paths.mjs';
 const complete=p=>!!p.videoId;
 const pad=n=>String(n).padStart(2,'0');
 /** Spread posts over release slots: each day gets the given clock times (local to the UTC offset), skipping slots in the past. */
@@ -30,9 +30,9 @@ export function validatePost(input,media,{existing=false,now}={}){
 export class PostingQueue{
  constructor({root,youtube}){this.root=root;this.youtube=youtube;this.active=false;this.controller=null;fs.mkdirSync(root,{recursive:true});for(const p of this.list())if(p.state==='uploading')this.save({...p,state:'needs-retry',error:'App stopped during upload. Retry reconciles the saved session.'});}
  folder(id){if(!/^[a-f0-9-]{36}$/.test(id))throw new Error('Invalid post ID');return path.join(this.root,id);}
- get(id){return JSON.parse(fs.readFileSync(path.join(this.folder(id),'post.json'),'utf8'));}
+ get(id){return mapPaths(JSON.parse(fs.readFileSync(path.join(this.folder(id),'post.json'),'utf8')),['file'],p=>fromStored(this.root,p));}
  list(){return fs.readdirSync(this.root).filter(n=>/^[a-f0-9-]{36}$/.test(n)&&fs.existsSync(path.join(this.root,n,'post.json'))).map(n=>this.get(n)).sort((a,b)=>(a.settings.publishAt||a.createdAt).localeCompare(b.settings.publishAt||b.createdAt));}
- save(p){const file=path.join(this.folder(p.id),'post.json');writeJsonAtomic(file,{...p,updatedAt:new Date().toISOString()});return this.get(p.id);}
+ save(p){const file=path.join(this.folder(p.id),'post.json');writeJsonAtomic(file,mapPaths({...p,updatedAt:new Date().toISOString()},['file'],f=>toStored(this.root,f)));return this.get(p.id);}
  public(p){const {file,...safe}=p;return {...safe,locked:fs.existsSync(path.join(this.folder(p.id),'upload.json'))||p.state==='uploading'||complete(p)};}
  create(file,media,input){const data=validatePost(input,media);const source=input.source&&typeof input.source.jobId==='string'&&typeof input.source.clipId==='string'?{jobId:input.source.jobId,clipId:input.source.clipId,videoMtime:fs.statSync(file).mtimeMs}:undefined;const id=randomUUID();fs.mkdirSync(this.folder(id));const snapshot=path.join(this.folder(id),'video.mp4');try{const disk=fs.statfsSync(this.root);if(disk.bavail*disk.bsize<fs.statSync(file).size+512*1024**2)throw new Error('Not enough free space for a finished-video snapshot');fs.copyFileSync(file,snapshot);return this.save({id,...data,...(source?{source}:{}),file:snapshot,media,state:'draft',createdAt:new Date().toISOString()});}catch(error){fs.rmSync(this.folder(id),{recursive:true,force:true});throw error;}}
  thumbnailFile(id){return path.join(this.folder(id),'thumbnail.jpg');}

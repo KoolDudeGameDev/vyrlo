@@ -1,13 +1,15 @@
 import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import {EventEmitter} from 'node:events';import {WORK} from './config.mjs';import {validateOptions} from './options.mjs';
-import {writeJsonAtomic,replaceFile} from './atomic.mjs';import {EDIT_TEMPLATES} from './templates.mjs';import {creatorOf} from './creators.mjs';
+import {writeJsonAtomic,replaceFile} from './atomic.mjs';import {EDIT_TEMPLATES} from './templates.mjs';import {creatorOf} from './creators.mjs';import {toStored,fromStored,mapPaths} from './stored-paths.mjs';
 // Moment shapes of the templates that pick their own kind of moment, so the web app checks lengths the same way.
+// Job fields that hold a file path (source.path too): saved relative to the work folder.
+const PATHS=['sourcePath','musicPath'];
 const MOMENTS=Object.fromEntries(EDIT_TEMPLATES.filter(t=>t.moment).map(t=>[t.id,t.moment]));
 export class JobStore extends EventEmitter{
  constructor(root=WORK){super();this.root=root;fs.mkdirSync(root,{recursive:true});this.purgeDeleted();}
  folder(id){if(!/^[a-f0-9-]{36}$/.test(id))throw new Error('Invalid job ID');return path.join(this.root,id);}
  create(source,options={}){const now=new Date().toISOString();const job={id:randomUUID(),source,options:validateOptions(options),status:'queued',stage:'queued',progress:0,message:'Waiting to start',createdAt:now,updatedAt:now,clips:[],exports:[],log:[]};fs.mkdirSync(this.folder(job.id),{recursive:true});this.save(job);return job;}
- get(id){const f=path.join(this.folder(id),'job.json');if(!fs.existsSync(f))throw new Error('Job not found');return JSON.parse(fs.readFileSync(f,'utf8'));}
- save(job){job.updatedAt=new Date().toISOString();const f=path.join(this.folder(job.id),'job.json');writeJsonAtomic(f,job);this.emit('update',job);return job;}
+ get(id){const f=path.join(this.folder(id),'job.json');if(!fs.existsSync(f))throw new Error('Job not found');return mapPaths(JSON.parse(fs.readFileSync(f,'utf8')),PATHS,p=>fromStored(this.root,p));}
+ save(job){job.updatedAt=new Date().toISOString();const f=path.join(this.folder(job.id),'job.json');writeJsonAtomic(f,mapPaths(job,PATHS,p=>toStored(this.root,p)));this.emit('update',job);return job;}
  update(id,patch){return this.save({...this.get(id),...patch});}
  exists(id){try{return fs.existsSync(path.join(this.folder(id),'job.json'));}catch{return false;}}
  /** Delete the project folder (source video, transcript, exports) from disk. The folder is first moved aside in one step,
