@@ -3,7 +3,9 @@
 const SCREENS=['posting','settings'];
 /** What a hash asks for, or null when it names nothing (the app then opens as before). */
 export function parseRoute(hash){
- const [a,b,c,d]=String(hash||'').replace(/^#\/?/,'').split('/').map(decodeURIComponent);
+ let a,b,c,d;
+ // A broken escape (a cut-off or hand-edited link) names nothing, instead of throwing during the first render.
+ try{[a,b,c,d]=String(hash||'').replace(/^#\/?/,'').split('/').map(decodeURIComponent);}catch{return null;}
  if(a==='projects')return {screen:'editor',newForm:false,activeId:null};
  if(a==='new')return {screen:'editor',newForm:true,activeId:null};
  if(a==='p'&&b)return {screen:'editor',newForm:false,activeId:b,clipId:c==='clip'&&d?d:undefined};

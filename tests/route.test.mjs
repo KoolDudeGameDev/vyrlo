@@ -8,4 +8,6 @@ test('every screen round-trips through its address',()=>{
  assert.equal(parseRoute('#/p/a1/clip/clip-3').clipId,'clip-3');
  assert.equal(routeOf({screen:'automation',builder:'new'}),'#/automation/new');
  assert.equal(parseRoute('#/automation/wf-7').builder,'wf-7');assert.equal(parseRoute('#/automation').builder,null);
+ // A broken escape names nothing instead of throwing (the app would render blank).
+ assert.equal(parseRoute('#/p/%E0%A4%A'),null);assert.equal(parseRoute('#/automation/%'),null);
 });
