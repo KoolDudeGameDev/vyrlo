@@ -57,6 +57,12 @@ export default function Automation({templates,cachedModels,onOpenJob,builder,onB
  const startNew=()=>onBuilder('new');
  // New workflow and Edit are links: a plain click opens the builder here; Ctrl, Shift or the middle button opens a second tab.
  const here=(e:{ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;altKey:boolean;button:number;preventDefault:()=>void},go:()=>void)=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();go();};
+ /** Script JSON back into the form: missing keys take the defaults; a key of the wrong type is named, so the form never reads a hole. */
+ const fromJson=(text:string):Recipe=>{const p:unknown=JSON.parse(text),isObj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!isObj(p))throw new Error('The script must be one JSON object.');
+  const merge=<T extends object>(base:T,o:Record<string,unknown>,at:string):T=>{for(const [k,b] of Object.entries(base)){const v=o[k];if(v!=null&&(Array.isArray(b)?!Array.isArray(v):typeof v!==typeof b||(isObj(b)&&!isObj(v))))throw new Error(`“${at}${k}” should be ${Array.isArray(b)?'a list':isObj(b)?'an object':`a ${typeof b}`}.`);}
+   return {...base,...Object.fromEntries(Object.entries(o).filter(([,v])=>v!=null))};};
+  const r=merge(initial,p,'');return {...r,metadata:merge(initial.metadata,isObj(p.metadata)?p.metadata:{},'metadata.'),options:merge(initial.options,isObj(p.options)?p.options:{},'options.')};};
  const startEdit=(s:Script,json=false)=>{asJson.current=json;onBuilder(s.id);};
  const closeBuilder=()=>onBuilder(null);
  const closeSetup=()=>{if(setupBusy)return;setSetupOpen(false);setClientJson('');setSetupError('');};
@@ -94,7 +100,7 @@ export default function Automation({templates,cachedModels,onOpenJob,builder,onB
   {banners}
   <div className="au-build">
    <div className="au-form">
-    {jsonMode?<section className="au-sec"><h2>Script JSON</h2><label className="script-editor"><span>Declarative script · no shell commands or API keys</span><textarea aria-label="Automation script JSON" rows={24} value={json} onChange={e=>setJson(e.target.value)}/></label><button type="button" className="btn btn-sm au-json-off" onClick={()=>{try{setRecipe(JSON.parse(json));setJsonMode(false);}catch{setError('That JSON doesn’t parse yet. Fix it, or keep editing as JSON.');}}}>Back to the form</button></section>:<>
+    {jsonMode?<section className="au-sec"><h2>Script JSON</h2><label className="script-editor"><span>Declarative script · no shell commands or API keys</span><textarea aria-label="Automation script JSON" rows={24} value={json} onChange={e=>setJson(e.target.value)}/></label><button type="button" className="btn btn-sm au-json-off" onClick={()=>{try{setRecipe(fromJson(json));setJsonMode(false);setError('');}catch(e){setError(e instanceof SyntaxError?'That JSON doesn’t parse yet. Fix it, or keep editing as JSON.':`${(e as Error).message} Fix it, or keep editing as JSON.`);}}}>Back to the form</button></section>:<>
     <section className="au-sec" aria-labelledby="au-s1"><h2 id="au-s1"><span className="au-n">1</span>Source</h2>
      <label>Workflow name<input aria-label="Workflow name" value={recipe.name} maxLength={80} onChange={e=>update({name:e.target.value})}/></label>
      <label>YouTube video or stream link<div className="url-row"><Link2 size={17}/><input aria-label="Automation source URL" type="url" value={recipe.url} placeholder="A youtube.com video, live or channel link" onChange={e=>update({url:e.target.value})}/></div></label>
