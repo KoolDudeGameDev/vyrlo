@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {formatLength,stageLabel,STAGE_NAMES} from '../web/src/logic.mjs';
+import {formatLength,stageLabel,STAGE_NAMES,failedStep} from '../web/src/logic.mjs';
 
 test('project lengths show whole seconds',()=>{
  assert.equal(formatLength(600),'10:00');assert.equal(formatLength(10840),'3:00:40');assert.equal(formatLength(59.6),'1:00');assert.equal(formatLength(NaN),'0:00');
@@ -16,4 +16,13 @@ test('every caption style has a name in the picker',()=>{
  const presets=Object.keys(JSON.parse(fs.readFileSync('presets/captions.json','utf8')));
  const line=fs.readFileSync('web/src/editor/controls.tsx','utf8').split('\n').find(l=>l.startsWith('export const CAPTION_NAMES'));
  for(const id of presets)assert.match(line,new RegExp(`(^|[{,])'?${id}'?:`),`caption style ${id} has no name`);
+});
+
+test('a failed project names the step that failed, from where its progress stopped', ()=>{
+ assert.equal(failedStep({progress:.02}),'Download failed');
+ assert.equal(failedStep({progress:.16}),'Download failed');assert.equal(failedStep({progress:.18}),'Audio failed');
+ assert.equal(failedStep({progress:.31}),'Transcription failed');
+ assert.equal(failedStep({progress:.56}),'Finding clips failed');
+ assert.equal(failedStep({progress:.8}),'Editing failed');
+ assert.equal(failedStep({}),'Failed');
 });

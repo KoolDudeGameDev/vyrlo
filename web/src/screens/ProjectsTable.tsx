@@ -1,18 +1,19 @@
 // All projects as a table under the new-project form. Columns have fixed widths so nothing shifts while one renders.
 import {useState} from 'react';
-import {Sparkles,X,Trash2} from 'lucide-react';
+import {Sparkles,X,Trash2,Clock,Loader2,CircleAlert,CircleStop,Check,type LucideIcon} from 'lucide-react';
 import type {Job} from '../types';
-import {formatLength,stageLabel} from '../logic.mjs';
+import {formatLength,stageLabel,failedStep} from '../logic.mjs';
 import {CreatorAvatar,creatorName} from '../CreatorPhoto';
 import {useAi,openAiSettings} from '../ui/ai';
 import {confirmAction} from '../ui/Confirm';
 
 const SOURCE:Record<string,string>={youtube:'YouTube',twitch:'Twitch',kick:'Kick',upload:'File'};
 const working=(j:Job)=>['queued','running','exporting'].includes(j.status);
-function state(j:Job):[string,string]{
- if(j.status==='queued')return ['Queued','muted'];if(working(j))return [`${stageLabel(j.stage)} · ${Math.round(j.progress*100)}%`,'roll'];
- if(j.status==='failed')return ['Needs attention','fail'];if(j.status==='cancelled'||j.status==='interrupted')return ['Stopped','warn'];
- return ['Done','ok'];
+/** Words plus an icon, so a state is never colour alone. */
+function state(j:Job):[string,string,LucideIcon]{
+ if(j.status==='queued')return ['Queued','muted',Clock];if(working(j))return [`${stageLabel(j.stage)} · ${Math.round(j.progress*100)}%`,'roll',Loader2];
+ if(j.status==='failed')return [failedStep(j),'fail',CircleAlert];if(j.status==='cancelled'||j.status==='interrupted')return ['Stopped','warn',CircleStop];
+ return ['Done','ok',Check];
 }
 
 /** Why a project can't be deleted right now, or '' when it can. */
@@ -25,13 +26,13 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
   <table className="ph-table">
    <colgroup><col style={{width:'24%'}}/><col/><col style={{width:'88px'}}/><col style={{width:'84px'}}/><col style={{width:'60px'}}/><col style={{width:'176px'}}/><col style={{width:'76px'}}/><col style={{width:'48px'}}/></colgroup>
    <thead><tr><th scope="col">Creator</th><th scope="col">Video</th><th scope="col">Source</th><th scope="col" className="r">Length</th><th scope="col" className="r">Clips</th><th scope="col">State</th><th scope="col" className="r">Created</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-   <tbody>{shown.map(j=>{const [s,tone]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
+   <tbody>{shown.map(j=>{const [s,tone,Icon]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
     <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={photoVersion[j.id]||0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
     <td className="ph-title" title={j.title||undefined}>{j.title||'Preparing…'}</td>
     <td>{SOURCE[j.source.type]||'File'}</td>
     <td className="r num">{j.metadata?formatLength(j.metadata.duration):'—'}</td>
     <td className="r num">{j.clips.length||'—'}</td>
-    <td><span className={`ph-state ${tone}`} title={tone==='fail'?j.message:undefined}>{s}</span></td>
+    <td><span className={`ph-state ${tone}`} title={tone==='fail'?j.message:undefined}><Icon size={14} aria-hidden="true" className={tone==='roll'?'spin':undefined}/><span className="num">{s}</span></span></td>
     <td className="r num">{new Date(j.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td>
     <td className="ph-actions">{(()=>{const why=cannotDelete(j),name=j.title||creatorName(j);return <button type="button" className="icon-btn ph-delete" aria-label={`Delete ${name}`} aria-disabled={!!why||undefined} title={why||'Delete project'}
      onClick={async e=>{e.stopPropagation();if(why)return;if(await confirmAction({title:`Delete “${name}”?`,body:'Its clips and files go too. This can’t be undone.',action:'Delete project',danger:true}))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>

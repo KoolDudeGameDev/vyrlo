@@ -105,7 +105,7 @@
 .ph-open span{overflow:hidden;text-overflow:ellipsis}
 .ph-open .creator-avatar{width:28px;height:28px;flex:none;border-radius:6px;overflow:hidden}.ph-open .creator-avatar img{width:100%;height:100%;object-fit:cover}
 .ph-title{color:var(--chalk)!important}
-.ph-state{font-size:var(--fs-2);font-weight:600}.ph-state.ok{color:var(--chalk-2)}.ph-state.roll{color:var(--roll)}.ph-state.fail{color:var(--take-text)}.ph-state.warn{color:var(--sync)}.ph-state.muted{color:var(--chalk-3)}
+.ph-state{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:var(--fs-2);font-weight:600}.ph-state>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph-state svg{flex:none}.ph-state.ok{color:var(--chalk-2)}.ph-state.roll{color:var(--roll)}.ph-state.fail{color:var(--take-text)}.ph-state.warn{color:var(--sync)}.ph-state.muted{color:var(--chalk-3)}
 .ph-empty{color:var(--chalk-2)}
 
 /* Errors across screens. */
