@@ -189,8 +189,8 @@ function ClipPlayer({src,poster,label,wide}:{src:string;poster?:string;label:str
  </div>;
 }
 
-/** The hook text the video shows (none when the clip's hook is switched off). */
-const hookOf=(c:Clip)=>c.settings?.hookEnabled===false?'':String(c.settings?.hookText??c.hook??'');
+/** The hook text the clip's settings hold, as render.mjs reads it (blank renders the title; none when switched off). */
+const hookOf=(c:Clip)=>c.settings?.hookEnabled===false?'':String(c.settings?.hookText??'');
 
 /** The on-screen hook and the clip title, edited in place. Saving marks the video for an update. */
 function HookAndTitle({clip,busy,onSave}:{clip:Clip;busy:boolean;onSave:(patch:{title?:string;settings?:Record<string,unknown>})=>Promise<void>}){

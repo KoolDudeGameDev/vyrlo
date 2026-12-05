@@ -54,7 +54,7 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  const textWords=useMemo(()=>words.map((w,i)=>({...w,text:edits[i]??w.text})),[words,edits]),shownWords=useMemo(()=>textWords.filter(w=>!inCut(w.start+.01,cuts)),[textWords,cuts]);const captionWords=useMemo(()=>shownWords.filter(w=>String(w.text).trim()),[shownWords]);
  const beats=useMemo(()=>autoBeats(shownWords.filter(w=>segments.some((s:Range)=>w.start>=s.start&&w.start<s.end)),segments),[shownWords,segments]);
  const coldAt=effects.coldOpenAt!=null?Number(effects.coldOpenAt):fx.find(e=>e.type==='replay')?.at??(Number.isFinite(clip.peakAt)?clip.start+Number(clip.peakAt):safeStart+(safeEnd-safeStart)*.65);
- const hookPreview=String(effects.hookText||'')||clip.hook||(title.split(/\s+/).length>3?title:words.filter(w=>w.start>=start&&w.start<end).slice(0,9).map(w=>w.text).join(' '));
+ const hookPreview=String(effects.hookText||'')||(title.split(/\s+/).length>3?title:words.filter(w=>w.start>=start&&w.start<end).slice(0,9).map(w=>w.text).join(' '));
  const playhead=()=>video.current?.currentTime??safeStart;
  async function uploadMusic(file?:File){if(!file)return;setUploadingMusic(true);setError('');try{const f=new FormData();f.append('music',file);const r=await fetch(`/api/jobs/${job.id}/music`,{method:'POST',body:f});const d=await r.json();if(!r.ok)throw new Error(d.error);setMusicName(d.musicName);setEffects({...effects,musicEnabled:true,musicTrack:''});}catch(e){setError((e as Error).message);}finally{setUploadingMusic(false);}}
  function editMetadata(patch:Partial<UploadMetadata>){setMetadataEdited(true);setUploadMetadata(old=>({...old,...patch}));}
