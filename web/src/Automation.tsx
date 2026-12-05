@@ -73,8 +73,10 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
  const banners=<>{error&&<div role="alert" className="error-banner">{error}<button aria-label="Dismiss automation error" onClick={()=>setError('')}>×</button></div>}{message&&<p role="status" className="automation-message"><Check size={16}/>{message}</p>}</>;
 
  const changed=JSON.stringify(recipe)!==opened.current||(jsonMode&&json!==JSON.stringify(JSON.parse(opened.current||'{}'),null,2));
+ // The builder's own ← Workflows and Cancel ask too, as the rail and Back do (App mayLeave).
+ const cancelBuilder=async()=>{if(changed&&!await confirmAction({title:'Leave the workflow builder?',body:'Changes you haven’t saved will be lost.',action:'Leave',cancel:'Keep editing',danger:true}))return;closeBuilder();};
  if(building)return <section className="automation-page au au-builder" aria-labelledby="au-builder-title" data-unsaved={changed||undefined} data-leave-title="Leave the workflow builder?">
-  <header className="au-head"><button type="button" className="btn-text au-back" onClick={closeBuilder}><ArrowLeft size={15}/>Workflows</button><h1 id="au-builder-title">{editId?`Edit · ${recipe.name}`:'New workflow'}</h1></header>
+  <header className="au-head"><button type="button" className="btn-text au-back" onClick={cancelBuilder}><ArrowLeft size={15}/>Workflows</button><h1 id="au-builder-title">{editId?`Edit · ${recipe.name}`:'New workflow'}</h1></header>
   {banners}
   <div className="au-build">
    <div className="au-form">
@@ -118,7 +120,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
     <h2>This workflow</h2>
     <p>{jsonMode?'Editing the script JSON directly. Save checks it.':describe(recipe,selected)}</p>
     {!jsonMode&&<dl><dt>Source</dt><dd>{recipe.url?host(recipe.url)||recipe.url:<span className="muted">No link yet</span>}</dd><dt>Template</dt><dd>{selected?.name||recipe.template}</dd><dt>Posting</dt><dd>{POSTING[recipe.posting]||recipe.posting}</dd></dl>}
-    <div className="au-summary-actions"><button type="button" className="btn-primary" aria-disabled={!!busy||needsYouTube||undefined} title={needsYouTube?'Connect YouTube first, or set Posting mode to Prepare files only':undefined} onClick={()=>{if(!busy&&!needsYouTube)void save(true);}}>{busy==='save'?<Loader2 size={16} className="spin"/>:<Play size={16}/>}Save & run</button><button type="button" className="btn" disabled={!!busy} onClick={()=>save(false)}>Save</button><button type="button" className="btn-text" onClick={closeBuilder}>Cancel</button></div>
+    <div className="au-summary-actions"><button type="button" className="btn-primary" aria-disabled={!!busy||needsYouTube||undefined} title={needsYouTube?'Connect YouTube first, or set Posting mode to Prepare files only':undefined} onClick={()=>{if(!busy&&!needsYouTube)void save(true);}}>{busy==='save'?<Loader2 size={16} className="spin"/>:<Play size={16}/>}Save & run</button><button type="button" className="btn" disabled={!!busy} onClick={()=>save(false)}>Save</button><button type="button" className="btn-text" onClick={cancelBuilder}>Cancel</button></div>
    </aside>
   </div>
  </section>;
