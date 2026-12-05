@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useState,Fragment} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,Fragment} from 'react';
 import {Play,Square,Download,ExternalLink,Loader2,Link2,Upload,Check,Trash2,Plus,ChevronRight,ArrowLeft,MoreHorizontal,Pencil,FileCode2,BookOpen} from 'lucide-react';
 import TemplateMock from './TemplateMock';import type {EditTemplate} from './types';
 import YouTubeSetupGuide from './YouTubeSetupGuide';
@@ -40,8 +40,10 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
  useEffect(()=>{refresh().catch(e=>setError(e.message));const timer=setInterval(()=>refresh().catch(()=>{}),3000);return()=>clearInterval(timer);},[]);
  function update(patch:Partial<Recipe>){setRecipe(old=>({...old,...patch}));}
  const toTop=()=>document.querySelector('.vy-main')?.scrollTo({top:0});
- const startNew=()=>{setEditId(null);setRecipe(connection.connected?initial:{...initial,posting:'prepare'});setJsonMode(false);setMessage('');setBuilding(true);toTop();};
- const startEdit=(s:Script,asJson=false)=>{setEditId(s.id);setRecipe(s.recipe);setJson(JSON.stringify(s.recipe,null,2));setJsonMode(asJson);setMessage('');setBuilding(true);toTop();};
+ // The recipe as the builder opened, so leaving it (rail, Back) asks only when something changed.
+ const opened=useRef('');
+ const startNew=()=>{const r=connection.connected?initial:{...initial,posting:'prepare'};opened.current=JSON.stringify(r);setEditId(null);setRecipe(r);setJsonMode(false);setMessage('');setBuilding(true);toTop();};
+ const startEdit=(s:Script,asJson=false)=>{opened.current=JSON.stringify(s.recipe);setEditId(s.id);setRecipe(s.recipe);setJson(JSON.stringify(s.recipe,null,2));setJsonMode(asJson);setMessage('');setBuilding(true);toTop();};
  const closeBuilder=()=>{setBuilding(false);setEditId(null);setRecipe(initial);setJsonMode(false);toTop();};
  const closeSetup=()=>{if(setupBusy)return;setSetupOpen(false);setClientJson('');setSetupError('');};
  async function readClientFile(file:File){
@@ -70,7 +72,8 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
  const needsYouTube=!jsonMode&&recipe.posting!=='prepare'&&!connection.connected;
  const banners=<>{error&&<div role="alert" className="error-banner">{error}<button aria-label="Dismiss automation error" onClick={()=>setError('')}>×</button></div>}{message&&<p role="status" className="automation-message"><Check size={16}/>{message}</p>}</>;
 
- if(building)return <section className="automation-page au au-builder" aria-labelledby="au-builder-title">
+ const changed=JSON.stringify(recipe)!==opened.current||(jsonMode&&json!==JSON.stringify(JSON.parse(opened.current||'{}'),null,2));
+ if(building)return <section className="automation-page au au-builder" aria-labelledby="au-builder-title" data-unsaved={changed||undefined} data-leave-title="Leave the workflow builder?">
   <header className="au-head"><button type="button" className="btn-text au-back" onClick={closeBuilder}><ArrowLeft size={15}/>Workflows</button><h1 id="au-builder-title">{editId?`Edit · ${recipe.name}`:'New workflow'}</h1></header>
   {banners}
   <div className="au-build">
