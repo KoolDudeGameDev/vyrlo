@@ -10,3 +10,29 @@
 .vy-dialog-foot{display:flex;justify-content:space-between;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--panel-2)}
 @keyframes vy-pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){.vy-dialog[open]{animation:none}}
+
+/* Menu and popover (ui/Menu.tsx): a <details> whose panel floats below its button. */
+.vy-menu{position:relative}
+.vy-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.vy-menu>summary::-webkit-details-marker{display:none}
+.vy-menu>summary.is-disabled{opacity:.5;cursor:default}
+.vy-menu-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;min-width:200px;padding:var(--s1);background:var(--panel-2);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow-pop);animation:vy-drop var(--t-fast) var(--ease-out)}
+.vy-menu.up .vy-menu-panel{top:auto;bottom:calc(100% + 6px)}
+.vy-menu-panel>a,.vy-menu-panel>button,.vy-menu-panel>span>button{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:32px;padding:0 var(--s2);border:0;border-radius:var(--r-sm);background:none;color:var(--chalk);font:500 var(--fs-2)/1.2 var(--font);text-decoration:none;text-align:left;white-space:nowrap}
+.vy-menu-panel>a:hover,.vy-menu-panel>button:not(:disabled):hover,.vy-menu-panel>span>button:not(:disabled):hover{background:var(--panel-3)}
+.vy-menu-panel>button:disabled{color:var(--chalk-3)}
+.vy-menu-panel hr{margin:var(--s1) 0;border:0;border-top:1px solid var(--line)}
+.vy-menu-panel .danger{color:var(--take-text)}
+.vy-menu-panel svg{flex:none;color:var(--chalk-2)}
+@keyframes vy-drop{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.vy-menu-panel{animation:none}}
+
+/* Stepper: where a project is. Done steps carry a check, the current one a sync dot; not focusable. */
+.vy-steps{display:flex;align-items:center;margin:0;padding:0;list-style:none;gap:var(--s2)}
+.vy-steps li{display:inline-flex;align-items:center;gap:6px;font:600 var(--fs-2)/1 var(--font);color:var(--chalk-3);white-space:nowrap}
+.vy-steps li+li::before{content:"";width:16px;height:1px;background:var(--line-strong);margin-right:2px}
+.vy-steps li.done{color:var(--chalk-2)}
+.vy-steps li.done svg{color:var(--good)}
+.vy-steps li[aria-current=step]{color:var(--chalk)}
+.vy-steps .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+.vy-steps li[aria-current=step] .dot{border-color:var(--sync);background:var(--sync);box-shadow:0 0 0 3px var(--sync-soft)}

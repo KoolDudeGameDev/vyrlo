@@ -34,7 +34,8 @@
  --fs-2:12.5px;/* meta, chips */
  --fs-3:13.5px;/* body, controls */
  --fs-4:15px;  /* row titles */
- --fs-5:18px;  /* screen and project titles */
+ --fs-5:18px;  /* screen titles */
+ --fs-6:22px;  /* the project title */
  --lh:1.4;
  --track-label:.08em;
 

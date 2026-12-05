@@ -1,4 +1,4 @@
-import {useState} from 'react';import {Loader2,Plus,X,Check,CircleAlert} from 'lucide-react';
+import {useState} from 'react';import {Loader2,Plus,X,Check,CircleAlert} from 'lucide-react';import Menu from './ui/Menu';
 import type {Job} from './types';
 
 // "Clip again": more clips from the same stream, never repeating one already made. They are added one at a time in
@@ -6,10 +6,12 @@ import type {Job} from './types';
 const COUNTS=[3,5,10];
 
 export function ClipAgain({job,disabled,onStart,onStop}:{job:Job;disabled:boolean;onStart:(count:number)=>void;onStop:()=>void}){
- const [count,setCount]=useState(5),room=30-job.clips.length,running=job.more?.status==='running';
- if(running)return <button type="button" className="secondary" onClick={onStop}><X size={16}/>Stop adding clips</button>;
- return <div className="clip-again"><select aria-label="How many more clips" value={Math.min(count,Math.max(1,room))} disabled={disabled||room<=0} onChange={e=>setCount(Number(e.target.value))}>{COUNTS.filter(n=>n<=Math.max(room,COUNTS[0])).map(n=><option key={n} value={n}>{Math.min(n,room)} more</option>)}</select>
-  <button type="button" className="secondary" disabled={disabled||room<=0} title={room<=0?'A project holds up to 30 clips':'Finds new moments that don’t repeat your clips. Keep watching and editing meanwhile.'} onClick={()=>onStart(Math.min(count,room))}><Plus size={16}/>Clip again</button></div>;
+ const room=30-job.clips.length,running=job.more?.status==='running';
+ if(running)return <button type="button" className="btn btn-sm" onClick={onStop}><X size={14}/>Stop adding</button>;
+ const why=room<=0?'A project holds up to 30 clips':disabled?'Available when processing finishes':'';
+ return <Menu className="clip-again" label="More" icon={<Plus size={14}/>} disabled={!!why} title={why||'Find new moments that don’t repeat your clips. Keep watching and editing meanwhile.'}>
+  {[...new Set(COUNTS.map(n=>Math.min(n,room)))].map(n=><button type="button" key={n} onClick={()=>onStart(n)}>{n} more {n===1?'clip':'clips'}</button>)}
+ </Menu>;
 }
 
 /** Progress of "Clip again" above the clips; the finished message can be closed. */

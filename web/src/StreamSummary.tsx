@@ -12,10 +12,10 @@ export default function StreamSummary({job,busy,onBuild,onPost}:{job:Job;busy:bo
  const pick=(f:'video'|'shorts')=>{setFormat(f);setLength(LENGTHS[f][1][0]);};
  const src=summary&&`/api/jobs/${job.id}/summary?v=${encodeURIComponent(summary.createdAt)}`;
  return <section className="summary-panel" aria-labelledby="summary-title">
-  <div className="summary-heading"><div><h2 id="summary-title"><Sparkles size={20}/>Stream summary</h2><p>One recap video of the stream’s funniest, biggest and most clippable moments, in order — as a main video with chapters or a quick Short.</p></div></div>
+  <h2 id="summary-title" className="sr-only">Stream summary</h2>
   <div className="summary-controls">
    <div className="format-choice" role="radiogroup" aria-label="Summary format">
-    <button type="button" role="radio" aria-checked={format==='video'} className={format==='video'?'chosen':''} onClick={()=>pick('video')}><MonitorPlay size={20}/><strong>Main video</strong><small>16:9 · chapters in the description</small></button>
+    <button type="button" role="radio" aria-checked={format==='video'} className={format==='video'?'chosen':''} onClick={()=>pick('video')}><MonitorPlay size={20}/><strong>Main video</strong><small>A recap of the stream’s best moments · 16:9 · chapters in the description</small></button>
     <button type="button" role="radio" aria-checked={format==='shorts'} className={format==='shorts'?'chosen':''} onClick={()=>pick('shorts')}><Smartphone size={20}/><strong>Shorts</strong><small>9:16 vertical · quick recap</small></button>
    </div>
    <label><span className="field-label">Length</span><select aria-label="Summary length" value={length} onChange={e=>setLength(Number(e.target.value))}>{LENGTHS[format].map(([s,l])=><option key={s} value={s}>{l}</option>)}</select></label>
@@ -27,7 +27,7 @@ export default function StreamSummary({job,busy,onBuild,onPost}:{job:Job;busy:bo
     <p className="summary-meta"><strong>{summary.format==='video'?'Main video':'Short'}</strong> · {formatTime(summary.duration)} · {summary.moments.length} moments</p>
     <ol className="moment-list">{summary.moments.map(m=><li key={m.index}><span className="moment-title">{m.title}</span><span className={`moment-chip small ${CATEGORY_CLASS[m.category]}`}>{m.label}</span><small>from {formatTime(m.start)}</small></li>)}</ol>
     {summary.chapters.length>0&&<details><summary>YouTube chapters ({summary.chapters.length})</summary><pre>{summary.chapters.map(c=>c.line).join('\n')}</pre></details>}
-    <div className="summary-actions"><button className="primary" disabled={busy} onClick={onPost}><Upload size={15}/>Post summary</button><a className="secondary" href={`/api/jobs/${job.id}/summary?download=1`}><Download size={15}/>Download</a></div>
+    <div className="summary-actions"><button className="btn" disabled={busy} onClick={onPost}><Upload size={15}/>Post summary</button><a className="btn" href={`/api/jobs/${job.id}/summary?download=1`}><Download size={15}/>Download</a></div>
    </div>
   </div>}
  </section>;
