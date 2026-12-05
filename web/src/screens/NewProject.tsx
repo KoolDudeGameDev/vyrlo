@@ -16,7 +16,8 @@ export default function NewProject(p:Props){
  const [dragging,setDragging]=useState(false),[advanced,setAdvanced]=useState(false),[gallery,setGallery]=useState(false),[brief,setBrief]=useState(!!String(settings.campaign||'').trim());
  const pick=(f:File)=>{p.setFile(f);p.setUrl('');};
  const ready=!!file||!!url.trim(),speechMissing=!!health&&!health.pythonReady;
- const why=speechMissing?'The speech recognizer isn’t set up. Run the Vyrlo installer again to finish setting it up.':!ready?'Add a video link or a file first':'';
+ // Until /api/health answers, the speech setup and the last-used settings aren't known yet.
+ const why=!health?'Connecting to Vyrlo…':speechMissing?'The speech recognizer isn’t set up. Run the Vyrlo installer again to finish setting it up.':!ready?'Add a video link or a file first':'';
  return <section className="np" aria-labelledby="np-title">
   <div className="np-form">
    <h1 id="np-title">New project</h1>
