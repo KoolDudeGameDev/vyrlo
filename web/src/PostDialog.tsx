@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AiChip} from './ui/ai';
+import {AiChip} from './ui/ai';import {confirmAction} from './ui/Confirm';
 import {Upload,X,Loader2,ExternalLink,CalendarClock,MonitorPlay,Smartphone,RefreshCw,Sparkles} from 'lucide-react';
 import type {Job,Clip,UploadMetadata} from './types';import {TitleOptions} from './ThumbnailPicker';
 import {TikTokExport} from './TikTokExport';
@@ -34,6 +34,9 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
  useEffect(()=>{if(!post||DONE.test(post.state))return;const timer=setInterval(()=>api<{posts:Post[]}>('/api/posting').then(r=>{const next=r.posts.find(p=>p.id===post.id);if(next)setPost(next);}).catch(()=>{}),2000);return ()=>clearInterval(timer);},[post]);
  const tagList=tags.split(',').map(t=>t.trim()).filter(Boolean),tagChars=tagList.join(',').length;
  const mismatch=!!pub&&postAs!==pub.format;
+ // Connect closes this window: ask first when the title, description or tags were changed, since nothing is saved yet.
+ const typed=!!pub&&(title!==pub.metadata.title.slice(0,100)||description!==(pub.metadata.description||'')||tags!==(pub.metadata.tags||[]).join(', '));
+ const connect=async()=>{if(typed&&!await confirmAction({title:'Connect YouTube now?',body:'This closes this window, and what you typed here isn’t saved. Save draft keeps it.',action:'Connect YouTube',cancel:'Stay here'}))return;onConnect();};
  const problem=!pub?'':mismatch?(pub.format==='shorts'?'This export is vertical, so YouTube would post it as a Short. Re-export it as a 16:9 main video first.':'This export is 16:9, so YouTube would post it as a regular video. Re-export it vertically for Shorts first.'):!pub.exported?'Export this clip first: the Post button sends the finished video file.':!title.trim()?'Add a title.':title.length>100?'Titles are limited to 100 characters.':/[<>]/.test(title+description)?'YouTube does not allow < or > in titles or descriptions.':tagChars>440?'Tags are over the 440-character limit.':!kids?'Choose whether this video is made for kids.':privacy==='schedule'&&!(Date.parse(toIso(publishAt))>=Date.now()+60000)?'Pick a release time at least a minute from now.':'';
  async function writeWithAi(){setWriting(true);setError('');try{const d=await api<AiDraft>(`/api/jobs/${job.id}/clips/${clip.id}/metadata/ai`,{method:'POST',body:JSON.stringify({format:postAs,categoryId})});setTitle(d.metadata.title);setDescription(d.metadata.description);setTags(d.metadata.tags.join(', '));setAi(d);}catch(e){setError((e as Error).message);}finally{setWriting(false);}}
  async function submit(upload:boolean){setBusy(true);setError('');try{
@@ -86,7 +89,7 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
   <footer className="editor-footer"><button className="text-button" disabled={preparingTikTok} onClick={close}>{post?'Close':'Cancel'}</button>
    {pub&&!post&&(destination==='youtube'?(pub.connected?<div><button className="secondary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>Save draft</button><button className="primary" type="submit" form="post-form" disabled={busy||!!problem}>{busy?<Loader2 className="spin" size={16}/>:<Upload size={16}/>}{privacy==='schedule'?'Schedule upload':'Upload to YouTube'}</button></div>
     // Not connected: one primary still, Save draft, and the way to connect (as in the Posting calendar's editor).
-    :<div><button className="text-button" type="button" onClick={onConnect}>Connect YouTube to upload</button><button className="primary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>{busy?<Loader2 className="spin" size={16}/>:null}Save draft</button></div>):
+    :<div><button className="text-button" type="button" onClick={connect}>Connect YouTube to upload</button><button className="primary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>{busy?<Loader2 className="spin" size={16}/>:null}Save draft</button></div>):
     <div><TikTokExport jobId={job.id} clipId={clip.id} onConnect={onConnect} disabled={!pub.exported||!portrait} onPreparing={setPreparingTikTok}/></div>)}
   </footer>
  </dialog>;
