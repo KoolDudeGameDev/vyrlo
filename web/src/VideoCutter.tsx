@@ -7,6 +7,7 @@ import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} fr
 import CutBox from './CutBox';import {askTipAfterExport} from './TipJar';
 import {TikTokExport} from './TikTokExport';
 import './cutter.css';
+import {ZONE} from './zone.mjs';
 
 type Seg={start:number;end:number};
 type Box=[number,number,number,number];
@@ -259,7 +260,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
   await call<Cut>(`/api/jobs/${job.id}/cuts`,{method:'POST',body:JSON.stringify({segments:segs,format,quality,framing,title,layout:split?layout:undefined,overlay:overlay||undefined,texts,captions:captions.on?{...captions.look,edits:captions.edits}:undefined})});onChanged(await call<Job>(`/api/jobs/${job.id}`));askTipAfterExport();}
   catch(e){setError((e as Error).message);}finally{setSending(false);}}
  // Post: the cut goes to the Posting calendar as a private draft (title, schedule and upload are set there).
- async function postCut(c:Cut){setPosting(c.id);try{const r=await call<{existing?:string}>('/api/posting/export',{method:'POST',body:JSON.stringify({jobId:job.id,clipId:`cut:${c.id}`,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,settings:{privacy:'private',madeForKids:false}})});
+ async function postCut(c:Cut){setPosting(c.id);try{const r=await call<{existing?:string}>('/api/posting/export',{method:'POST',body:JSON.stringify({jobId:job.id,clipId:`cut:${c.id}`,timeZone:ZONE,settings:{privacy:'private',madeForKids:false}})});
   setPosted(p=>({...p,[c.id]:r.existing==='posted'?'This cut is already posted.':r.existing?'This cut is already in your Posting calendar.':'Added to your Posting calendar as a private draft. Set the title and time there, then upload.'}));}
   catch(e){setPosted(p=>({...p,[c.id]:`Couldn’t add it: ${(e as Error).message}`}));}finally{setPosting(null);}}
  async function cancelCut(c:Cut){try{await call(`/api/jobs/${job.id}/cuts/${c.id}/cancel`,{method:'POST'});}catch(e){setError((e as Error).message);}}

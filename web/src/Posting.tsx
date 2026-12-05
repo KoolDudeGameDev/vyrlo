@@ -1,13 +1,11 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';import AutoPost from './AutoPost';import {AiChip,useAi,aiOffReason} from './ui/ai';import {CalendarClock,Pencil,Upload,Trash2,Sparkles,Captions,RefreshCw,X,Loader2,Plus,History} from 'lucide-react';import type {Job,UploadMetadata} from './types';import {ThumbnailPicker,TitleOptions} from './ThumbnailPicker';
+import {ZONE,localDate,toIso} from './zone.mjs';
 const TikTokPost=lazy(()=>import('./TikTok').then(module=>({default:module.TikTokPost})));
 type Post={id:string;autoUpload?:{at:string};postedAs?:{id:string;title:string;url:string};duplicateOf?:string;repeatOf?:{videoId:string;url:string;title:string;reason:string;uploadedAt?:string};metadata:UploadMetadata;settings:{privacy:string;madeForKids:boolean;publishAt?:string};format:string;timeZone:string;state:string;locked:boolean;label:string;error?:string;url?:string;media:{width:number;height:number;duration:number};source?:{jobId:string;clipId:string};sourceTitle?:string;newerVideo?:boolean;clipDirty?:boolean;sourceMissing?:boolean;thumbnail?:{time:number;text:string;updatedAt:string};thumbnailError?:string;updatedAt?:string};
 type LogEntry={videoId:string;url?:string;title:string;uploadedAt:string;via:string;format?:string;privacy?:string;publishAt?:string;repeatAllowed?:boolean};
 const blank=():UploadMetadata=>({title:'',description:'',tags:[],categoryId:'24'});
 async function api(url:string,init?:RequestInit){const r=await fetch(url,init);const text=await r.text();let data;try{data=JSON.parse(text);}catch{throw new Error(r.status===404?'The app server is running an older version. Restart it (stop it and run npm start), then try again.':`Unexpected reply from the app server (HTTP ${r.status})`);}if(!r.ok)throw new Error(data.error||'Request failed');return data;}
 const json=(body:unknown,method='POST')=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-const ZONE='Asia/Manila';
-const localDate=(iso:string)=>new Date(iso).toLocaleString('sv-SE',{timeZone:ZONE}).replace(' ','T').slice(0,16);
-const toIso=(local:string)=>new Date(local+':00+08:00').toISOString();
 const dayKey=(iso?:string)=>iso?new Date(iso).toLocaleDateString('sv-SE',{timeZone:ZONE}):'';
 const dayLabel=(key:string)=>new Date(key+'T12:00:00+08:00').toLocaleDateString('en-PH',{timeZone:ZONE,weekday:'long',month:'short',day:'numeric'});
 const timeLabel=(iso:string)=>new Date(iso).toLocaleTimeString('en-PH',{timeZone:ZONE,hour:'numeric',minute:'2-digit'});

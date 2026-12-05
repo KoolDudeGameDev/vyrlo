@@ -3,6 +3,7 @@ import {AiChip} from './ui/ai';
 import {Upload,X,Loader2,ExternalLink,CalendarClock,MonitorPlay,Smartphone,RefreshCw,Sparkles} from 'lucide-react';
 import type {Job,Clip,UploadMetadata} from './types';import {TitleOptions} from './ThumbnailPicker';
 import {TikTokExport} from './TikTokExport';
+import {ZONE,ZONE_LABEL,localDate,toIso} from './zone.mjs';
 
 type Publication={metadata:UploadMetadata;exported:boolean;format:'shorts'|'video';media?:{width:number;height:number};connected:boolean;channelTitle:string;ai:boolean};
 type AiDraft={metadata:UploadMetadata;hashtags:string[];rationale:string;trendingUsed:number};
@@ -14,7 +15,6 @@ async function api<T>(url:string,init?:RequestInit):Promise<T>{const r=await fet
  // An HTML reply means the server predates this feature (or is down): say so instead of a JSON parse error.
  if(!(r.headers.get('content-type')||'').includes('json'))throw new Error(r.status===404?'The app server is running an older version. Restart it (Ctrl+C, then npm start) and try Post again.':`The app server replied unexpectedly (${r.status}). Check that it is running.`);
  const d=await r.json();if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);return d;}
-const localInput=(d:Date)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
 
 /** The finished video with its preview picture, so you see what you are about to post. */
 function PostPreview({job,clipId,portrait,note}:{job:Job;clipId:string;portrait:boolean;note:string}){
@@ -27,17 +27,17 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
  const dialog=useRef<HTMLDialogElement>(null);
  const [pub,setPub]=useState<Publication|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[post,setPost]=useState<Post|null>(null),[postAs,setPostAs]=useState<'video'|'shorts'>('shorts'),[writing,setWriting]=useState(false),[ai,setAi]=useState<AiDraft|null>(null);
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[tags,setTags]=useState(''),[categoryId,setCategoryId]=useState('22');
- const [privacy,setPrivacy]=useState('private'),[kids,setKids]=useState<''|'no'|'yes'>(''),[publishAt,setPublishAt]=useState(localInput(new Date(Date.now()+3600000)));
+ const [privacy,setPrivacy]=useState('private'),[kids,setKids]=useState<''|'no'|'yes'>(''),[publishAt,setPublishAt]=useState(()=>localDate(new Date(Date.now()+3600000).toISOString()));
  const [destination,setDestination]=useState<'youtube'|'tiktok'>('youtube'),[preparingTikTok,setPreparingTikTok]=useState(false);
  useEffect(()=>{dialog.current?.showModal();api<Publication>(`/api/jobs/${job.id}/clips/${clip.id}/publication`).then(p=>{setPub(p);setPostAs(p.format);setTitle(p.metadata.title.slice(0,100));setDescription(p.metadata.description||'');setTags((p.metadata.tags||[]).join(', '));setCategoryId(p.metadata.categoryId||'22');}).catch(e=>setError(e.message));},[job.id,clip.id]);
  // Follow the upload until YouTube reports a final state.
  useEffect(()=>{if(!post||DONE.test(post.state))return;const timer=setInterval(()=>api<{posts:Post[]}>('/api/posting').then(r=>{const next=r.posts.find(p=>p.id===post.id);if(next)setPost(next);}).catch(()=>{}),2000);return ()=>clearInterval(timer);},[post]);
  const tagList=tags.split(',').map(t=>t.trim()).filter(Boolean),tagChars=tagList.join(',').length;
  const mismatch=!!pub&&postAs!==pub.format;
- const problem=!pub?'':mismatch?(pub.format==='shorts'?'This export is vertical, so YouTube would post it as a Short. Re-export it as a 16:9 main video first.':'This export is 16:9, so YouTube would post it as a regular video. Re-export it vertically for Shorts first.'):!pub.exported?'Export this clip first: the Post button sends the finished video file.':!title.trim()?'Add a title.':title.length>100?'Titles are limited to 100 characters.':/[<>]/.test(title+description)?'YouTube does not allow < or > in titles or descriptions.':tagChars>440?'Tags are over the 440-character limit.':!kids?'Choose whether this video is made for kids.':privacy==='schedule'&&Date.parse(publishAt)<Date.now()+60000?'Pick a release time at least a minute from now.':'';
+ const problem=!pub?'':mismatch?(pub.format==='shorts'?'This export is vertical, so YouTube would post it as a Short. Re-export it as a 16:9 main video first.':'This export is 16:9, so YouTube would post it as a regular video. Re-export it vertically for Shorts first.'):!pub.exported?'Export this clip first: the Post button sends the finished video file.':!title.trim()?'Add a title.':title.length>100?'Titles are limited to 100 characters.':/[<>]/.test(title+description)?'YouTube does not allow < or > in titles or descriptions.':tagChars>440?'Tags are over the 440-character limit.':!kids?'Choose whether this video is made for kids.':privacy==='schedule'&&Date.parse(toIso(publishAt))<Date.now()+60000?'Pick a release time at least a minute from now.':'';
  async function writeWithAi(){setWriting(true);setError('');try{const d=await api<AiDraft>(`/api/jobs/${job.id}/clips/${clip.id}/metadata/ai`,{method:'POST',body:JSON.stringify({format:postAs,categoryId})});setTitle(d.metadata.title);setDescription(d.metadata.description);setTags(d.metadata.tags.join(', '));setAi(d);}catch(e){setError((e as Error).message);}finally{setWriting(false);}}
  async function submit(upload:boolean){setBusy(true);setError('');try{
-  const draft=await api<Post>('/api/posting/export',{method:'POST',body:JSON.stringify({jobId:job.id,clipId:clip.id,format:postAs,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,metadata:{title:title.trim(),description,tags:tagList,categoryId},settings:{privacy,madeForKids:kids==='yes',publishAt:privacy==='schedule'?new Date(publishAt).toISOString():undefined}})});
+  const draft=await api<Post>('/api/posting/export',{method:'POST',body:JSON.stringify({jobId:job.id,clipId:clip.id,format:postAs,timeZone:ZONE,metadata:{title:title.trim(),description,tags:tagList,categoryId},settings:{privacy,madeForKids:kids==='yes',publishAt:privacy==='schedule'?toIso(publishAt):undefined}})});
   if(upload){await api('/api/posting/run',{method:'POST',body:JSON.stringify({ids:[draft.id]})});setPost({...draft,state:'uploading'});}else setPost({...draft,state:'draft'});
  }catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const close=()=>{dialog.current?.close();onClose();};
@@ -69,7 +69,7 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
      <label><span className="field-label">Category</span><select value={categoryId} onChange={e=>setCategoryId(e.target.value)}>{CATEGORIES.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
      
      <label><span className="field-label">Visibility</span><select value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="private">Private · only you</option><option value="unlisted">Unlisted · anyone with the link</option><option value="public">Public · post now</option><option value="schedule">Schedule a public release</option></select></label>
-     {privacy==='schedule'&&<label><span className="field-label"><CalendarClock size={13}/> Release time</span><input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></label>}
+     {privacy==='schedule'&&<label><span className="field-label"><CalendarClock size={13}/> Release time · {ZONE_LABEL}</span><input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></label>}
     </div>
     <fieldset className="kids-choice"><legend className="field-label">Audience · required by YouTube</legend><label className="check-option"><input type="radio" name="kids" checked={kids==='no'} onChange={()=>setKids('no')}/>No, it's not made for kids</label><label className="check-option"><input type="radio" name="kids" checked={kids==='yes'} onChange={()=>setKids('yes')}/>Yes, it's made for kids</label></fieldset>
     {problem&&<p className="trim-warning" role="status">{problem}</p>}
