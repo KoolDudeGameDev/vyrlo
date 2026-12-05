@@ -27,7 +27,8 @@ function describe(r:Recipe,template?:EditTemplate){
  const pace=r.posting==='prepare'?'':`, at most ${r.maxUploadsPerRun} a run and ${r.maxDailyUploads} a day`;
  return `${src} ${r.sourceMode==='live'?'it ':''}${what} ${post}${pace}.`;
 }
-export default function Automation({templates,cachedModels,onOpenJob}:{templates:EditTemplate[];cachedModels:string[];onOpenJob:(id:string)=>void}){
+/** builder: the builder the address asks for ('new', a workflow id, or null for the list); onBuilder changes it. */
+export default function Automation({templates,cachedModels,onOpenJob,builder,onBuilder}:{templates:EditTemplate[];cachedModels:string[];onOpenJob:(id:string)=>void;builder:string|null;onBuilder:(b:string|null)=>void}){
  const initial:Recipe={name:'YouTube clip workflow',url:'',template:'context-hit',sourceMode:'auto',segmentSeconds:300,maxSegments:12,maxPending:3,minScore:55,maxUploadsPerRun:6,maxDailyUploads:5,posting:'private',publishingEnabled:true,madeForKids:false,intervalMinutes:180,startAt:'',autoResume:true,outputMode:'clips',contextText:'',metadata:{titleTemplate:'{title}',descriptionTemplate:'{context}\n\n{transcript}\n\nSource: {sourceTitle}\n{sourceUrl}\n\n#Shorts',tags:[]},options:{outputFormat:'shorts',model:cachedModels.includes('small.en')?'small.en':'small',language:'auto',picker:'heuristic',count:3}};
  const [recipe,setRecipe]=useState<Recipe>(initial),[connection,setConnection]=useState<Connection>({configured:false,connected:false,channelTitle:''}),[scripts,setScripts]=useState<Script[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(''),[jsonMode,setJsonMode]=useState(false),[json,setJson]=useState(''),[editId,setEditId]=useState<string|null>(null),[message,setMessage]=useState('');
  const [building,setBuilding]=useState(false),[open,setOpen]=useState<string|null>(null),[setupOpen,setSetupOpen]=useState(false),[loaded,setLoaded]=useState(false);
@@ -42,9 +43,22 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
  const toTop=()=>document.querySelector('.vy-main')?.scrollTo({top:0});
  // The recipe as the builder opened, so leaving it (rail, Back) asks only when something changed.
  const opened=useRef('');
- const startNew=()=>{const r=connection.connected?initial:{...initial,posting:'prepare'};opened.current=JSON.stringify(r);setEditId(null);setRecipe(r);setJsonMode(false);setMessage('');setBuilding(true);toTop();};
- const startEdit=(s:Script,asJson=false)=>{opened.current=JSON.stringify(s.recipe);setEditId(s.id);setRecipe(s.recipe);setJson(JSON.stringify(s.recipe,null,2));setJsonMode(asJson);setMessage('');setBuilding(true);toTop();};
- const closeBuilder=()=>{setBuilding(false);setEditId(null);setRecipe(initial);setJsonMode(false);toTop();};
+ // The address decides which builder is open (#/automation/new, #/automation/<id>), so reload, Back and a second tab
+ // all land in the same place. Buttons here only change the address; this effect opens or closes the builder.
+ const shown=useRef<string|null>(null),asJson=useRef(false);
+ useEffect(()=>{if(builder===shown.current)return;
+  if(!builder){shown.current=null;setBuilding(false);setEditId(null);setRecipe(initial);setJsonMode(false);toTop();return;}
+  if(!loaded)return;// wait for the workflows and the YouTube state
+  if(builder==='new'){const r=connection.connected?initial:{...initial,posting:'prepare'};opened.current=JSON.stringify(r);setEditId(null);setRecipe(r);setJsonMode(false);}
+  else{const s=scripts.find(x=>x.id===builder);if(!s){onBuilder(null);return;}// deleted, or a stale address
+   opened.current=JSON.stringify(s.recipe);setEditId(s.id);setRecipe(s.recipe);setJson(JSON.stringify(s.recipe,null,2));setJsonMode(asJson.current);asJson.current=false;}
+  shown.current=builder;setMessage('');setBuilding(true);toTop();
+ },[builder,loaded,scripts]);
+ const startNew=()=>onBuilder('new');
+ // New workflow and Edit are links: a plain click opens the builder here; Ctrl, Shift or the middle button opens a second tab.
+ const here=(e:{ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;altKey:boolean;button:number;preventDefault:()=>void},go:()=>void)=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();go();};
+ const startEdit=(s:Script,json=false)=>{asJson.current=json;onBuilder(s.id);};
+ const closeBuilder=()=>onBuilder(null);
  const closeSetup=()=>{if(setupBusy)return;setSetupOpen(false);setClientJson('');setSetupError('');};
  async function readClientFile(file:File){
   setReadingClient(true);setSetupError('');
@@ -127,7 +141,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
 
  const yt=connection.connected?'on':connection.configured?'half':'off';
  return <section className="automation-page au" aria-labelledby="au-title">
- <header className="au-head"><h1 id="au-title">Automation</h1><span className="pg-spacer"/><button type="button" className="btn-primary" onClick={startNew}><Plus size={16}/>New workflow</button></header>
+ <header className="au-head"><h1 id="au-title">Automation</h1><span className="pg-spacer"/><a href="#/automation/new" className="btn-primary" onClick={e=>here(e,startNew)}><Plus size={16}/>New workflow</a></header>
  {banners}
  <section className="au-conn" aria-label="Connections">
   <div className="au-conn-cell"><span className={`au-dot ${yt}`} aria-hidden="true"/><div className="au-conn-text"><strong>YouTube</strong><span>{connection.connected?`Connected · ${connection.channelTitle}`:connection.configured?'Set up · not connected':'Not set up'}</span></div>
@@ -152,7 +166,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
    </form>}</div>
  </Drawer>
  <section className="au-flows" aria-labelledby="au-flows-title"><h2 id="au-flows-title">Workflows <span className="num">{scripts.length}</span></h2>
-  {!loaded?<div className="au-skel" aria-hidden="true"><i/><i/></div>:!scripts.length?<p className="au-empty">No workflows yet. <button type="button" className="text-button" onClick={startNew}>Create one</button> to turn a link into clips on its own.</p>:
+  {!loaded?<div className="au-skel" aria-hidden="true"><i/><i/></div>:!scripts.length?<p className="au-empty">No workflows yet. <a href="#/automation/new" className="text-button" onClick={e=>here(e,startNew)}>Create one</a> to turn a link into clips on its own.</p>:
   <table className="au-table"><colgroup><col style={{width:32}}/><col/><col style={{width:150}}/><col style={{width:130}}/><col style={{width:130}}/><col style={{width:170}}/><col style={{width:84}}/><col style={{width:136}}/></colgroup>
    <thead><tr><th aria-label="Expand"/><th>Name</th><th>Source</th><th>Template</th><th>Posting</th><th>Status</th><th>Last run</th><th aria-label="Actions"/></tr></thead>
    <tbody>{scripts.map(s=>{const isOpen=open===s.id,blocked=!s.enabled&&s.recipe.posting!=='prepare'&&!connection.connected,tmpl=templates.find(t=>t.id===s.recipe.template);
@@ -164,7 +178,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
      <td className="au-last">{lastRun(s)}</td>
      <td className="au-acts">{s.enabled?<button type="button" className="btn btn-sm" disabled={busy===s.id} onClick={()=>action(s.id,'stop')}><Square size={13}/>Stop</button>:<button type="button" className="btn btn-sm" aria-disabled={busy===s.id||blocked||undefined} title={blocked?'Connect YouTube first, or edit it to Prepare files only':undefined} onClick={()=>{if(busy!==s.id&&!blocked)void action(s.id,'start');}}><Play size={13}/>Run</button>}
       <Menu className="as-icon" label={<span className="sr-only">More for {s.recipe.name}</span>} icon={<MoreHorizontal size={16}/>}>
-       <button type="button" disabled={s.enabled} title={s.enabled?'Stop it first':undefined} onClick={()=>startEdit(s)}><Pencil size={15}/>Edit</button>
+       {s.enabled?<button type="button" disabled title="Stop it first"><Pencil size={15}/>Edit</button>:<a href={`#/automation/${encodeURIComponent(s.id)}`} onClick={e=>here(e,()=>startEdit(s))}><Pencil size={15}/>Edit</a>}
        <button type="button" disabled={s.enabled} title={s.enabled?'Stop it first':undefined} onClick={()=>startEdit(s,true)}><FileCode2 size={15}/>Edit script JSON</button>
        <a href={`/api/automations/${s.id}/script`} aria-label={`Download ${s.recipe.name} script`}><Download size={15}/>Download script</a>
        <hr/><button type="button" className="danger" disabled={s.enabled||busy===s.id} title={s.enabled?'Stop it first':undefined} onClick={()=>remove(s)}><Trash2 size={15}/>Delete</button>
