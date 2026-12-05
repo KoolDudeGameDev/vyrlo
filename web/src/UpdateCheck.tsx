@@ -15,7 +15,7 @@ export default function UpdateCheck(){
   catch(e){setError((e as Error).message);setInstalling('no');}}
  const close=()=>dialog.current?.close();
  return <>
-  <button type="button" className="update-button" onClick={check} disabled={busy} title="Check for a newer version of Vyrlo">{busy?<Loader2 className="spin" size={14}/>:<RefreshCw size={14}/>}Check for updates</button>
+  <button type="button" className="update-button" onClick={check} disabled={busy} title="Check for a newer version of Vyrlo">{busy?<Loader2 className="spin" size={14}/>:<RefreshCw size={14}/>}<span className="vy-label">Check for updates</span></button>
   <dialog ref={dialog} className="update-dialog" aria-labelledby="update-title" onClick={e=>{if(e.target===e.currentTarget&&installing==='no')close();}}>
    {installing==='no'&&<button type="button" className="tip-close" aria-label="Close" onClick={close}><X size={18}/></button>}
    <h2 id="update-title"><RefreshCw size={20}/>Updates</h2>

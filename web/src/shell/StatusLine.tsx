@@ -8,7 +8,7 @@ export default function StatusLine({jobs,health,connected}:{jobs:Job[];health:He
  const running=jobs.filter(working).length+jobs.reduce((n,j)=>n+j.clips.filter(c=>c.render).length,0),queued=jobs.filter(j=>j.status==='queued').length;
  const speech=health?.speech;
  return <footer className="vy-status" aria-label="Status">
-  <span title="The speech-to-text model new projects use, and where it runs">Speech <b>{speech?`${speech.model} · ${speechLabel(speech.model)} · on ${speech.device==='cuda'?'graphics card':'processor'}`:'…'}</b></span>
+  <button type="button" className="vy-fact" title="Open Settings → Speech" onClick={()=>dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}))}>Speech <b>{speech?`${speech.model} · ${speechLabel(speech.model)} · on ${speech.device==='cuda'?'graphics card':'processor'}`:'…'}</b></button>
   <span>Renders <b className="num">{running} running · {queued} queued</b></span>
   {loaded&&<span>AI {ready?<b title="The AI model titles, hooks and labels use">on · {name}{model?` · ${model}`:''}</b>:<button type="button" onClick={openAiSettings}>off · add a key</button>}</span>}
   <span className={`vy-conn ${connected?'':'off'}`}><i aria-hidden="true"/>{connected?'Connected':'Reconnecting…'}</span>

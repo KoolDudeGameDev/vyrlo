@@ -18,13 +18,14 @@ function state(j:Job):[string,string]{
 /** Why a project can't be deleted right now, or '' when it can. */
 const cannotDelete=(j:Job)=>working(j)?'Stop processing before deleting this project':j.clips.some(c=>c.render)?'Wait for the clips that are updating':'';
 export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void;onDelete:(j:Job)=>void}){
+ const [q,setQ]=useState(''),text=q.trim().toLowerCase(),shown=text?jobs.filter(j=>`${creatorName(j)} ${j.title||''}`.toLowerCase().includes(text)):jobs;
  if(!jobs.length)return <p className="ph-empty">No projects yet. Start one with <button type="button" className="link-button" onClick={onNew}>New project</button>.</p>;
  return <section className="ph-projects" aria-labelledby="ph-projects-title">
-  <h2 id="ph-projects-title">Projects <span className="num">{jobs.length}</span></h2>
+  <div className="ph-head"><h2 id="ph-projects-title">Projects <span className="num">{jobs.length}</span></h2>{jobs.length>6&&<input type="search" className="ph-search" aria-label="Search projects" placeholder="Search by creator or title" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setQ('');}}/>}</div>
   <table className="ph-table">
-   <colgroup><col style={{width:'22%'}}/><col/><col style={{width:'10%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'14%'}}/><col style={{width:'10%'}}/><col style={{width:'48px'}}/></colgroup>
+   <colgroup><col style={{width:'24%'}}/><col/><col style={{width:'88px'}}/><col style={{width:'84px'}}/><col style={{width:'60px'}}/><col style={{width:'176px'}}/><col style={{width:'76px'}}/><col style={{width:'48px'}}/></colgroup>
    <thead><tr><th scope="col">Creator</th><th scope="col">Video</th><th scope="col">Source</th><th scope="col" className="r">Length</th><th scope="col" className="r">Clips</th><th scope="col">State</th><th scope="col" className="r">Created</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-   <tbody>{jobs.map(j=>{const [s,tone]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
+   <tbody>{shown.map(j=>{const [s,tone]=state(j);return <tr key={j.id} onClick={()=>onOpen(j)}>
     <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={photoVersion[j.id]||0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
     <td className="ph-title" title={j.title||undefined}>{j.title||'Preparing…'}</td>
     <td>{SOURCE[j.source.type]||'File'}</td>
@@ -36,6 +37,7 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
      onClick={async e=>{e.stopPropagation();if(why)return;if(await confirmAction({title:`Delete “${name}”?`,body:'Its clips and files go too. This can’t be undone.',action:'Delete project',danger:true}))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>
    </tr>;})}</tbody>
   </table>
+  {!shown.length&&<p className="ph-empty">No projects match “{q.trim()}”. <button type="button" className="link-button" onClick={()=>setQ('')}>Clear search</button></p>}
  </section>;
 }
 

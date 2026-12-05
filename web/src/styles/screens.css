@@ -91,7 +91,9 @@
 
 /* Projects table: fixed column widths. */
 .ph-projects{display:grid;gap:var(--s3)}
-.ph-projects h2{font-size:var(--fs-4);display:flex;gap:var(--s2);align-items:baseline}.ph-projects h2 .num{font-size:var(--fs-2);color:var(--chalk-3)}
+.ph-projects h2{font-size:var(--fs-4);display:flex;gap:var(--s2);align-items:baseline;margin:0}
+.ph-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);min-height:34px}
+.ph-search{max-width:280px}.ph-projects h2 .num{font-size:var(--fs-2);color:var(--chalk-3)}
 .ph-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:var(--fs-3)}
 .ph-table th{padding:8px var(--s3);border-bottom:1px solid var(--line-strong);text-align:left;font-size:var(--fs-1);font-weight:600;letter-spacing:var(--track-label);text-transform:uppercase;color:var(--chalk-3)}
 .ph-table td{padding:6px var(--s3);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--chalk-2)}

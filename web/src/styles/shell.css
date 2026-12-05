@@ -63,13 +63,42 @@
 /* Status line. */
 .vy-status{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:var(--s5);padding:0 var(--s4);border-top:1px solid var(--line);background:var(--shell);font-size:var(--fs-1);color:var(--chalk-3);white-space:nowrap;overflow:hidden}
 .vy-status b{font-weight:600;color:var(--chalk-2)}
+.vy-status .vy-fact{color:var(--chalk-3);text-decoration:none;font-weight:400}.vy-status .vy-fact:hover b{color:var(--chalk);text-decoration:underline;text-underline-offset:2px}
 .vy-status button{border:0;background:none;padding:0;color:var(--sync);font:600 var(--fs-1)/1 var(--font);text-decoration:underline;text-underline-offset:2px}
 .vy-conn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 .vy-conn i{width:7px;height:7px;border-radius:50%;background:var(--good)}
 .vy-conn.off i{background:var(--roll);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 
-@media (max-width:1100px){:root{--rail:196px}}
+/* Recent stops at five; "All projects" opens the full table. */
+.vy-recent .vy-all{justify-content:flex-start;gap:var(--s2);min-height:30px;margin-top:var(--s1);padding:0 var(--s2);font-size:var(--fs-2);color:var(--chalk-2)}
+
+/* 901–1279 px: a 64 px icon rail, so the work areas keep their width. Labels stay for screen readers and show as
+   tooltips (data-label) on hover and keyboard focus. */
+@media (min-width:901px) and (max-width:1279px){
+ :root{--rail:64px}
+ .vy-rail{position:relative;z-index:5;align-items:center;gap:var(--s2);padding:var(--s3) var(--s2);overflow:visible}
+ .vy-rail .vy-label,.vy-recent .history-item>span:not(.creator-avatar){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .vy-brand{padding:4px 0 var(--s2);justify-content:center}
+ .vy-brand svg{width:28px;height:28px}
+ .vy-new{width:40px;min-height:40px;padding:0}
+ .vy-nav{justify-items:center}
+ .vy-nav button{width:40px;height:40px;justify-content:center;padding:0}
+ .vy-recent{flex:1 1 auto;min-height:0;height:auto;width:100%;align-items:center;padding-top:var(--s2)}
+ .vy-recent-title,.vy-recent .history-photo,.vy-recent .history-delete,.vy-recent .history-confirm,.vy-recent .empty-history{display:none}
+ .vy-recent nav{width:100%;overflow:visible;justify-items:center;margin:0;padding:0}
+ .vy-recent .history-row{width:44px;justify-content:center}
+ .vy-recent .history-item{padding:5px;justify-content:center}
+ .vy-recent .creator-avatar{width:30px;height:30px}
+ .vy-recent .vy-all{width:40px;height:34px;justify-content:center;padding:0}
+ .vy-rail-foot{width:100%;justify-items:center}
+ .vy-coffee{width:40px;min-height:36px;justify-content:center;padding:0}
+ .vy-version{flex-direction:column;gap:2px}
+ .vy-version .update-button{padding:6px}
+ .vy-rail [data-label],.vy-version .update-button{position:relative}
+ .vy-rail [data-label]::after{content:attr(data-label);position:absolute;left:calc(100% + 10px);top:50%;translate:0 -50%;padding:5px var(--s2);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel-3);color:var(--chalk);font:500 var(--fs-2)/1.2 var(--font);white-space:nowrap;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity var(--t-fast)}
+ .vy-rail [data-label]:hover::after,.vy-rail [data-label]:focus-visible::after{opacity:1;transition-delay:250ms}
+}
 
 /* Narrow windows: the rail becomes a top bar and the work areas stack. Laptops are the target; this keeps it usable. */
 @media (max-width:900px){

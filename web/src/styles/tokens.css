@@ -41,7 +41,7 @@
  /* Space: a 4px grid, compact by default. */
  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
  --r-sm:5px;--r:7px;--r-lg:10px;
- --rail:220px;--list:420px;--inspector:320px;--bar:36px;
+ --rail:208px;--list:420px;--inspector:320px;--bar:36px;
 
  /* Motion (design-stack): waited-on ≤200ms, continuity ≤300ms. */
  --ease-out:cubic-bezier(.2,.8,.2,1);
