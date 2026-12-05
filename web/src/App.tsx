@@ -36,7 +36,10 @@ export default function App(){
  const [jobs,setJobs]=useState<Job[]>([]),[activeId,setActiveId]=useState<string|null>(start0&&'activeId' in start0?start0.activeId??null:localStorage.getItem('openclip-job')),[health,setHealth]=useState<Health|null>(null),[error,setError]=useState(''),[connected,setConnected]=useState(true),[url,setUrl]=useState(''),[settings,setSettings]=useState<Settings>(defaults),[creating,setCreating]=useState(false),[uploadProgress,setUploadProgress]=useState<number|null>(null),[file,setFile]=useState<File|null>(null),[editor,setEditor]=useState<Clip|null>(null),[posting,setPosting]=useState<Pick<Clip,'id'|'title'|'settings'>|null>(null),[saving,setSaving]=useState(false),[batchTemplate,setBatchTemplate]=useState(''),[screen,setScreen]=useState<string>(start0?.screen||'editor'),[compilationTitle,setCompilationTitle]=useState('');
  const inputRef=useRef<HTMLInputElement>(null),xhrRef=useRef<XMLHttpRequest|null>(null);const job=jobs.find(j=>j.id===activeId);
  const [pendingClip,setPendingClip]=useState<{jobId:string;clipId:string}|null>(start0?.clipId&&start0.activeId?{jobId:start0.activeId,clipId:start0.clipId}:null);
- useEffect(()=>{if(!pendingClip||job?.id!==pendingClip.jobId)return;const c=job.clips.find(x=>x.id===pendingClip.clipId);if(c)setEditor(c);setPendingClip(null);},[pendingClip,job]);
+ // A clip address (#/p/<id>/clip/<clipId>) opens once its project loads. If the project is gone or another one opened, drop it:
+ // while pendingClip is set the hash stops following the screen.
+ useEffect(()=>{if(!pendingClip)return;if(job?.id===pendingClip.jobId){const c=job.clips.find(x=>x.id===pendingClip.clipId);if(c)setEditor(c);setPendingClip(null);}
+  else if(health&&(activeId!==pendingClip.jobId||!jobs.some(j=>j.id===pendingClip.jobId)))setPendingClip(null);},[pendingClip,job,jobs,activeId,health]);
  const [confirmDelete,setConfirmDelete]=useState<string|null>(null),[deleting,setDeleting]=useState(false),[photoMenu,setPhotoMenu]=useState<string|null>(null),[confirmClip,setConfirmClip]=useState<string|null>(null),[photoVersion,setPhotoVersion]=useState<Record<string,number>>({});
  const [queueing,setQueueing]=useState(false),[notice,setNotice]=useState('');
  // The clip last opened in the editor: the project screen comes back on it, not on clip 01.
