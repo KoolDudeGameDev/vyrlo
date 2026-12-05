@@ -208,3 +208,34 @@
 @media (max-width:1279px){.np{grid-template-columns:minmax(0,1fr) 320px}.np-form{padding-inline:var(--s5)}}
 @media (max-width:900px){.np{grid-template-columns:minmax(0,1fr);height:auto}.np-plan{border-left:0;border-top:1px solid var(--line)}}
 .vy-drawer .template-section{margin:0;padding:0;border:0}.vy-drawer .template-group{margin:0;padding:0;border:0}
+
+/* Video cutter: one screen. Header row, then two columns that each scroll on their own. */
+.cutter[aria-labelledby]{height:calc(100vh - 28px);display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s6);overflow:hidden}
+.cutter[aria-labelledby] .cutter-head{align-items:center;flex:none;flex-wrap:nowrap}
+.cutter[aria-labelledby] .cutter-head h1{margin:0;white-space:nowrap}
+.cutter[aria-labelledby] .cutter-head-end{align-items:center;gap:var(--s2);flex:0 1 auto;min-width:0}
+.cutter[aria-labelledby] .cutter-head .cutter-project{min-width:0;flex:0 1 320px}
+.cutter[aria-labelledby] .cutter-head .cutter-project select{width:100%}
+.cutter[aria-labelledby] .cutter-head .cutter-save{justify-items:start}
+.cutter[aria-labelledby] .cutter-head .cutter-save small{position:absolute;margin-top:44px}
+.cutter[aria-labelledby] .cutter-head .cut-export{white-space:nowrap}
+.cutter[aria-labelledby] .cutter-warning,.cutter[aria-labelledby] .cutter-note{flex:none}
+.cutter[aria-labelledby]>.cutter-grid{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr) 380px;gap:var(--s4);align-items:stretch}
+.cutter[aria-labelledby] .cutter-left,.cutter[aria-labelledby] .cutter-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:2px}
+.cutter[aria-labelledby] .cutter-side{display:flex;flex-direction:column}
+.cutter[aria-labelledby] .cutter-player,.cutter[aria-labelledby] .cutter-panel{border-radius:var(--r-lg,12px);box-shadow:none;padding:var(--s4);gap:var(--s3)}
+.cutter[aria-labelledby] .cutter-panel h2,.cutter[aria-labelledby] .cutter-parts-inline h2{font:650 var(--fs-4)/1.2 var(--font);letter-spacing:0}
+.cutter[aria-labelledby] .cutter-video{max-height:clamp(200px,calc(100vh - 430px),62vh)}
+.cutter[aria-labelledby] .cut-preview.video{max-width:100%}
+.cutter[aria-labelledby] .cut-preview.shorts{max-width:min(300px,calc((100vh - 400px)*.5625))}
+.cutter[aria-labelledby] .cut-shape-tabs button{white-space:nowrap;padding:8px 6px;font-size:var(--fs-3)}
+.cutter[aria-labelledby] .cut-out-tabs{margin:0 calc(-1*var(--s4))}
+.cutter[aria-labelledby] .cut-out-tabs button{flex:1}
+.cutter[aria-labelledby] .cut-tab{display:grid;gap:var(--s3);min-width:0}
+.cutter[aria-labelledby] .cut-tab>.cut-texts,.cutter[aria-labelledby] .cut-tab>.cut-captions{border-top:0;padding-top:0}
+.cutter[aria-labelledby] .cutter-suggestions{min-height:240px}
+@media(max-width:1279px){.cutter[aria-labelledby]>.cutter-grid{grid-template-columns:minmax(0,1fr) 320px}.cutter[aria-labelledby] .cutter-head .cutter-project{flex-basis:220px}}
+@media(max-width:1100px){.cutter[aria-labelledby]>.cutter-grid{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:900px){.cutter[aria-labelledby]{height:auto;overflow:visible}.cutter[aria-labelledby]>.cutter-grid{grid-template-columns:1fr}.cutter[aria-labelledby] .cutter-left,.cutter[aria-labelledby] .cutter-side{overflow:visible}.cutter[aria-labelledby] .cutter-head{flex-wrap:wrap}}
+.cutter[aria-labelledby] .cut-tab .cutter-panel-head{justify-content:flex-end}
+.cutter[aria-labelledby] .cut-tab .cutter-panel-head>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

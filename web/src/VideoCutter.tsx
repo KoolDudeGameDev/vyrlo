@@ -7,7 +7,7 @@ import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} fr
 import CutBox from './CutBox';import {askTipAfterExport} from './TipJar';
 import {TikTokExport} from './TikTokExport';
 import './cutter.css';
-import {ZONE} from './zone.mjs';
+import {ZONE} from './zone.mjs';import Drawer from './ui/Drawer';
 
 type Seg={start:number;end:number};
 type Box=[number,number,number,number];
@@ -83,6 +83,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  const [posted,setPosted]=useState<Record<string,string>>({}),[posting,setPosting]=useState<string|null>(null);
  const postPicker=useRef<HTMLDialogElement>(null);
  const [postChoice,setPostChoice]=useState<Cut|null>(null),[preparingTikTok,setPreparingTikTok]=useState(false);
+ const [outTab,setOutTab]=useState<'layout'|'captions'|'text'|'export'>('layout'),[cutsOpen,setCutsOpen]=useState(false);
  useEffect(()=>{if(postChoice&&!postPicker.current?.open)postPicker.current?.showModal();},[postChoice]);
  const speed=usePlayerPrefs().speed;
  const duration=job.metadata?.duration||0,video=useRef<HTMLVideoElement>(null),strip=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),drag=useRef<number|null>(null),queue=useRef<{list:Seg[];i:number}|null>(null);
@@ -274,6 +275,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  return <section className="cutter" aria-labelledby="cutter-title">
   <div className="cutter-head"><div><h1 id="cutter-title">Video cutter</h1></div>
    <div className="cutter-head-end">
+    {!!job.cuts?.length&&<button type="button" className="btn" onClick={()=>setCutsOpen(true)}><Film size={15}/>Your cuts · {job.cuts.length}{job.cuts.some(c=>c.status==='rendering')&&<Loader2 className="spin" size={14}/>}</button>}
    <div className="cutter-save">
     <button type="button" className="secondary" aria-keyshortcuts="Control+S" aria-disabled={!['unsaved','failed','unopened'].includes(saveState.state)}
      title={saveState.state==='saved'?(saveState.at?`All changes saved · ${new Date(saveState.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Nothing to save yet'):saveState.state==='unopened'?'Try opening this cut’s saved draft again':'Save the parts and look of this cut (Ctrl+S)'}
@@ -283,7 +285,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
     {saveState.state==='failed'&&<small role="alert">Not saved: {saveState.error}</small>}
     {saveState.state==='unopened'&&<small role="alert">The saved draft didn’t open: {saveState.error}</small>}
    </div>
-   <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {formatLength(j.metadata?.duration||0)}</option>)}</select></label></div></div>
+   <label className="cutter-project"><span className="sr-only">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {formatLength(j.metadata?.duration||0)}</option>)}</select></label>
+    <button type="button" className="btn-primary cut-export" disabled={!segs.length||sending||locked||rendering||(captions.on&&capBusy)} onClick={exportCut}>{sending?<Loader2 className="spin" size={17}/>:<ScissorsLineDashed size={17}/>}{rendering?'A cut is rendering…':!segs.length?'Add a part to export':`Export ${segs.length} part${segs.length===1?'':'s'} · ${clock(total)}`}</button></div></div>
   {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({stageLabel(job.stage).toLowerCase()}). You can mark parts now; exporting unlocks when it finishes.</p>}
   {proxy&&!src&&<p className="cutter-note">The light copy keeps scrubbing fast. Select the camera box to load a sharper view around the playhead.</p>}
   <div className="cutter-grid">
@@ -304,7 +307,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
      <span className="cutter-clock" aria-live="off">{clock(t)} / {clock(duration)}</span>
      <VolumeControl video={video}/>
      <button type="button" className="secondary" title="Shortcut: I" onClick={()=>setMarkIn(round(cur()))}>Mark start (I)</button>
-     <button type="button" className="primary" title="Shortcut: O" disabled={markIn===null} onClick={endHere}><Plus size={16}/>Add part to here (O)</button>
+     <button type="button" className="secondary" title="Shortcut: O" disabled={markIn===null} onClick={endHere}><Plus size={16}/>Add part to here (O)</button>
      {markIn!==null&&<span className="cutter-mark">Start marked at {clock(markIn)}<button type="button" className="text-button" aria-label="Clear the start mark" onClick={()=>setMarkIn(null)}><X size={14}/></button></span>}
     </div>
     {proxy&&<div className="cutter-hd" role="status">{cameraPreviewBusy||hdBusy?<span><Loader2 className="spin" size={14}/>{cameraPreviewBusy?'Loading a sharper camera preview…':hdBusy}</span>:<span>{hd.length?'Higher-quality sections are ready where downloaded.':'Pause anywhere or add a part to load a sharper preview.'}</span>}<button type="button" className="text-button" disabled={!!hdBusy||cameraPreviewBusy} onClick={()=>sharpenHere(true)}>Sharpen here</button>{hdNote&&<small className="trim-warning">{hdNote}</small>}</div>}
@@ -334,10 +337,10 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
     {!!data?.clips.length&&<button type="button" className="text-button" onClick={()=>setSegs([...segs,...data.clips.filter(c=>c.kept).map(c=>({start:round(c.start),end:round(c.end)}))])}><Plus size={14}/>Add this project's {data.clips.filter(c=>c.kept).length} kept clips as parts</button>}
    </section>
    </div>
-   <aside className="cutter-side">
+    <aside className="cutter-side">
     <section className="cutter-panel" aria-labelledby="look-title"><div className="cutter-panel-head"><h2 id="look-title">Preview</h2><span className="cutter-total">{format==='video'?'16:9':'9:16'} · {exportSize.width} × {exportSize.height}</span></div>
      <div className="cut-shape-tabs" role="radiogroup" aria-label="Video shape">{([['shorts','Portrait 9:16',<RectangleVertical key="v" size={17}/>],['video','Landscape 16:9',<RectangleHorizontal key="h" size={17}/>]] as const).map(([f,name,icon])=><button type="button" role="radio" key={f} aria-checked={format===f} className={format===f?'selected':''} onClick={()=>chooseFormat(f)}>{icon}{name}</button>)}</div>
-     <div className={`cut-preview ${format}`} style={{maxWidth:format==='video'?'100%':'300px'}}>
+     <div className={`cut-preview ${format}`}>
       <canvas ref={canvas} width={cs} height={Math.round(cs*out.height/out.width)} aria-label="Preview of the exported video"/>
       <div className="cut-box-layer" onPointerDown={()=>setSelected(null)}>
        {split&&<CutBox box={layout.gameOut} tone="game" label="Gameplay panel" lines={[0,.5,1,...(layout.camHidden?[]:[layout.camOut[1],layout.camOut[1]+layout.camOut[3],layout.camOut[0],layout.camOut[0]+layout.camOut[2]])]} selected={selected==='gameOut'} onSelect={()=>setSelected('gameOut')} onChange={b=>setLayout(withPanel(layout,'game',b,format,sw,sh) as Layout)}/>}
@@ -346,6 +349,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
        {texts.filter(x=>bounds[x.id]).map(x=>{const b=bounds[x.id];return <CutBox key={x.id} box={b} tone="text" label={`Text: ${x.text.slice(0,24)}`} resizable={false} lines={[.5]} selected={selected===x.id} onSelect={()=>setSelected(x.id)} onChange={nb=>editText(x.id,{x:+(nb[0]+nb[2]/2).toFixed(4),y:+(nb[1]+nb[3]/2).toFixed(4)})}/>;})}
       </div>
      </div>
+      <div className="tabs cut-out-tabs" role="tablist" aria-label="Output settings">{([['layout','Layout'],['captions','Captions'],['text',`Text${texts.length?` · ${texts.length}`:''}`],['export','Export']] as const).map(([id,name])=><button key={id} type="button" role="tab" aria-selected={outTab===id} onClick={()=>setOutTab(id)}>{name}</button>)}</div>
+      {outTab==='layout'&&<div className="cut-tab" role="tabpanel">
      <p className="cutter-hint">{split?'Drag the panels to place the camera and gameplay; drag a corner to resize. Drag text to move it.':'Drag text to move it. Choose Camera + gameplay to box and place the camera.'}</p>
      {split&&!layout.camHidden&&<div className="cut-layout-tools">
       <div className="cut-layout-row"><button type="button" className="text-button" aria-expanded={showCameraPixels} onClick={()=>{setShowCameraPixels(!showCameraPixels);if(!showCameraPixels)void sharpenHere(true);}}><ZoomIn size={15}/>Camera at 100%</button></div>
@@ -360,6 +365,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
        <label className="check-option"><input type="checkbox" checked={layout.camOnTop} disabled={layout.camHidden} onChange={e=>setLayout({...layout,camOnTop:e.target.checked})}/>Camera in front</label></div>
       {camNote&&<p className="cutter-note" role="status">{camNote}</p>}
      </div>}
+      </div>}
+      {outTab==='captions'&&<div className="cut-tab" role="tabpanel">
      <div className="cut-texts cut-captions"><div className="cutter-panel-head"><h3><Captions size={17}/>Captions</h3>{captions.on?<button type="button" className="text-button danger-text" onClick={()=>setCaptions({on:false})}><Trash2 size={14}/>Remove captions</button>:<button type="button" className="secondary" disabled={!segs.length} title={segs.length?'Transcribes your parts and shows the words in sync':'Add a part first'} onClick={()=>setCaptions({on:true})}><Plus size={15}/>Add auto captions</button>}</div>
       {!captions.on?<p className="muted">{segs.length?'Transcribes your parts and puts the spoken words on screen, in sync. Style them like text.':'Add a part, then add auto captions.'}</p>:<>
        <p className="cutter-hint" role="status">{capBusy?<><Loader2 className="spin" size={14}/> Transcribing your parts… (a minute of video takes about 10–30 seconds)</>:capNote?<span className="trim-warning">{capNote}</span>:busy(job)?'Captions load when the project finishes processing.':wordCount?`${wordCount} words · drag the captions on the preview to move them`:segs.length?'No speech found in these parts.':'Add a part to get captions.'}</p>
@@ -377,6 +384,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
        {wordCount>0&&<details className="cut-fix-words"><summary>Fix a word</summary><p className="cutter-hint">Click a word to correct it. The sound stays the same.</p><div className="cut-word-chips">{capWords!.words.flatMap((list,i)=>list.map(w=>({w,i}))).map(({w,i})=>{const k=wordKey(w),fixed=captions.edits[k];return fixing===k?<input key={i+k} className="cut-word-input" autoFocus aria-label={`Correct "${w.text}"`} maxLength={60} defaultValue={fixed??w.text} onBlur={e=>{const v=e.currentTarget.value.trim(),next={...captions.edits};if(!v||v===w.text)delete next[k];else next[k]=v;setCaptions({edits:next});setFixing(null);}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape')setFixing(null);}}/>:<button type="button" key={i+k} className={`cut-word ${fixed!==undefined?'fixed':''}`} title={`${clock(w.start)} · click to correct`} onClick={()=>{setFixing(k);seek(w.start);}}>{fixed??w.text}</button>;})}</div></details>}
       </>}
      </div>
+      </div>}
+      {outTab==='text'&&<div className="cut-tab" role="tabpanel">
      <div className="cut-texts"><div className="cutter-panel-head"><h3><Type size={17}/>Text</h3><button type="button" className="secondary" disabled={texts.length>=8} onClick={addText}><Plus size={15}/>Add text</button></div>
       {!texts.length?<p className="muted">Add a caption, title or @handle. It stays on screen for the whole video.</p>:<div className="cut-text-chips">{texts.map((x,i)=><button type="button" key={x.id} className={`chip ${selected===x.id?'selected':''}`} onClick={()=>setSelected(x.id)}>{x.text.trim().slice(0,18)||`Text ${i+1}`}</button>)}</div>}
       {chosen&&<div className="cut-text-edit">
@@ -391,19 +400,19 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
        <div className="cut-layout-row"><label className="check-option"><input type="checkbox" checked={chosen.upper} onChange={e=>editText(chosen.id,{upper:e.target.checked})}/>ALL CAPS</label><button type="button" className="text-button" onClick={()=>editText(chosen.id,{x:.5})}>Center</button><button type="button" className="text-button danger-text" onClick={()=>{setTexts(texts.filter(x=>x.id!==chosen.id));setSelected(null);}}><Trash2 size={14}/>Remove</button></div>
       </div>}
      </div>
-    </section>
-    <section className="cutter-panel" aria-labelledby="export-title"><h2 id="export-title">Export</h2>
+      </div>}
+      {outTab==='export'&&<div className="cut-tab cut-export-tab" role="tabpanel">
      <div className="cut-quality" role="radiogroup" aria-label="Export quality">{QUALITIES.map(([q,name])=><button type="button" role="radio" key={q} aria-checked={quality===q} className={`chip ${quality===q?'selected':''}`} onClick={()=>setQuality(q)}>{name}</button>)}</div>
      <p className="cutter-hint">{exportSize.width} × {exportSize.height}{quality>1080?' · uses higher-resolution source footage when available. Lower-resolution footage is scaled up.':quality===720?' · smallest file, fastest export.':' · the usual for Shorts and YouTube.'}</p>
      {upscaled&&<p className="cutter-note">This video is {sourceSide}p at most, so {quality}p is scaled up from it: a bigger file, but no extra detail.</p>}
      <label><span className="field-label">Name (optional)</span><input aria-label="Cut name" maxLength={80} value={title} placeholder={`Cut of ${job.title||'this video'}`.slice(0,80)} onChange={e=>setTitle(e.target.value)}/></label>
      {format==='shorts'&&total>60&&<p className="cutter-note">This runs over a minute. YouTube allows Shorts up to 3 minutes, but blocks any Short over 1 minute that gets a copyright claim.</p>}
      {error&&<p className="trim-warning" role="alert"><CircleAlert size={15}/>{error}</p>}
-     <button type="button" className="primary cut-export" disabled={!segs.length||sending||locked||rendering||(captions.on&&capBusy)} onClick={exportCut}>{sending?<Loader2 className="spin" size={17}/>:<ScissorsLineDashed size={17}/>}{rendering?'A cut is rendering…':!segs.length?'Add a part to export':`Export ${segs.length} part${segs.length===1?'':'s'} · ${clock(total)}`}</button>
-    </section>
-   </aside>
+      </div>}
+     </section>
+    </aside>
   </div>
-  {!!job.cuts?.length&&<section className="cutter-panel" aria-labelledby="cuts-title"><h2 id="cuts-title">Your cuts</h2><ul className="cut-list">{job.cuts.map(c=><li key={c.id} className={`cut-item ${c.status}`}>
+  <Drawer open={cutsOpen&&!!job.cuts?.length} width={640} title={`Your cuts · ${job.cuts?.length||0}`} onClose={()=>setCutsOpen(false)}><ul className="cut-list">{(job.cuts||[]).map(c=><li key={c.id} className={`cut-item ${c.status}`}>
    {c.status==='done'?<video controls preload="none" src={`/api/jobs/${job.id}/cuts/${c.id}?v=${encodeURIComponent(c.finishedAt||'')}`} className={c.format==='video'?'wide':'tall'}/>:<div className={`cut-thumb ${c.format==='video'?'wide':'tall'}`}>{c.status==='rendering'?<Loader2 className="spin" size={26}/>:<CircleAlert size={26}/>}</div>}
    <div className="cut-info"><strong>{c.title}</strong><small>{c.quality||1080}p · {c.format==='video'?'Landscape 16:9':'Portrait 9:16'} · {c.framing==='split'?'camera + gameplay':c.framing==='fit'?'whole picture':'fill'}{c.captions?' · captions':''}{c.texts?.length?` · ${c.texts.length} text${c.texts.length===1?'':'s'}`:''} · {c.segments.length} part{c.segments.length===1?'':'s'} · {clock(c.duration||c.length)}{c.bytes?` · ${mb(c.bytes)}`:''}</small>
     {c.status==='rendering'&&<><div className="progress-track"><i style={{width:`${Math.max(2,c.progress*100)}%`}}/></div><button type="button" className="text-button" onClick={()=>cancelCut(c)}>Cancel</button></>}
@@ -411,7 +420,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
     {c.status==='done'&&!!c.sourceSide&&(c.quality||1080)>c.sourceSide+8&&<p className="cutter-note">Scaled up: this part of the stream was only {c.sourceSide}p.</p>}
     {c.preview&&<p className="cutter-note">Some parts came from the light copy (lower quality) because the full-quality download failed{c.previewReason?`: ${c.previewReason}`:''}. Export again to retry.</p>}
     {posted[c.id]&&<p className="cutter-note" role="status">{posted[c.id]} <button type="button" className="text-button" onClick={onOpenCalendar}><CalendarPlus size={14}/>Open Posting calendar</button></p>}
-    <span className="cut-item-actions">{c.status==='done'&&<button type="button" className="primary" disabled={posting===c.id||locked} aria-haspopup="dialog" onClick={()=>setPostChoice(c)}>{posting===c.id?<Loader2 className="spin" size={15}/>:<Upload size={15}/>}Post</button>}{c.status==='done'&&<a className="secondary" href={`/api/jobs/${job.id}/cuts/${c.id}?download=1`}><Download size={15}/>Download</a>}{c.status!=='rendering'&&<><button type="button" className="text-button" onClick={()=>loadCut(c)}>Edit again</button><button type="button" className="text-button danger-text" onClick={()=>removeCut(c)}><Trash2 size={14}/>Delete</button></>}</span></div></li>)}</ul></section>}
+    <span className="cut-item-actions">{c.status==='done'&&<button type="button" className="primary" disabled={posting===c.id||locked} aria-haspopup="dialog" onClick={()=>setPostChoice(c)}>{posting===c.id?<Loader2 className="spin" size={15}/>:<Upload size={15}/>}Post</button>}{c.status==='done'&&<a className="secondary" href={`/api/jobs/${job.id}/cuts/${c.id}?download=1`}><Download size={15}/>Download</a>}{c.status!=='rendering'&&<><button type="button" className="text-button" onClick={()=>loadCut(c)}>Edit again</button><button type="button" className="text-button danger-text" onClick={()=>removeCut(c)}><Trash2 size={14}/>Delete</button></>}</span></div></li>)}</ul></Drawer>
  {postChoice&&<dialog ref={postPicker} className="editor-dialog post-dialog cut-post-dialog" aria-labelledby="cut-post-title"
   onClose={e=>{if(e.target===e.currentTarget)setPostChoice(null);}} onCancel={e=>{if(e.target===e.currentTarget&&preparingTikTok)e.preventDefault();}}>
   <header className="editor-header"><div><span>{postChoice.title}</span><h2 id="cut-post-title">Post this cut</h2></div><button type="button" className="icon-button" aria-label="Close" disabled={preparingTikTok} onClick={()=>postPicker.current?.close()}><X size={18}/></button></header>
