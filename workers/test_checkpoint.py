@@ -1,7 +1,7 @@
 import json,pathlib,tempfile,unittest
 from types import SimpleNamespace as Obj
 import numpy as np
-from workers.transcribe import transcribe_with_checkpoint
+from workers.transcribe import transcribe_with_checkpoint,clock
 
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 def segment(start,end,prefix):
@@ -51,5 +51,9 @@ class CheckpointRecovery(unittest.TestCase):
         self_test=self;model=Model();identity={**self.identity,'samples':1300*16000}
         out=transcribe_with_checkpoint(model,Audio(),self.file,identity,emit=lambda **e:None)
         self.assertGreater(model.calls,1);self.assertEqual(out['duration'],1300);self.assertGreater(out['words'][-1]['start'],1200)
+
+class Clock(unittest.TestCase):
+    def test_minutes_and_hours(self):
+        self.assertEqual([clock(s) for s in (0,59.6,1240,2090,3600,3725.4)],['0:00','1:00','20:40','34:50','1:00:00','1:02:05'])
 
 if __name__=='__main__':unittest.main()

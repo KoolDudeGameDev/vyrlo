@@ -4,6 +4,10 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 for name,value in {'HF_HOME':ROOT/'.cache/huggingface','HF_HUB_CACHE':ROOT/'.cache/huggingface/hub','TMP':ROOT/'.cache/tmp','TEMP':ROOT/'.cache/tmp','XDG_CACHE_HOME':ROOT/'.cache','MPLCONFIGDIR':ROOT/'.cache/matplotlib','PYTHONPYCACHEPREFIX':ROOT/'.cache/pycache'}.items():os.environ[name]=str(value)
 os.environ['HF_HUB_DISABLE_SYMLINKS_WARNING']='1'
 def event(**kw):print(json.dumps(kw,ensure_ascii=False),flush=True)
+def clock(seconds):
+    """20:40, or 1:02:05 from an hour, for progress messages."""
+    m,s=divmod(round(seconds),60);h,m=divmod(m,60)
+    return f'{h}:{m:02}:{s:02}' if h else f'{m}:{s:02}'
 # Errors that mean the graphics card can't run speech (missing CUDA libraries, a driver problem, no memory left).
 GPU_ERROR=re.compile(r'cuda|cudnn|cublas|out of memory|dll|gpu|device',re.I)
 def speech_device(requested='auto'):
@@ -149,7 +153,7 @@ def transcribe_with_checkpoint(model,samples,checkpoint,identity,emit=event,chec
         write_json_atomic(checkpoint,{'identity':identity,'processedUntil':processed,
                                      'words':words,'segments':parts,'language':language})
         saved=processed
-    if offset:progress(f'Resuming saved transcript at {offset:.0f} / {duration:.0f}s',True)
+    if offset:progress(f'Resuming saved transcript at {clock(offset)} / {clock(duration)}',True)
     requested=identity['language'];chosen=language if language and requested=='auto' else None if requested=='auto' else requested
     cursor=offset
     try:
@@ -174,13 +178,13 @@ def transcribe_with_checkpoint(model,samples,checkpoint,identity,emit=event,chec
                 processed=min(duration,max(processed,b,words[-1]['end'] if words else 0))
                 # Save the first completed segment, then roughly every 30 source seconds.
                 if saved==offset or processed-saved>=checkpoint_interval:save()
-                progress(f'Transcribed {processed:.0f} / {duration:.0f}s · saved through {saved:.0f}s')
+                progress(f'Transcribed {clock(processed)} / {clock(duration)} · saved through {clock(saved)}')
             if final:break
             # A silent window has no segments: everything up to its end is done.
             if not kept:processed=max(processed,stop)
             cursor=max(processed,cursor+edge) if kept else stop
             if cursor>processed:processed=cursor
-            save();progress(f'Transcribed {processed:.0f} / {duration:.0f}s · saved through {saved:.0f}s')
+            save();progress(f'Transcribed {clock(processed)} / {clock(duration)} · saved through {clock(saved)}')
     except Exception:
         if processed>saved:save()
         raise
