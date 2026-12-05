@@ -34,8 +34,8 @@
 .ed-stage .clock-field{flex-direction:row;align-items:center;gap:6px}
 .ed-stage .clock-name{flex:none;font:600 var(--fs-1)/1 var(--font);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--chalk-3)}
 .ed-stage .clock-row{flex:1;min-width:0;gap:2px}
-.ed-stage .clock-row input{min-height:30px;padding:0 4px;font-size:var(--fs-2)}
-.ed-stage .clock-row button{width:24px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel-2);color:var(--chalk-2)}
+.ed-stage .clock-row input{min-width:calc(6ch + 8px);min-height:30px;padding:0 4px;font-size:var(--fs-2)} /* never cut 10:04.0; START's label is wider than END's */
+.ed-stage .clock-row button{width:22px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel-2);color:var(--chalk-2)}
 .ed-stage .clock-row button:hover{background:var(--panel-3);color:var(--chalk)}
 .ed-stage .trim-bar{height:22px;margin-bottom:14px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:repeating-linear-gradient(90deg,var(--panel-2) 0 8px,var(--panel-3) 8px 16px)}
 .ed-stage .exact-trim summary{font-size:var(--fs-2);font-weight:600;color:var(--chalk-3)}
