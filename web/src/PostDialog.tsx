@@ -57,7 +57,7 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
     {!pub.exported?<p className="trim-warning">Export the finished clip first.</p>:!portrait?<p className="trim-warning">TikTok needs a portrait export.</p>:null}
     {pub.exported&&!portrait&&onReexport&&<button type="button" className="secondary" onClick={()=>{onReexport('shorts');close();}}><RefreshCw size={15}/>Re-export vertically</button>}
    </div>}
-   {pub&&!post&&destination==='youtube'&&<form id="post-form" onSubmit={e=>{e.preventDefault();submit(true);}}>
+   {pub&&!post&&destination==='youtube'&&<form id="post-form" onSubmit={e=>{e.preventDefault();if(pub?.connected)submit(true);}}>
     <div className="format-choice" role="radiogroup" aria-label="Post as"><button type="button" role="radio" aria-checked={postAs==='video'} className={postAs==='video'?'chosen':''} onClick={()=>setPostAs('video')}><MonitorPlay size={20}/><strong>Main video</strong><small>16:9 on your channel's Videos tab</small></button><button type="button" role="radio" aria-checked={postAs==='shorts'} className={postAs==='shorts'?'chosen':''} onClick={()=>setPostAs('shorts')}><Smartphone size={20}/><strong>Shorts</strong><small>Vertical, up to 3 minutes</small></button></div>
     {mismatch&&onReexport&&<button type="button" className="secondary" onClick={()=>{onReexport(postAs);close();}}><RefreshCw size={15}/>Re-export as {postAs==='video'?'a main video (1920 × 1080)':'a Short (1080 × 1920)'}</button>}
     {!pub.connected&&<p className="setup-warning">YouTube isn't connected. Save a draft now and upload it from the Posting calendar later, or connect in Automation.</p>}
@@ -84,7 +84,9 @@ export default function PostDialog({job,clip,onClose,onReexport,onConnect}:{job:
    {error&&<p className="trim-warning" role="alert">{error}</p>}
   </div>
   <footer className="editor-footer"><button className="text-button" disabled={preparingTikTok} onClick={close}>{post?'Close':'Cancel'}</button>
-   {pub&&!post&&(destination==='youtube'?<div><button className="secondary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>Save draft</button><button className="primary" type="submit" form="post-form" disabled={busy||!!problem||!pub.connected}>{busy?<Loader2 className="spin" size={16}/>:<Upload size={16}/>}{privacy==='schedule'?'Schedule upload':'Upload to YouTube'}</button></div>:
+   {pub&&!post&&(destination==='youtube'?(pub.connected?<div><button className="secondary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>Save draft</button><button className="primary" type="submit" form="post-form" disabled={busy||!!problem}>{busy?<Loader2 className="spin" size={16}/>:<Upload size={16}/>}{privacy==='schedule'?'Schedule upload':'Upload to YouTube'}</button></div>
+    // Not connected: one primary still, Save draft, and the way to connect (as in the Posting calendar's editor).
+    :<div><button className="text-button" type="button" onClick={onConnect}>Connect YouTube to upload</button><button className="primary" type="button" disabled={busy||!!problem} onClick={()=>submit(false)}>{busy?<Loader2 className="spin" size={16}/>:null}Save draft</button></div>):
     <div><TikTokExport jobId={job.id} clipId={clip.id} onConnect={onConnect} disabled={!pub.exported||!portrait} onPreparing={setPreparingTikTok}/></div>)}
   </footer>
  </dialog>;
