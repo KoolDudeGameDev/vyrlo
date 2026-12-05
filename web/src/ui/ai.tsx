@@ -21,11 +21,17 @@ export function useAi(){
  return {status,ready:!!active,name:active?NAMES[active]||active:'',model:status?.model||'',loaded:!!status};
 }
 
-/** Opens Settings → AI from anywhere in the app. */
-export const openAiSettings=async()=>{
+export type SettingsSection='st-ai'|'st-speech'|'st-updates'|'st-about';
+let wanted:SettingsSection|null=null;
+/** The section a link asked Settings to show; Settings takes it once, on opening or while open. */
+export const takeSettingsSection=()=>{const s=wanted;wanted=null;return s;};
+/** Opens Settings at one of its sections from anywhere in the app. */
+export const openSettings=async(section:SettingsSection,label:string)=>{
  // From inside the post dialog, leaving closes it: ask first so edits aren't lost silently (the clip editor page asks in navigate).
- if(document.querySelector('dialog[open].editor-dialog')&&!await confirmAction({title:'Open Settings → AI?',body:'This closes this window, and changes you haven’t saved here will be lost.',action:'Open Settings'}))return;
- window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));};
+ if(document.querySelector('dialog[open].editor-dialog')&&!await confirmAction({title:`Open Settings → ${label}?`,body:'This closes this window, and changes you haven’t saved here will be lost.',action:'Open Settings'}))return;
+ wanted=section;window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));window.dispatchEvent(new Event('vyrlo:settings-section'));};
+/** Opens Settings → AI from anywhere in the app. */
+export const openAiSettings=()=>openSettings('st-ai','AI');
 
 /** "AI on · Gemini" or "AI off · Add a free key", placed beside the feature that needs it. */
 export function AiChip({need='ai'}:{need?:'ai'|'openai'|'claude'}){

@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCheck,CircleAlert} from 'lucide-react';
 import type {Health} from '../types';
-import {useAi,refreshAi,type AiProvider} from '../ui/ai';
+import {useAi,refreshAi,takeSettingsSection,type AiProvider} from '../ui/ai';
 import UpdateCheck from '../UpdateCheck';import {speechLabel} from '../editor/controls';import {askTip} from '../TipJar';
 import {confirmAction} from '../ui/Confirm';
 
@@ -26,6 +26,8 @@ export default function SettingsScreen({health}:{health:Health|null}){
   root.addEventListener('scroll',spy,{passive:true});return()=>root.removeEventListener('scroll',spy);},[]);
  // A click wins over the scroll position while its scroll runs, and at the end of the page when the section can't reach the top.
  const go=(id:string)=>{setCurrent(id);pinned.current=Date.now()+900;document.querySelector(`[aria-labelledby="${id}"]`)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
+ // A status-line link (Speech, AI) names a section: jump there on opening, or when already here (after navigate's scroll to the top).
+ useEffect(()=>{const jump=()=>setTimeout(()=>{const s=takeSettingsSection();if(s)go(s);});jump();addEventListener('vyrlo:settings-section',jump);return()=>removeEventListener('vyrlo:settings-section',jump);},[]);
  return <section className="st">
   <header className="st-head"><h1>Settings</h1></header>
   <div className="st-layout"><nav className="st-nav" aria-label="Settings sections">{SECTIONS.map(([id,label])=><button key={id} type="button" aria-current={current===id?'true':undefined} onClick={()=>go(id)}>{label}</button>)}</nav>

@@ -112,7 +112,7 @@
  .vy-rail{overflow-y:visible}
  .vy-main{grid-column:1;grid-row:2;border-left:0}
  .vy-status{grid-row:3;gap:var(--s3)}
- .vy-status>span:nth-child(2){display:none}
+ .vy-status>:nth-child(2){display:none}
 }
 
 /* Creator avatar, in the rail and the projects table: initials on a tinted square until a photo loads; the dot only
