@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useState} from 'react';import AutoPost from './A
 import {ZONE,ZONE_SHORT,localDate,toIso} from './zone.mjs';
 import {confirmAction} from './ui/Confirm';
 import Drawer from './ui/Drawer';
-import Menu from './ui/Menu';
+import Menu from './ui/Menu';import {toast} from './ui/Toast';
 const TikTokPost=lazy(()=>import('./TikTok').then(module=>({default:module.TikTokPost})));
 type Post={id:string;autoUpload?:{at:string};postedAs?:{id:string;title:string;url:string};duplicateOf?:string;repeatOf?:{videoId:string;url:string;title:string;reason:string;uploadedAt?:string};metadata:UploadMetadata;settings:{privacy:string;madeForKids:boolean;publishAt?:string};format:string;timeZone:string;state:string;locked:boolean;label:string;error?:string;url?:string;media:{width:number;height:number;duration:number};source?:{jobId:string;clipId:string};sourceTitle?:string;newerVideo?:boolean;clipDirty?:boolean;sourceMissing?:boolean;thumbnail?:{time:number;text:string;updatedAt:string};thumbnailError?:string;updatedAt?:string};
 type LogEntry={videoId:string;url?:string;title:string;uploadedAt:string;via:string;format?:string;privacy?:string;publishAt?:string;repeatAllowed?:boolean};
@@ -166,7 +166,7 @@ export default function Posting({jobs,onConnect,onOpenClip}:{jobs:Job[];onConnec
    <button type="button" className="btn btn-sm" aria-disabled={active||!connected||undefined} title={busyReason||noYouTube} onClick={()=>{if(!active&&connected)run(selected);}}><Upload size={14}/>Upload selected</button>
    <button type="button" className="btn-text" onClick={()=>setSelected([])}>Clear</button></div>}
  </div>}
- {showLog&&<UploadLog log={log} onClose={()=>setShowLog(false)}/>}{editing&&<PostEditor post={posts.find(p=>p.id===editing.id)||editing} connected={connected} onConnect={onConnect} onClose={()=>setEditing(null)} onOpenClip={onOpenClip} onSaved={async upload=>{if(upload)await run([editing.id]);else{setNotice('Post saved.');await refresh();}}}/>}
+ {showLog&&<UploadLog log={log} onClose={()=>setShowLog(false)}/>}{editing&&<PostEditor post={posts.find(p=>p.id===editing.id)||editing} connected={connected} onConnect={onConnect} onClose={()=>setEditing(null)} onOpenClip={onOpenClip} onSaved={async upload=>{if(upload)await run([editing.id]);else{toast('Post saved');await refresh();}}}/>}
  <Drawer open={autoOpen} width={480} title="Auto-post" onClose={()=>setAutoOpen(false)}><AutoPost onChange={setAutoOn}/></Drawer>
  {tiktokPost&&<Suspense fallback={null}><TikTokPost post={tiktokPost} onClose={()=>setTikTokPost(null)} onConnect={onConnect}/></Suspense>}
  </section>;

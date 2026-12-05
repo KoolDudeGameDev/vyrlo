@@ -59,3 +59,10 @@
 .vy-menu.as-icon>summary{width:30px;height:30px;justify-content:center;border-radius:var(--r-sm);color:var(--chalk-2)}
 .vy-menu.as-icon>summary:hover,.vy-menu.as-icon[open]>summary{background:var(--panel-3);color:var(--chalk)}
 @media (prefers-reduced-motion:reduce){.vy-menu.as-btn.as-primary>summary:hover{transform:none}}
+
+/* Toasts (ui/Toast.tsx): short successes, bottom right above the status line, gone after 4 s. */
+.vy-toasts{position:fixed;right:var(--s4);bottom:calc(28px + var(--s3));z-index:30;display:grid;justify-items:end;gap:var(--s2);pointer-events:none}
+.vy-toast{display:flex;align-items:center;gap:var(--s2);margin:0;max-width:360px;padding:9px var(--s3);border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel-3);color:var(--chalk);font:500 var(--fs-2)/1.35 var(--font);box-shadow:var(--shadow-pop);animation:vy-pop var(--t) var(--ease-out)}
+.vy-toast::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--good)}
+@media (prefers-reduced-motion:reduce){.vy-toast{animation:none}}
+

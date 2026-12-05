@@ -6,7 +6,7 @@ import {confirmAction} from './ui/Confirm';
 import Drawer from './ui/Drawer';
 import Menu from './ui/Menu';
 import {stageLabel} from './logic.mjs';
-import {ZONE,ZONE_SHORT,localDate,toIso} from './zone.mjs';
+import {ZONE,ZONE_SHORT,localDate,toIso} from './zone.mjs';import {toast} from './ui/Toast';
 const TikTokConnection=lazy(()=>import('./TikTok').then(module=>({default:module.TikTokConnection})));
 type Connection={configured:boolean;connected:boolean;channelTitle:string};
 type Recipe={name:string;url:string;template:string;sourceMode:string;segmentSeconds:number;maxSegments:number;maxPending:number;minScore:number;maxUploadsPerRun:number;maxDailyUploads:number;posting:string;publishingEnabled:boolean;madeForKids:boolean;intervalMinutes:number;startAt:string;autoResume:boolean;outputMode:string;contextText:string;metadata:{titleTemplate?:string;descriptionTemplate?:string;tags?:string[]};options:{outputFormat?:string;model:string;language:string;picker:string;count:number}};
@@ -64,7 +64,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
   finally{setBusy('');}
  }
  async function connect(){const win=window.open('','openclip-youtube','width=620,height=760');setBusy('connect');setError('');try{const data=await request<{url:string}>('/api/youtube/connect','POST',{});if(win)win.location.href=data.url;else window.location.href=data.url;}catch(e){win?.close();setError((e as Error).message);}finally{setBusy('');}}
- async function save(run:boolean){setBusy('save');setError('');setMessage('');try{const body=jsonMode?JSON.parse(json):recipe;const script=await request<Script>(editId?`/api/automations/${editId}`:'/api/automations',editId?'PUT':'POST',body);if(run)await request(`/api/automations/${script.id}/start`,'POST',{});setMessage(run?'Workflow started. Open its row to follow each stage.':'Workflow saved. Run it when ready.');setOpen(script.id);closeBuilder();await refresh();}catch(e){setError((e as Error).message);}finally{setBusy('');}}
+ async function save(run:boolean){setBusy('save');setError('');setMessage('');try{const body=jsonMode?JSON.parse(json):recipe;const script=await request<Script>(editId?`/api/automations/${editId}`:'/api/automations',editId?'PUT':'POST',body);if(run)await request(`/api/automations/${script.id}/start`,'POST',{});toast(run?'Workflow started. Its row shows each stage.':'Workflow saved');setOpen(script.id);closeBuilder();await refresh();}catch(e){setError((e as Error).message);}finally{setBusy('');}}
  async function remove(s:Script){if(!await confirmAction({title:`Delete the workflow “${s.recipe.name}”?`,body:'The projects it made stay in Projects.',action:'Delete workflow',danger:true}))return;setBusy(s.id);setError('');try{await request(`/api/automations/${s.id}`,'DELETE');if(editId===s.id)closeBuilder();await refresh();}catch(e){setError((e as Error).message);}finally{setBusy('');}}
  async function action(id:string,action:string,body={}){setBusy(id);setError('');try{await request(`/api/automations/${id}/${action}`,'POST',body);await refresh();}catch(e){setError((e as Error).message);}finally{setBusy('');}}
  const needsYouTube=!jsonMode&&recipe.posting!=='prepare'&&!connection.connected;

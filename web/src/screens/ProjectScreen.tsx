@@ -8,7 +8,7 @@ import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
 import StreamSummary from '../StreamSummary';import ReadyCheck from '../ReadyCheck';import CampaignCard from '../Campaign';
 import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapButton} from '../StreamTimeline';
 import {AiChip} from '../ui/ai';import {ApplyStyle} from '../SavedStyles';
-import {confirmAction} from '../ui/Confirm';import Menu from '../ui/Menu';
+import {confirmAction} from '../ui/Confirm';import Menu from '../ui/Menu';import {toast} from '../ui/Toast';
 
 type PostTarget=Clip|{id:string;title:string;settings:Record<string,unknown>};
 type Props={focusId?:string|null;job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
@@ -177,7 +177,7 @@ function ClipStage(p:Props&{clip:Clip;index:number}){
    <button className="btn" disabled={jobBusy} title={jobBusy?'Available when processing finishes':'Trim, captions and effects (E)'} onClick={()=>p.onEdit(c)}><Pencil size={15}/>Edit clip</button>
    <Menu up className="pj-more-menu" label={<span className="sr-only">More for this clip</span>} icon={<MoreHorizontal size={17}/>} title="More for this clip">
     <span className="pj-swap"><SwapButton job={job} clip={c} onSwapped={()=>{p.refresh().catch(()=>{});}}/></span>
-    {ok&&<><hr/><a href={exportUrl(job,c)+'&type=srt&download=1'}><Captions size={14}/>Captions .srt</a><a href={exportUrl(job,c)+'&type=txt&download=1'}><FileText size={14}/>Title .txt</a>{out.sidecars?.includes('json')&&<a href={exportUrl(job,c)+'&type=json&download=1'}><Braces size={14}/>Metadata .json</a>}{out.sidecars?.includes('jpg')&&<a href={exportUrl(job,c)+'&type=jpg&download=1'}><Image size={14}/>Thumbnail</a>}<button type="button" onClick={()=>navigator.clipboard.writeText(c.title).catch(()=>p.onError('Copy failed. Select the clip title to copy it.'))}><Copy size={14}/>Copy title</button></>}
+    {ok&&<><hr/><a href={exportUrl(job,c)+'&type=srt&download=1'}><Captions size={14}/>Captions .srt</a><a href={exportUrl(job,c)+'&type=txt&download=1'}><FileText size={14}/>Title .txt</a>{out.sidecars?.includes('json')&&<a href={exportUrl(job,c)+'&type=json&download=1'}><Braces size={14}/>Metadata .json</a>}{out.sidecars?.includes('jpg')&&<a href={exportUrl(job,c)+'&type=jpg&download=1'}><Image size={14}/>Thumbnail</a>}<button type="button" onClick={()=>navigator.clipboard.writeText(c.title).then(()=>toast('Title copied')).catch(()=>p.onError('Copy failed. Select the clip title to copy it.'))}><Copy size={14}/>Copy title</button></>}
     <hr/><button type="button" className="danger" disabled={jobBusy} onClick={remove}><Trash2 size={14}/>Delete clip</button>
    </Menu>
   </div>
