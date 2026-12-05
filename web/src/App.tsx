@@ -88,6 +88,8 @@ export default function App(){
   const navigate=async(s:Screen)=>{if(!await mayLeave())return false;setEditor(null);setBuilder(null);setPosting(null);setError('');document.querySelector('.vy-main')?.scrollTo(0,0);setNewForm(s==='new');if(s==='projects'||s==='project'||s==='new'){setScreen('editor');if(s!=='project')setActiveId(null);}else setScreen(s);};
  const railScreen=(screen==='editor'?(job?'project':newForm?'new':'projects'):screen) as Screen;
  // The address follows the screen: a new entry per move, so Back and reload work (route.mjs).
+ // The builder belongs to Automation: any move elsewhere drops it, so a later Connect link opens the workflows list.
+ useEffect(()=>{if(screen!=='automation')setBuilder(null);},[screen]);
  const route=routeOf({screen,newForm,activeId,clipId:editor?.id,builder}),routeRef=useRef(route),routed=useRef(false);routeRef.current=route;
  useEffect(()=>{if(pendingClip)return;if(location.hash!==route){if(routed.current&&!fixRoute.current)history.pushState(null,'',route);else history.replaceState(null,'',route);fixRoute.current=false;}routed.current=true;},[route,pendingClip]);
  const jobsRef=useRef<Job[]|null>(null);jobsRef.current=health?jobs:null;
