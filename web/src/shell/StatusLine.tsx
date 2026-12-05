@@ -1,4 +1,5 @@
 // The status line along the bottom: where speech runs, what is rendering, whether AI is on, and the connection.
+import {useEffect,useState} from 'react';
 import type {Job,Health} from '../types';
 import {useAi,openAiSettings} from '../ui/ai';import {speechLabel} from '../editor/controls';
 
@@ -13,4 +14,11 @@ export default function StatusLine({jobs,health,connected}:{jobs:Job[];health:He
   {loaded&&<span>AI {ready?<b title="The AI model titles, hooks and labels use">on · {name}{model?` · ${model}`:''}</b>:<button type="button" onClick={openAiSettings}>off · add a key</button>}</span>}
   <span className={`vy-conn ${connected?'':'off'}`}><i aria-hidden="true"/>{connected?'Connected':'Reconnecting…'}</span>
  </footer>;
+}
+
+/** After 10 s without the server, a banner along the bottom of the screen says so; it goes when the server answers again. */
+export function ServerLost({connected}:{connected:boolean}){
+ const [lost,setLost]=useState(false);
+ useEffect(()=>{if(connected){setLost(false);return;}const t=setTimeout(()=>setLost(true),10000);return()=>clearTimeout(t);},[connected]);
+ return lost?<div className="vy-lost" role="alert"><i aria-hidden="true"/>Vyrlo’s server stopped answering. Is the Vyrlo window still open?</div>:null;
 }
