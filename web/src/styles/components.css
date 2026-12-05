@@ -133,7 +133,7 @@
 .live-preview{display:flex;flex-direction:column;gap:8px;min-width:0}
 /* Segmented control: the chosen option is raised and underlined in sync; the yellow fill stays the primary's. */
 .live-mode{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel-2)}
-.live-mode button{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;color:var(--chalk-2);font:600 var(--fs-2)/1 var(--font);transition:background-color var(--t-fast),color var(--t-fast),box-shadow var(--t-fast)}
+.live-mode button{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;color:var(--chalk-2);font:600 var(--fs-2)/1 var(--font);transition:background-color var(--t-fast),color var(--t-fast),box-shadow var(--t-fast)}
 .live-mode button:hover{color:var(--chalk)}
 .live-mode button.chosen{background:var(--panel-3);color:var(--chalk);box-shadow:inset 0 -2px 0 var(--sync)}
 .live-frame{position:relative;overflow:hidden;background:#000;border:4px solid var(--ink);border-radius:10px;container-type:inline-size;margin:0 auto}

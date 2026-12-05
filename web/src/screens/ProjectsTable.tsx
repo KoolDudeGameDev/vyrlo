@@ -42,10 +42,10 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
 }
 
 const PROMPTED='openclip-ai-prompted';
-/** One time, when no AI key is set: what a key adds and where to put it. Dismissed for good. */
+/** When no AI key is set: what a key adds and where to put it. Not now hides it for 30 days; Settings always shows the AI state. */
 export function AiFirstRun(){
- const {loaded,ready}=useAi();const [hidden,setHidden]=useState(()=>{try{return !!localStorage.getItem(PROMPTED);}catch{return true;}});
+ const {loaded,ready}=useAi();const [hidden,setHidden]=useState(()=>{try{const v=localStorage.getItem(PROMPTED);if(v==='1')return true;/* dismissed before the snooze existed */const at=Number(v||0);return at>0&&Date.now()-at<30*864e5;}catch{return true;}});
  if(!loaded||ready||hidden)return null;
- const dismiss=()=>{try{localStorage.setItem(PROMPTED,'1');}catch{/* hidden for this visit */}setHidden(true);};
+ const dismiss=()=>{try{localStorage.setItem(PROMPTED,String(Date.now()));}catch{/* hidden for this visit */}setHidden(true);};
  return <div className="ph-ai" role="status"><Sparkles size={16}/><span><strong>Turn on AI titles, hooks and campaign rules.</strong> A free Gemini key takes a minute.</span><button type="button" className="btn btn-sm" onClick={()=>{dismiss();openAiSettings();}}>Add a key</button><button type="button" className="icon-btn" aria-label="Not now" onClick={dismiss}><X size={15}/></button></div>;
 }

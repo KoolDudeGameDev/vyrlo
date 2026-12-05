@@ -36,3 +36,14 @@
 .vy-steps li[aria-current=step]{color:var(--chalk)}
 .vy-steps .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
 .vy-steps li[aria-current=step] .dot{border-color:var(--sync);background:var(--sync);box-shadow:0 0 0 3px var(--sync-soft)}
+
+/* Drawer (ui/Drawer.tsx): docked to the right edge, full height, settles in on the spring. */
+.vy-drawer{position:fixed;inset:0 0 0 auto;width:min(var(--drawer-w,560px),calc(100vw - 48px));max-width:none;height:100vh;max-height:none;margin:0;padding:0;border:0;border-left:1px solid var(--line-strong);background:var(--panel);color:var(--chalk);box-shadow:var(--shadow-pop)}
+.vy-drawer[open]{display:flex;flex-direction:column;animation:vy-slide var(--t-slow) var(--ease-spring)}
+.vy-drawer::backdrop{background:rgb(8 9 10 / .5)}
+.vy-drawer-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);height:56px;padding:0 var(--s3) 0 var(--s5);border-bottom:1px solid var(--line)}
+.vy-drawer-head h2{margin:0;font:700 var(--fs-4)/1.3 var(--font);letter-spacing:-.01em}
+.vy-drawer-body{flex:1;min-height:0;overflow:auto;padding:var(--s4) var(--s5);scrollbar-width:thin}
+.vy-drawer-foot{flex:none;display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--panel-2)}
+@keyframes vy-slide{from{transform:translateX(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.vy-drawer[open]{animation:none}}

@@ -164,3 +164,47 @@
 .screen-error{max-width:560px;margin:15vh auto;display:grid;gap:var(--s3);justify-items:start;padding:var(--s6);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;color:var(--chalk)}
 .screen-error>svg{color:var(--take-text)}.screen-error h2{margin:0;font-size:var(--fs-5)}.screen-error p{margin:0;color:var(--chalk-2)}
 .screen-error code{font-size:var(--fs-2);color:var(--chalk-3);overflow-wrap:anywhere}.screen-error-actions{display:flex;gap:var(--s2)}
+
+/* New project: the form on the left scrolls on its own; the Plan stays beside it with Find clips. */
+.np{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:calc(100vh - 28px);min-height:560px}
+.np-form{min-height:0;overflow:auto;padding:var(--s5) var(--s6) var(--s8);scrollbar-width:thin}
+.np-form>*{max-width:760px}
+.np-form h1{margin:0 0 var(--s4);font:700 var(--fs-5)/1.3 var(--font);letter-spacing:-.01em}
+.np-section{display:grid;gap:var(--s3);padding:var(--s4) 0 var(--s5);border-top:1px solid var(--line)}
+.np-section h2{display:flex;align-items:center;gap:var(--s2);margin:0;font:700 var(--fs-4)/1.3 var(--font)}
+.np-section h2 b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--panel-3);color:var(--chalk);font-size:var(--fs-1)}
+.np-drop{justify-content:flex-start;padding:var(--s3) var(--s4);text-align:left}
+.np-field{display:grid;gap:6px}
+.np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s4)}
+.np-grid label{display:grid;gap:6px}
+.np-disclosure>summary{list-style:none;display:flex;align-items:center;gap:var(--s2);min-height:34px;color:var(--chalk-2);font-weight:600;cursor:pointer}
+.np-disclosure>summary::-webkit-details-marker{display:none}
+.np-disclosure>summary:hover{color:var(--chalk)}
+.np-disclosure>summary>svg:first-child{transition:transform var(--t-fast)}
+.np-disclosure[open]>summary>svg:first-child{transform:rotate(90deg)}
+.np-disclosure>summary .muted{font-weight:400;color:var(--chalk-3);font-size:var(--fs-2)}
+.np-disclosure>summary .ai-chip,.np-disclosure>summary>span:last-child{margin-left:auto}
+.np-disclosure[open]{display:grid;gap:var(--s3);padding-bottom:var(--s2)}
+.np-hint{margin:0;font-size:var(--fs-2);color:var(--chalk-2);text-wrap:pretty}
+.np-plan{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--shell)}
+.np-plan-body{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:var(--s3);padding:var(--s5) var(--s5) var(--s4);scrollbar-width:thin}
+.np-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.np-template{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--s3);margin-top:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.np-template-art{position:relative;display:grid;place-items:center;aspect-ratio:9/16;border-radius:5px;overflow:hidden;background:#0E0F11;color:var(--chalk-3)}
+.np-template>div{display:grid;align-content:start;gap:4px;min-width:0}
+.np-template strong{font-size:var(--fs-4);font-weight:700}
+.np-template small{font-size:var(--fs-2);color:var(--chalk-2);text-wrap:pretty}
+.np-template .btn{justify-self:start;margin-top:var(--s2)}
+.np-go{flex:none;display:grid;gap:var(--s3);padding:var(--s4) var(--s5) var(--s5);border-top:1px solid var(--line)}
+.np-plan-text{margin:0;font-weight:600;line-height:1.45;text-wrap:pretty}
+.np-go .start-steps{display:flex;flex-wrap:wrap;gap:4px var(--s2);margin:0;padding:0;list-style:none;color:var(--chalk-3);font-size:var(--fs-1);font-weight:600;letter-spacing:var(--track-label);text-transform:uppercase}
+.np-go .start-steps li+li::before{content:'→';margin-right:var(--s2)}
+.np .url-row input{border:0;background:transparent;box-shadow:none}
+.np-warn{margin:0;font-size:var(--fs-2);color:var(--take-text)}
+.np-start{width:100%;min-height:42px;font-size:var(--fs-4)}
+.np-upload{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--s2) var(--s3)}
+.np-upload .pj-bar{grid-column:1/-1}
+.vy-drawer .template-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+@media (max-width:1279px){.np{grid-template-columns:minmax(0,1fr) 320px}.np-form{padding-inline:var(--s5)}}
+@media (max-width:900px){.np{grid-template-columns:minmax(0,1fr);height:auto}.np-plan{border-left:0;border-top:1px solid var(--line)}}
+.vy-drawer .template-section{margin:0;padding:0;border:0}.vy-drawer .template-group{margin:0;padding:0;border:0}
