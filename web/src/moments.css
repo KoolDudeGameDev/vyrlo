@@ -49,3 +49,21 @@
 .ready-check li>svg{flex:none;margin-top:1px}.ready-check li.pass>svg{color:var(--good)}.ready-check li.warn>svg{color:var(--roll)}.ready-check li.fail>svg{color:var(--take-text)}
 .ready-check li small{display:block;font-weight:400;color:var(--chalk-2)}
 @media (max-width:640px){.timeline-candidates li{grid-template-columns:auto 1fr auto}.candidate-kind,.candidate-score{display:none}.stream-timeline{padding:var(--s3) var(--s4)}}
+/* Compact checks: one line each; a problem opens to show its fix. */
+.ready-check ul{gap:0}
+.ready-check li{display:block;font-weight:500}
+.ready-check li>svg,.ready-check summary>svg{flex:none;vertical-align:-3px;margin-right:var(--s2)}
+.ready-check li>strong,.ready-check summary strong{font-weight:500}
+.ready-check li:not(:has(details)){display:flex;align-items:center;min-height:30px;border-top:1px solid var(--line)}
+.ready-check li:first-child{border-top:0}
+.ready-check li:has(details){border-top:1px solid var(--line)}
+.ready-check li:first-child:has(details){border-top:0}
+.ready-check details>summary{display:flex;align-items:center;min-height:30px;cursor:pointer;list-style:none}
+.ready-check details>summary::-webkit-details-marker{display:none}
+.ready-check details>summary::after{content:'';margin-left:auto;width:6px;height:6px;border-right:1.5px solid var(--chalk-3);border-bottom:1.5px solid var(--chalk-3);transform:rotate(-45deg);transition:transform .15s}
+.ready-check details[open]>summary::after{transform:rotate(45deg)}
+.ready-check details>small{display:block;padding:0 0 var(--s2) 23px;font-size:var(--fs-2);line-height:1.45}
+.ready-check li.pass svg{color:var(--good)}.ready-check li.warn svg{color:var(--roll)}.ready-check li.fail svg{color:var(--take-text)}
+.ready-check li{gap:0}
+.ready-check h3{font-size:var(--fs-3);flex-wrap:wrap}
+.ready-check h3 small{flex:none}
