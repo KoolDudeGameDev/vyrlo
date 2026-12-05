@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {RefreshCw,Loader2,Check,X,ArrowUpRight,CircleAlert,Download} from 'lucide-react';
 
 type Result={status:'current'|'available'|'source'|'unknown';current:string;latest?:string;notes?:string;message?:string;page?:string;repo:string};
-const RELEASES='https://github.com/KoolDudeGameDev/vyrlo-releases/releases';
+const RELEASES='https://github.com/KoolDudeGameDev/vyrlo/releases';
 
 /** Top-bar "Check for updates": compares this copy with the newest Vyrlo release and installs it with one click. */
 export default function UpdateCheck(){

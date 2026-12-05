@@ -1,10 +1,10 @@
-// "Check for updates": compares this copy's version with the newest release on the public releases repo and, on
+// "Check for updates": compares this copy's version with the newest release on GitHub (KoolDudeGameDev/vyrlo) and, on
 // request, downloads that release's installer and runs it. The installer replaces the app files (never work\, .cache\,
 // .venv\ or .env) and starts Vyrlo again when it's done.
 import fs from 'node:fs';import path from 'node:path';import {spawn} from 'node:child_process';
 import {ROOT,VERSION} from './config.mjs';
 
-export const RELEASES_REPO='KoolDudeGameDev/vyrlo-releases';
+export const RELEASES_REPO='KoolDudeGameDev/vyrlo';
 export const REPO_URL=`https://github.com/${RELEASES_REPO}`;
 const LATEST=`https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
 const INSTALLER=/^Vyrlo-Setup-[\w.-]+\.exe$/,DOWNLOADS=`https://github.com/${RELEASES_REPO}/releases/download/`;

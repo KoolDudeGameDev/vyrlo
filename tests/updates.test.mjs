@@ -2,9 +2,9 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {compareVersions,checkUpdates,installUpdate} from '../server/updates.mjs';
 
 const folder=()=>fs.mkdtempSync(path.join(process.env.TMP||os.tmpdir(),'updates-'));
-const release={tag_name:'v1.2.0',body:'Faster renders',html_url:'https://github.com/KoolDudeGameDev/vyrlo-releases/releases/tag/v1.2.0',
- assets:[{name:'notes.txt',browser_download_url:'https://x/notes.txt',size:5},{name:'Vyrlo-Setup-1.2.0.exe',browser_download_url:'https://github.com/KoolDudeGameDev/vyrlo-releases/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe',size:4}]};
-const URL='https://github.com/KoolDudeGameDev/vyrlo-releases/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe';
+const release={tag_name:'v1.2.0',body:'Faster renders',html_url:'https://github.com/KoolDudeGameDev/vyrlo/releases/tag/v1.2.0',
+ assets:[{name:'notes.txt',browser_download_url:'https://x/notes.txt',size:5},{name:'Vyrlo-Setup-1.2.0.exe',browser_download_url:'https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe',size:4}]};
+const URL='https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe';
 const json=(body,status=200)=>async()=>({ok:status<400,status,json:async()=>body});
 
 test('updates: versions compare as numbers, with or without a leading v',()=>{
@@ -15,7 +15,7 @@ test('updates: versions compare as numbers, with or without a leading v',()=>{
 test('updates: a newer release offers its installer',async()=>{
  const r=await checkUpdates({fetchImpl:json(release),version:'1.0.0',root:folder()});
  assert.equal(r.status,'available');assert.equal(r.current,'1.0.0');assert.equal(r.latest,'1.2.0');assert.equal(r.notes,'Faster renders');
- assert.deepEqual(r.asset,{name:'Vyrlo-Setup-1.2.0.exe',url:'https://github.com/KoolDudeGameDev/vyrlo-releases/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe',size:4});
+ assert.deepEqual(r.asset,{name:'Vyrlo-Setup-1.2.0.exe',url:'https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.2.0/Vyrlo-Setup-1.2.0.exe',size:4});
 });
 test('updates: the same version is current',async()=>{
  assert.equal((await checkUpdates({fetchImpl:json(release),version:'1.2.0',root:folder()})).status,'current');

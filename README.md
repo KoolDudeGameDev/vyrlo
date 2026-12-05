@@ -23,7 +23,7 @@ renders. It needs no account and charges no per-minute fees.
 ## Download for Windows
 
 <p align="center">
-  <a href="https://github.com/KoolDudeGameDev/vyrlo-releases/releases/latest"><img alt="Download Vyrlo for Windows" src="https://img.shields.io/badge/Download%20Vyrlo-for%20Windows-F2C230?style=for-the-badge&logo=windows&logoColor=black" height="44"></a>
+  <a href="https://github.com/KoolDudeGameDev/vyrlo/releases/latest"><img alt="Download Vyrlo for Windows" src="https://img.shields.io/badge/Download%20Vyrlo-for%20Windows-F2C230?style=for-the-badge&logo=windows&logoColor=black" height="44"></a>
 </p>
 
 > [!TIP]
@@ -115,7 +115,7 @@ tracking, NVIDIA GPU speech (when the PC has a capable card) and the speech mode
 ### Release
 
 Bump `version` in `package.json`, commit, then push a tag `v<version>`. The release workflow builds the installer and
-publishes it on the [releases repo](https://github.com/KoolDudeGameDev/vyrlo-releases), where the in-app updater
+publishes it on this repo's [Releases](https://github.com/KoolDudeGameDev/vyrlo/releases), where the in-app updater
 finds it.
 
 ## Docs

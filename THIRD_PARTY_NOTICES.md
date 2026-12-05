@@ -37,7 +37,7 @@ The Windows installer (`Vyrlo-Setup-<version>.exe`) bundles the executables list
 
 | Component | License / source | Use |
 | --- | --- | --- |
-| FFmpeg / ffprobe 9.0.2, "full" build by Gyan Doshi | [GPL-3.0](https://www.gyan.dev/ffmpeg/builds/) (licence text in `runtime\ffmpeg\LICENSE`) | Video and audio processing. Unmodified binaries from [GyanD/codexffmpeg 9.0.2](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). Source: FFmpeg 9.0.2 is attached to every Vyrlo release as `ffmpeg-9.0.2.tar.xz` on <https://github.com/KoolDudeGameDev/vyrlo-releases/releases> (also at <https://ffmpeg.org/releases/>); the build's configuration and library list are documented at <https://www.gyan.dev/ffmpeg/builds/>. |
+| FFmpeg / ffprobe 9.0.2, "full" build by Gyan Doshi | [GPL-3.0](https://www.gyan.dev/ffmpeg/builds/) (licence text in `runtime\ffmpeg\LICENSE`) | Video and audio processing. Unmodified binaries from [GyanD/codexffmpeg 9.0.2](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). Source: FFmpeg 9.0.2 is attached to every Vyrlo release as `ffmpeg-9.0.2.tar.xz` on <https://github.com/KoolDudeGameDev/vyrlo/releases> (also at <https://ffmpeg.org/releases/>); the build's configuration and library list are documented at <https://www.gyan.dev/ffmpeg/builds/>. |
 | libass | [ISC](https://github.com/libass/libass) | Subtitle rendering, built into the bundled FFmpeg. |
 | Node.js 24 | [MIT and bundled third-party notices](https://github.com/nodejs/node/blob/main/LICENSE) (`runtime\node\LICENSE`) | Runs the Vyrlo server and setup. |
 | uv | [MIT or Apache-2.0](https://github.com/astral-sh/uv) (`runtime\uv\LICENSE-MIT`, `LICENSE-APACHE`) | Installs Python and the Python packages. |

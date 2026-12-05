@@ -24,4 +24,4 @@ Each service handles what you send under its own privacy policy.
 
 ## Questions
 
-Ask through the Vyrlo releases page: <https://github.com/KoolDudeGameDev/vyrlo-releases>.
+Ask through the Vyrlo GitHub page: <https://github.com/KoolDudeGameDev/vyrlo>.
