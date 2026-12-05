@@ -69,6 +69,6 @@ export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded
 export function SwapButton({job,clip,onSwapped}:{job:Job;clip:Clip;onSwapped:(job:Job,clip:Clip)=>void}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  // It lives in the clip's ⋯ menu: the menu stays open (data-keep) so the spinner and any error show, and closes after a swap.
- async function swap(e:React.MouseEvent<HTMLButtonElement>){const menu=e.currentTarget.closest('details');setBusy(true);setError('');try{const r=await call<{clip:Clip;job:Job}>(`/api/jobs/${job.id}/clips/${clip.id}/swap`,{method:'POST',body:'{}'});if(menu)menu.open=false;onSwapped(r.job,r.clip);}catch(err){setError((err as Error).message);}finally{setBusy(false);}}
+ async function swap(e:React.MouseEvent<HTMLButtonElement>){const menu=e.currentTarget.closest('details');setBusy(true);setError('');try{const r=await call<{clip:Clip;job:Job}>(`/api/jobs/${job.id}/clips/${clip.id}/swap`,{method:'POST',body:'{}'});if(menu){menu.open=false;menu.querySelector('summary')?.focus();}onSwapped(r.job,r.clip);}catch(err){setError((err as Error).message);}finally{setBusy(false);}}
  return <span className="swap-button"><button type="button" className="text-button" data-keep disabled={busy} onClick={swap} title="Replace this clip with the best moment that isn't clipped yet">{busy?<Loader2 className="spin" size={15}/>:<Shuffle size={15}/>}Swap for another moment</button>{error&&<small role="alert" className="trim-warning">{error}</small>}</span>;
 }
