@@ -23,6 +23,7 @@ import Editor from './editor/Editor';
 import Rail,{type Screen} from './shell/Rail';import ProjectScreen from './screens/ProjectScreen';import SettingsScreen from './screens/SettingsScreen';import ProjectsTable,{AiFirstRun} from './screens/ProjectsTable';import {AiChip,useAi} from './ui/ai';import StatusLine from './shell/StatusLine';
 import {ZONE} from './zone.mjs';
 import {ConfirmHost,confirmAction} from './ui/Confirm';
+import {parseRoute,routeOf} from './route.mjs';
 const defaults:Settings={count:'auto',model:'small.en',language:'en',picker:'heuristic',style:'clean',threshold:.6,punchIn:false,progressBar:false,faceTrack:false,framing:'center',musicEnabled:false,musicVolume:-29,editTemplate:'context-hit',font:'anton',accentColor:'#ffe36c',captionPosition:'lower',motionIntensity:'punchy',hookEnabled:true,hookText:'',hookDuration:2.8,punchInterval:2.4,punchZoom:1.1};
 /** On-screen context without links, and empty when it is just the stream's title (server/onscreen.mjs does the same). */
 const shortDate=(iso:string)=>{const d=new Date(iso);return Number.isNaN(+d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'});};
@@ -30,10 +31,11 @@ const shortDate=(iso:string)=>{const d=new Date(iso);return Number.isNaN(+d)?'':
 // on every re-render (live updates come every few seconds), which kept pulling the rail back to it.
 const scrollNear=(el:HTMLElement|null)=>{el?.scrollIntoView({block:'nearest',behavior:'smooth'});};
 export default function App(){
- const [newForm,setNewForm]=useState(false);
- const [jobs,setJobs]=useState<Job[]>([]),[activeId,setActiveId]=useState<string|null>(localStorage.getItem('openclip-job')),[health,setHealth]=useState<Health|null>(null),[error,setError]=useState(''),[connected,setConnected]=useState(true),[url,setUrl]=useState(''),[settings,setSettings]=useState<Settings>(defaults),[creating,setCreating]=useState(false),[uploadProgress,setUploadProgress]=useState<number|null>(null),[advanced,setAdvanced]=useState(false),[dragging,setDragging]=useState(false),[file,setFile]=useState<File|null>(null),[editor,setEditor]=useState<Clip|null>(null),[posting,setPosting]=useState<Pick<Clip,'id'|'title'|'settings'>|null>(null),[saving,setSaving]=useState(false),[batchTemplate,setBatchTemplate]=useState(''),[screen,setScreen]=useState('editor'),[compilationTitle,setCompilationTitle]=useState('');
+ const [start0]=useState(()=>parseRoute(location.hash));
+ const [newForm,setNewForm]=useState(!!start0?.newForm);
+ const [jobs,setJobs]=useState<Job[]>([]),[activeId,setActiveId]=useState<string|null>(start0&&'activeId' in start0?start0.activeId??null:localStorage.getItem('openclip-job')),[health,setHealth]=useState<Health|null>(null),[error,setError]=useState(''),[connected,setConnected]=useState(true),[url,setUrl]=useState(''),[settings,setSettings]=useState<Settings>(defaults),[creating,setCreating]=useState(false),[uploadProgress,setUploadProgress]=useState<number|null>(null),[advanced,setAdvanced]=useState(false),[dragging,setDragging]=useState(false),[file,setFile]=useState<File|null>(null),[editor,setEditor]=useState<Clip|null>(null),[posting,setPosting]=useState<Pick<Clip,'id'|'title'|'settings'>|null>(null),[saving,setSaving]=useState(false),[batchTemplate,setBatchTemplate]=useState(''),[screen,setScreen]=useState<string>(start0?.screen||'editor'),[compilationTitle,setCompilationTitle]=useState('');
  const inputRef=useRef<HTMLInputElement>(null),xhrRef=useRef<XMLHttpRequest|null>(null);const job=jobs.find(j=>j.id===activeId);
- const [pendingClip,setPendingClip]=useState<{jobId:string;clipId:string}|null>(null);
+ const [pendingClip,setPendingClip]=useState<{jobId:string;clipId:string}|null>(start0?.clipId&&start0.activeId?{jobId:start0.activeId,clipId:start0.clipId}:null);
  useEffect(()=>{if(!pendingClip||job?.id!==pendingClip.jobId)return;const c=job.clips.find(x=>x.id===pendingClip.clipId);if(c)setEditor(c);setPendingClip(null);},[pendingClip,job]);
  const [recentQuery,setRecentQuery]=useState('');
  const [confirmDelete,setConfirmDelete]=useState<string|null>(null),[deleting,setDeleting]=useState(false),[photoMenu,setPhotoMenu]=useState<string|null>(null),[confirmClip,setConfirmClip]=useState<string|null>(null),[photoVersion,setPhotoVersion]=useState<Record<string,number>>({});
@@ -75,6 +77,10 @@ export default function App(){
  async function openClip(id:string){if(!job)return;const list=await refresh();const c=list.find(j=>j.id===job.id)?.clips.find(x=>x.id===id);if(c){setFocusClip(c.id);setEditor(c);}}
   const navigate=async(s:Screen)=>{if(!await mayLeave())return;setEditor(null);setPosting(null);setError('');document.querySelector('.vy-main')?.scrollTo(0,0);setNewForm(s==='new');if(s==='projects'||s==='project'||s==='new'){setScreen('editor');if(s!=='project')setActiveId(null);}else setScreen(s);};
  const railScreen=(screen==='editor'?(job?'project':newForm?'new':'projects'):screen) as Screen;
+ // The address follows the screen: a new entry per move, so Back and reload work (route.mjs).
+ const route=routeOf({screen,newForm,activeId,clipId:editor?.id}),routeRef=useRef(route),routed=useRef(false);routeRef.current=route;
+ useEffect(()=>{if(pendingClip)return;if(location.hash!==route){if(routed.current)history.pushState(null,'',route);else history.replaceState(null,'',route);}routed.current=true;},[route,pendingClip]);
+ useEffect(()=>{const back=async()=>{const r=parseRoute(location.hash);if(!r)return;if(!await mayLeave()){history.pushState(null,'',routeRef.current);return;}setScreen(r.screen);setNewForm(r.newForm);if('activeId' in r)setActiveId(r.activeId??null);setEditor(null);setPosting(null);setError('');setPendingClip(r.clipId&&r.activeId?{jobId:r.activeId,clipId:r.clipId}:null);};addEventListener('popstate',back);return()=>removeEventListener('popstate',back);},[]);
  useEffect(()=>{const go=(e:Event)=>navigate((e as CustomEvent).detail);addEventListener('vyrlo:navigate',go);return()=>removeEventListener('vyrlo:navigate',go);});
  return <div className="vy-app">
   <Rail screen={railScreen} onNavigate={navigate} onNewProject={()=>navigate('new')} version={health?.version} recent={<><div className="vy-recent-title label">Recent<span className="num">{jobs.length}</span></div>

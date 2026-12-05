@@ -1,0 +1,20 @@
+// Each screen has its own address (#/projects, #/new, #/p/<id>, #/p/<id>/clip/<clipId>, #/cutter/<id>, #/posting,
+// #/automation, #/settings), so a reload keeps your place and Back works. App state is the truth; the hash follows it.
+const SCREENS=['posting','automation','settings'];
+/** What a hash asks for, or null when it names nothing (the app then opens as before). */
+export function parseRoute(hash){
+ const [a,b,c,d]=String(hash||'').replace(/^#\/?/,'').split('/').map(decodeURIComponent);
+ if(a==='projects')return {screen:'editor',newForm:false,activeId:null};
+ if(a==='new')return {screen:'editor',newForm:true,activeId:null};
+ if(a==='p'&&b)return {screen:'editor',newForm:false,activeId:b,clipId:c==='clip'&&d?d:undefined};
+ if(a==='cutter')return {screen:'cutter',newForm:false,...(b?{activeId:b}:{})};
+ if(SCREENS.includes(a))return {screen:a,newForm:false};
+ return null;
+}
+/** The hash for the current state. */
+export function routeOf({screen,newForm,activeId,clipId}){
+ const id=activeId&&encodeURIComponent(activeId);
+ if(screen==='editor')return id?(clipId?`#/p/${id}/clip/${encodeURIComponent(clipId)}`:`#/p/${id}`):newForm?'#/new':'#/projects';
+ if(screen==='cutter')return id?`#/cutter/${id}`:'#/cutter';
+ return `#/${screen}`;
+}
