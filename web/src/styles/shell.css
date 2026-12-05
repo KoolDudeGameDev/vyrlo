@@ -9,6 +9,9 @@
 /* The mark: a play triangle with a V cut (ui/Logo.tsx, web/public/favicon.svg, installer/vyrlo.ico). */
 .vy-brand svg{width:26px;height:26px;flex:none}
 .vy-new{width:100%}
+/* Outlined, with a yellow plus: the screen's own primary keeps the one yellow fill. */
+.vy-new svg{color:var(--sync)}
+.vy-new[aria-current=page]{border-color:color-mix(in srgb,var(--sync) 60%,transparent)}
 .vy-nav{display:grid;gap:2px}
 .vy-nav button{display:flex;align-items:center;gap:var(--s3);height:34px;padding:0 var(--s3);border:0;border-radius:var(--r);background:none;color:var(--chalk-2);font:500 var(--fs-3)/1 var(--font);text-align:left;transition:background-color var(--t-fast),color var(--t-fast)}
 .vy-nav button:hover{background:var(--panel-2);color:var(--chalk)}
