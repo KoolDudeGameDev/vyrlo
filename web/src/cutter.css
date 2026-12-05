@@ -10,7 +10,7 @@
 .cutter-save{display:grid;gap:4px;justify-items:end}
 .cutter-save button{min-width:104px;justify-content:center}
 .cutter-save button[aria-disabled="true"]{color:var(--chalk-2);cursor:default}
-.cutter-save small{color:var(--take);font-size:12px;max-width:260px;text-align:right}
+.cutter-save small{color:var(--take-text);font-size:12px;max-width:260px;text-align:right}
 .cutter-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:18px;align-items:start}
 .cutter-player,.cutter-panel{background:var(--paper,#fffaf0);border:max(1px,calc(3px*var(--bwk))) solid var(--edge);border-radius:18px;box-shadow:0 6px 0 var(--pop-c);padding:16px;display:grid;gap:12px;min-width:0}
 .cutter-panel h2{display:flex;align-items:center;gap:8px;font:26px/1 var(--display);letter-spacing:calc(1px*var(--track));margin:0;color:var(--text)}

@@ -31,7 +31,7 @@ button:disabled,[aria-disabled=true]{cursor:not-allowed}
 .btn-text:not(:disabled):hover,.text-button:not(:disabled):hover{color:var(--chalk)}
 .btn-primary:disabled,.primary:disabled,[aria-disabled=true].btn-primary{background:var(--panel-3);color:var(--chalk-3);box-shadow:none;opacity:1}
 .btn:disabled,.btn-text:disabled,.secondary:disabled,.text-button:disabled,[aria-disabled=true].btn{opacity:.45;box-shadow:none}
-.btn-danger{color:var(--take);border-color:color-mix(in srgb,var(--take) 45%,transparent)}
+.btn-danger{color:var(--take-text);border-color:color-mix(in srgb,var(--take) 45%,transparent)}
 .btn-sm{min-height:28px;padding:0 var(--s3);font-size:var(--fs-2)}
 .icon-btn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:var(--r-sm);border:0;background:none;color:var(--chalk-2)}
 .icon-btn:hover{background:var(--panel-3);color:var(--chalk)}

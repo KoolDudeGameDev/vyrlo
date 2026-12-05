@@ -103,12 +103,12 @@
 .ph-open span{overflow:hidden;text-overflow:ellipsis}
 .ph-open .creator-avatar{width:28px;height:28px;flex:none;border-radius:6px;overflow:hidden}.ph-open .creator-avatar img{width:100%;height:100%;object-fit:cover}
 .ph-title{color:var(--chalk)!important}
-.ph-state{font-size:var(--fs-2);font-weight:600}.ph-state.ok{color:var(--chalk-2)}.ph-state.roll{color:var(--roll)}.ph-state.fail{color:var(--take)}.ph-state.warn{color:var(--sync)}.ph-state.muted{color:var(--chalk-3)}
+.ph-state{font-size:var(--fs-2);font-weight:600}.ph-state.ok{color:var(--chalk-2)}.ph-state.roll{color:var(--roll)}.ph-state.fail{color:var(--take-text)}.ph-state.warn{color:var(--sync)}.ph-state.muted{color:var(--chalk-3)}
 .ph-empty{color:var(--chalk-2)}
 
 /* Errors across screens. */
 .error-banner{display:flex;align-items:center;gap:var(--s3);margin:var(--s3) var(--s5) 0;padding:10px var(--s3);border:1px solid color-mix(in srgb,var(--take) 45%,transparent);border-radius:var(--r);background:var(--take-soft);font-size:var(--fs-2)}
-.error-banner span{flex:1}.error-banner svg{color:var(--take)}
+.error-banner span{flex:1}.error-banner svg{color:var(--take-text)}
 .error-banner button{border:0;background:none;color:var(--chalk-2)}
 
 /* Settings. */
@@ -127,8 +127,8 @@
 .st-note{font-size:var(--fs-2);color:var(--chalk-3)}
 .st-form{display:grid;gap:var(--s2)}
 .st-actions{display:flex;align-items:center;gap:var(--s2)}
-.st-remove{margin-left:auto}.st-remove:hover{color:var(--take)}
-.st-msg{font-size:var(--fs-2)}.st-msg.ok{color:var(--good)}.st-msg.fail{color:var(--take)}
+.st-remove{margin-left:auto}.st-remove:hover{color:var(--take-text)}
+.st-msg{font-size:var(--fs-2)}.st-msg.ok{color:var(--good)}.st-msg.fail{color:var(--take-text)}
 .st-facts{display:grid;gap:var(--s2);margin:0}
 .st-facts>div{display:grid;grid-template-columns:140px 1fr;gap:var(--s3);font-size:var(--fs-3)}
 .st-facts dt{color:var(--chalk-3)}.st-facts dd{margin:0;display:flex;align-items:center;gap:6px}
@@ -155,10 +155,10 @@
 .ph-table td.ph-actions{padding:2px 6px;text-align:center;overflow:visible}
 .ph-delete{color:var(--chalk-3)}
 .ph-table tbody tr:hover .ph-delete{color:var(--chalk-2)}
-.ph-delete:not([aria-disabled]):hover,.ph-delete:not([aria-disabled]):focus-visible{color:var(--take);background:var(--take-soft)}
+.ph-delete:not([aria-disabled]):hover,.ph-delete:not([aria-disabled]):focus-visible{color:var(--take-text);background:var(--take-soft)}
 .ph-delete[aria-disabled]{opacity:.4;cursor:not-allowed}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* A screen that failed to draw: what happened and the way out, instead of a blank window. */
 .screen-error{max-width:560px;margin:15vh auto;display:grid;gap:var(--s3);justify-items:start;padding:var(--s6);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;color:var(--chalk)}
-.screen-error>svg{color:var(--take)}.screen-error h2{margin:0;font-size:var(--fs-5)}.screen-error p{margin:0;color:var(--chalk-2)}
+.screen-error>svg{color:var(--take-text)}.screen-error h2{margin:0;font-size:var(--fs-5)}.screen-error p{margin:0;color:var(--chalk-2)}
 .screen-error code{font-size:var(--fs-2);color:var(--chalk-3);overflow-wrap:anywhere}.screen-error-actions{display:flex;gap:var(--s2)}

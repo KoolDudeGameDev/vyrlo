@@ -38,7 +38,7 @@
 .vy-recent .history-delete:disabled{color:var(--chalk-3);opacity:.45}
 .vy-recent .history-row:hover .history-delete:disabled{opacity:.45}
 .vy-recent .history-photo:hover,.vy-recent .history-delete:not(:disabled):hover{background:var(--panel-3);color:var(--chalk)}
-.vy-recent .history-delete:not(:disabled):hover{color:var(--take)}
+.vy-recent .history-delete:not(:disabled):hover{color:var(--take-text)}
 .vy-recent .history-confirm{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin:0 var(--s2) var(--s2);padding:var(--s3);background:var(--panel-3);border:1px solid var(--line-strong);border-radius:var(--r);font-size:var(--fs-2);line-height:1.35;color:var(--chalk-2);animation:recent-open var(--t) var(--ease-spring)}
 .vy-recent .history-confirm>span,.vy-recent .history-confirm>small{grid-column:1/-1}
 .vy-recent .history-confirm b{color:var(--chalk);font-weight:650}
@@ -50,7 +50,7 @@
 /* A deleted project's row fades and the rows below slide up (App.tsx withTransition). */
 ::view-transition-group(*){animation-duration:220ms;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){.vy-recent .history-confirm{animation:none}.vy-recent .history-confirm button:active{transform:none}}
-.vy-recent .history-confirm .danger{color:var(--take)}
+.vy-recent .history-confirm .danger{color:var(--take-text)}
 .vy-recent .empty-history{padding:var(--s2);color:var(--chalk-3);font-size:var(--fs-2)}
 
 /* Rail foot. */
