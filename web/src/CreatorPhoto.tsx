@@ -19,9 +19,13 @@ export function CreatorAvatar({job,version,status}:{job:Job;version:number;statu
 // it again on every re-render (live updates come every few seconds), which kept pulling the list back to it.
 const scrollNear=(el:HTMLElement|null)=>{el?.scrollIntoView({block:'nearest',behavior:'smooth'});};
 /** Small menu on a project row: pick a photo for its creator, or go back to the channel's own picture. */
+/** Sets the creator photo (a FormData with 'photo') or, with DELETE, goes back to the channel photo. Throws the server's reason. */
+export async function sendCreatorPhoto(jobId:string,init:RequestInit){const r=await fetch(`/api/jobs/${jobId}/creator/photo`,init);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the photo');}
+/** Whether this creator has a channel photo to go back to (not an uploaded file). */
+export const hasChannelPhoto=(j:Job)=>!!j.creator?.platform&&j.creator.platform!=='upload';
 export function CreatorPhotoMenu({job,onChanged,onClose}:{job:Job;onChanged:()=>void;onClose:()=>void}){
  const input=useRef<HTMLInputElement>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function send(init:RequestInit){setBusy(true);setError('');try{const r=await fetch(`/api/jobs/${job.id}/creator/photo`,init);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the photo');onChanged();onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function send(init:RequestInit){setBusy(true);setError('');try{await sendCreatorPhoto(job.id,init);onChanged();onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  function pick(file?:File){if(!file)return;const form=new FormData();form.append('photo',file);send({method:'POST',body:form});}
  return <div className="history-confirm creator-menu" role="group" aria-label={`Photo for ${creatorName(job)}`} ref={scrollNear} onKeyDown={e=>{if(e.key==='Escape'&&!busy)onClose();}}>
   <span>Photo for <b translate="no">{creatorName(job)}</b>{job.creator?.platform&&job.creator.platform!=='upload'?' (used for all their projects)':''}</span>

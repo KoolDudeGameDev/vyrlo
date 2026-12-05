@@ -1,9 +1,9 @@
 // All projects as a table under the new-project form. Columns have fixed widths so nothing shifts while one renders.
 import {useState} from 'react';
-import {Sparkles,X,Trash2,Clock,Loader2,CircleAlert,CircleStop,Check,type LucideIcon} from 'lucide-react';
+import {Sparkles,X,Trash2,Clock,Loader2,CircleAlert,CircleStop,Check,MoreHorizontal,FolderOpen,Camera,RotateCcw,type LucideIcon} from 'lucide-react';
 import type {Job} from '../types';
 import {formatLength,stageLabel,failedStep} from '../logic.mjs';
-import {CreatorAvatar,creatorName} from '../CreatorPhoto';
+import {CreatorAvatar,creatorName,sendCreatorPhoto,hasChannelPhoto} from '../CreatorPhoto';import Menu from '../ui/Menu';import {toast} from '../ui/Toast';
 import {useAi,openAiSettings} from '../ui/ai';
 import {confirmAction} from '../ui/Confirm';
 
@@ -18,7 +18,20 @@ function state(j:Job):[string,string,LucideIcon]{
 
 /** Why a project can't be deleted right now, or '' when it can. */
 const cannotDelete=(j:Job)=>working(j)?'Stop processing before deleting this project':j.clips.some(c=>c.render)?'Wait for the clips that are updating':'';
-export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void;onDelete:(j:Job)=>void}){
+/** The row's ⋯ menu: Open, Change creator photo (or back to the channel photo), Delete. */
+function RowMenu({j,onOpen,onDelete,onPhoto,onError}:{j:Job;onOpen:(j:Job)=>void;onDelete:(j:Job)=>void;onPhoto:(j:Job)=>void;onError:(m:string)=>void}){
+ const why=cannotDelete(j),name=j.title||creatorName(j);
+ const photo=async(el:Element,init:RequestInit)=>{el.closest('details')?.removeAttribute('open');try{await sendCreatorPhoto(j.id,init);onPhoto(j);toast('Photo updated');}catch(err){onError((err as Error).message);}};
+ return <Menu className="as-icon ph-more" label={<span className="sr-only">More for {name}</span>} icon={<MoreHorizontal size={16}/>} title="More">
+  <button type="button" onClick={()=>onOpen(j)}><FolderOpen size={15}/>Open</button>
+  <label className="ph-photo"><Camera size={15}/>Change creator photo…<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const form=new FormData();form.append('photo',f);void photo(e.target,{method:'POST',body:form});}}/></label>
+  {hasChannelPhoto(j)&&<button type="button" onClick={e=>void photo(e.currentTarget,{method:'DELETE'})}><RotateCcw size={15}/>Use channel photo</button>}
+  <hr/>
+  <button type="button" aria-disabled={!!why||undefined} data-keep={why?'':undefined} aria-describedby={why?`why-${j.id}`:undefined} onClick={async()=>{if(why)return;if(await confirmAction({title:`Delete “${name}”?`,body:'Its clips and files go too. This can’t be undone.',action:'Delete project',danger:true}))onDelete(j);}}><Trash2 size={15}/>Delete…</button>
+  {why&&<small className="ph-why" id={`why-${j.id}`}>{why}</small>}
+ </Menu>;
+}
+export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete,onPhoto,onError}:{jobs:Job[];photoVersion:Record<string,number>;onOpen:(j:Job)=>void;onNew:()=>void;onDelete:(j:Job)=>void;onPhoto:(j:Job)=>void;onError:(m:string)=>void}){
  const [q,setQ]=useState(''),text=q.trim().toLowerCase(),shown=text?jobs.filter(j=>`${creatorName(j)} ${j.title||''}`.toLowerCase().includes(text)):jobs;
  if(!jobs.length)return <p className="ph-empty">No projects yet. Start one with <button type="button" className="link-button" onClick={onNew}>New project</button>.</p>;
  return <section className="ph-projects" aria-labelledby="ph-projects-title">
@@ -34,8 +47,7 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
     <td className="r num">{j.clips.length||'—'}</td>
     <td><span className={`ph-state ${tone}`} title={tone==='fail'?j.message:undefined}><Icon size={14} aria-hidden="true" className={tone==='roll'?'spin':undefined}/><span className="num">{s}</span></span></td>
     <td className="r num">{new Date(j.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td>
-    <td className="ph-actions">{(()=>{const why=cannotDelete(j),name=j.title||creatorName(j);return <button type="button" className="icon-btn ph-delete" aria-label={`Delete ${name}`} aria-disabled={!!why||undefined} title={why||'Delete project'}
-     onClick={async e=>{e.stopPropagation();if(why)return;if(await confirmAction({title:`Delete “${name}”?`,body:'Its clips and files go too. This can’t be undone.',action:'Delete project',danger:true}))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>
+    <td className="ph-actions" onClick={e=>e.stopPropagation()}><RowMenu j={j} onOpen={onOpen} onDelete={onDelete} onPhoto={onPhoto} onError={onError}/></td>
    </tr>;})}</tbody>
   </table>
   {!shown.length&&<p className="ph-empty">No projects match “{q.trim()}”. <button type="button" className="link-button" onClick={()=>setQ('')}>Clear search</button></p>}
