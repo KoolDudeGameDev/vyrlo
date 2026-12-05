@@ -28,7 +28,7 @@ function describe(r:Recipe,template?:EditTemplate){
  return `${src} ${r.sourceMode==='live'?'it ':''}${what} ${post}${pace}.`;
 }
 /** builder: the builder the address asks for ('new', a workflow id, or null for the list); onBuilder changes it. */
-export default function Automation({templates,cachedModels,onOpenJob,builder,onBuilder}:{templates:EditTemplate[];cachedModels:string[];onOpenJob:(id:string)=>void;builder:string|null;onBuilder:(b:string|null)=>void}){
+export default function Automation({templates,cachedModels,onOpenJob,builder,onBuilder}:{templates:EditTemplate[];cachedModels:string[];onOpenJob:(id:string)=>void;builder:string|null;onBuilder:(b:string|null,fix?:boolean)=>void}){
  const initial:Recipe={name:'YouTube clip workflow',url:'',template:'context-hit',sourceMode:'auto',segmentSeconds:300,maxSegments:12,maxPending:3,minScore:55,maxUploadsPerRun:6,maxDailyUploads:5,posting:'private',publishingEnabled:true,madeForKids:false,intervalMinutes:180,startAt:'',autoResume:true,outputMode:'clips',contextText:'',metadata:{titleTemplate:'{title}',descriptionTemplate:'{context}\n\n{transcript}\n\nSource: {sourceTitle}\n{sourceUrl}\n\n#Shorts',tags:[]},options:{outputFormat:'shorts',model:cachedModels.includes('small.en')?'small.en':'small',language:'auto',picker:'heuristic',count:3}};
  const [recipe,setRecipe]=useState<Recipe>(initial),[connection,setConnection]=useState<Connection>({configured:false,connected:false,channelTitle:''}),[scripts,setScripts]=useState<Script[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(''),[jsonMode,setJsonMode]=useState(false),[json,setJson]=useState(''),[editId,setEditId]=useState<string|null>(null),[message,setMessage]=useState('');
  const [building,setBuilding]=useState(false),[open,setOpen]=useState<string|null>(null),[setupOpen,setSetupOpen]=useState(false),[loaded,setLoaded]=useState(false);
@@ -50,7 +50,7 @@ export default function Automation({templates,cachedModels,onOpenJob,builder,onB
   if(!builder){shown.current=null;setBuilding(false);setEditId(null);setRecipe(initial);setJsonMode(false);toTop();return;}
   if(!loaded)return;// wait for the workflows and the YouTube state
   if(builder==='new'){const r=connection.connected?initial:{...initial,posting:'prepare'};opened.current=JSON.stringify(r);setEditId(null);setRecipe(r);setJsonMode(false);}
-  else{const s=scripts.find(x=>x.id===builder);if(!s){onBuilder(null);return;}// deleted, or a stale address
+  else{const s=scripts.find(x=>x.id===builder);if(!s){onBuilder(null,true);return;}// deleted, or a stale address: replace it, so Back doesn't land on it again
    opened.current=JSON.stringify(s.recipe);setEditId(s.id);setRecipe(s.recipe);setJson(JSON.stringify(s.recipe,null,2));setJsonMode(asJson.current);asJson.current=false;}
   shown.current=builder;setMessage('');setBuilding(true);toTop();
  },[builder,loaded,scripts]);
