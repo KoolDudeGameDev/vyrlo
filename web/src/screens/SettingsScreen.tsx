@@ -1,5 +1,5 @@
 // Settings: AI keys (paste, test, save, remove), where speech runs, updates and about.
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCheck,CircleAlert} from 'lucide-react';
 import type {Health} from '../types';
 import {useAi,refreshAi,type AiProvider} from '../ui/ai';
@@ -16,13 +16,22 @@ function EnvProblems({status}:{status:unknown}){
  return <div className="st-problems" role="status"><CircleAlert size={16}/><div><strong>Check your settings file</strong><ul>{problems.map(p=><li key={p}>{p}</li>)}</ul></div></div>;
 }
 
+const SECTIONS=[['st-ai','AI'],['st-speech','Speech'],['st-updates','Updates'],['st-about','About']] as const;
 export default function SettingsScreen({health}:{health:Health|null}){
  const {status,ready,name,model}=useAi(),speech=health?.speech;
+ const [current,setCurrent]=useState<string>('st-ai'),body=useRef<HTMLDivElement>(null),pinned=useRef(0);
+ // The section list follows the scroll: the current section is the last one whose top has reached the top of the view.
+ useEffect(()=>{const root=document.querySelector('.vy-main');if(!root)return;
+  const spy=()=>{if(Date.now()<pinned.current)return;const top=root.getBoundingClientRect().top+48,atEnd=root.scrollTop+root.clientHeight>=root.scrollHeight-2;let id:string=SECTIONS[0][0];for(const [s] of SECTIONS){const el=body.current?.querySelector(`[aria-labelledby="${s}"]`);if(el&&el.getBoundingClientRect().top<=top)id=s;}setCurrent(atEnd?SECTIONS[SECTIONS.length-1][0]:id);};
+  root.addEventListener('scroll',spy,{passive:true});return()=>root.removeEventListener('scroll',spy);},[]);
+ // A click wins over the scroll position while its scroll runs, and at the end of the page when the section can't reach the top.
+ const go=(id:string)=>{setCurrent(id);pinned.current=Date.now()+900;document.querySelector(`[aria-labelledby="${id}"]`)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
  return <section className="st">
   <header className="st-head"><h1>Settings</h1></header>
+  <div className="st-layout"><nav className="st-nav" aria-label="Settings sections">{SECTIONS.map(([id,label])=><button key={id} type="button" aria-current={current===id?'true':undefined} onClick={()=>go(id)}>{label}</button>)}</nav>
+  <div className="st-body" ref={body}>
   <section className="st-section" aria-labelledby="st-ai">
    <div className="st-section-head"><h2 id="st-ai">AI</h2>{status&&<span className={`chip ${ready?'chip-on':'chip-off'}`}>{ready?`On · ${name}${model?` · ${model}`:''}`:'Off'}</span>}</div>
-   <p className="st-lead">Titles, hashtags, hooks, action labels, campaign rules and caption translation use an AI provider with your own key. Everything else works without one. Gemini and Groq have free keys.</p>
    <EnvProblems status={status}/>
    {!status?<div className="skeleton" style={{height:180}}/>:<div className="st-providers">{status.providers.map(p=><Provider key={p.id} p={p} active={status.active===p.id}/>)}</div>}
   </section>
@@ -41,24 +50,25 @@ export default function SettingsScreen({health}:{health:Health|null}){
    <div className="st-row"><span><ShieldCheck size={15}/>Videos, projects and keys stay on this computer.</span></div>
    <div className="st-row"><span>Made by KoolDudeDev.</span><button type="button" className="btn btn-sm" onClick={askTip}><Coffee size={14}/>Buy me a coffee</button></div>
   </section>
+  </div></div>
  </section>;
 }
 
 /** One provider: its status, and the form to paste, test, save or remove its key. */
 function Provider({p,active}:{p:AiProvider;active:boolean}){
  const ollama=p.id==='ollama';
- const [key,setKey]=useState(''),[model,setModel]=useState(''),[host,setHost]=useState(''),[busy,setBusy]=useState<''|'save'|'test'|'remove'>(''),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
+ const [key,setKey]=useState(''),[model,setModel]=useState(''),[host,setHost]=useState(''),[busy,setBusy]=useState<''|'save'|'test'|'remove'>(''),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[works,setWorks]=useState<boolean|null>(null);
  async function save(e:React.FormEvent){e.preventDefault();setBusy('save');setMsg(null);
   try{await call('/api/settings/ai','PUT',{provider:p.id,values:ollama?{model,host,...(key?{key}:{})}:{key}});await refreshAi();setKey('');setModel('');setHost('');
-   setBusy('test');const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setMsg({ok:t.ok,text:t.ok?`Saved. ${t.message}`:`Saved, but the test failed: ${t.message}`});}
+   setBusy('test');const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setWorks(t.ok);setMsg({ok:t.ok,text:t.ok?`Saved. ${t.message}`:`Saved, but the test failed: ${t.message}`});}
   catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
- async function test(){setBusy('test');setMsg(null);try{const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setMsg({ok:t.ok,text:t.message});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
- async function remove(){if(!await confirmAction({title:`Remove the ${p.name} key?`,body:'Features that use it switch off until you add a key again.',action:'Remove key',danger:true}))return;setBusy('remove');setMsg(null);try{await call(`/api/settings/ai/${p.id}`,'DELETE');await refreshAi();setMsg({ok:true,text:`${p.name} removed.`});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
+ async function test(){setBusy('test');setMsg(null);try{const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setWorks(t.ok);setMsg({ok:t.ok,text:t.message});}catch(err){setWorks(false);setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
+ async function remove(){if(!await confirmAction({title:`Remove the ${p.name} key?`,body:'Features that use it switch off until you add a key again.',action:'Remove key',danger:true}))return;setBusy('remove');setMsg(null);try{await call(`/api/settings/ai/${p.id}`,'DELETE');await refreshAi();setWorks(null);setMsg({ok:true,text:`${p.name} removed.`});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
  const canSave=ollama?!!(model.trim()||host.trim()||key.trim()):!!key.trim();
- return <article className={`st-provider ${p.configured?'set':''}`}>
+ return <article className={`st-provider ${p.configured&&works?'set':''} ${p.configured&&works===false?'fail':''}`}>
   <div className="st-provider-head">
    <KeyRound size={16}/><h3>{p.name}</h3>{p.free&&<span className="chip">Free</span>}{active&&<span className="chip chip-on">In use</span>}
-   <span className="st-provider-state">{p.configured?<><Check size={14}/>{p.masked}{p.source==='environment'&&' · from Windows settings'}</>:'Not set'}</span>
+   <span className="st-provider-state">{p.configured?<>{works?<Check size={14}/>:null}<span className="num">{p.masked}</span>{p.source==='environment'&&' · from Windows settings'}<span className="st-tested">{works===null?' · not tested':works?' · works':' · test failed'}</span></>:'Not set'}</span>
   </div>
   {p.note&&<p className="st-note">{p.note}</p>}
   {p.source==='environment'?<p className="st-note">This key comes from a Windows environment variable, which wins over anything saved here. Change it there.</p>:

@@ -114,11 +114,21 @@
 .error-banner button{border:0;background:none;color:var(--chalk-2)}
 
 /* Settings. */
-.st{display:grid;gap:var(--s5);align-content:start;padding:var(--s5) var(--s6) var(--s8);max-width:980px}
+.st{display:grid;gap:var(--s5);align-content:start;padding:var(--s5) var(--s6) var(--s8);max-width:1140px}
 .st-head h1{font-size:var(--fs-5)}
 .st-section{display:grid;gap:var(--s3);padding-top:var(--s4);border-top:1px solid var(--line)}
 .st-section-head{display:flex;align-items:center;gap:var(--s3)}.st-section-head h2{font-size:var(--fs-4)}
-.st-lead{max-width:68ch;font-size:var(--fs-3);color:var(--chalk-2)}
+.st-layout{display:grid;grid-template-columns:160px minmax(0,1fr);gap:var(--s6);align-items:start}
+.st-nav{position:sticky;top:var(--s4);display:grid;gap:2px}
+.st-nav button{position:relative;display:flex;align-items:center;min-height:32px;padding:0 var(--s3);border:0;border-radius:var(--r);background:none;color:var(--chalk-2);font:500 var(--fs-3)/1 var(--font);text-align:left;cursor:pointer;transition:background-color .15s,color .15s}
+.st-nav button:hover{background:var(--panel);color:var(--chalk)}
+.st-nav button[aria-current=true]{background:var(--panel-2);color:var(--chalk);font-weight:600}
+.st-nav button[aria-current=true]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--sync)}
+.st-body{display:grid;gap:var(--s5);min-width:0}
+.st-body>.st-section:first-child{border-top:0;padding-top:0}
+.st-body>.st-section{scroll-margin-top:var(--s4)}
+.st-tested{color:var(--chalk-3)}.st-provider.set .st-tested{color:var(--good)}.st-provider.fail .st-provider-state,.st-provider.fail .st-tested{color:var(--take-text)}
+@media(max-width:900px){.st-layout{grid-template-columns:1fr}.st-nav{position:static;display:flex}}
 .st-providers{display:grid;border-top:1px solid var(--line)}
 .st-provider{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);column-gap:var(--s5);align-items:start;padding:var(--s4) 0;border-bottom:1px solid var(--line)}
 .st-provider>*{grid-column:2}.st-provider>.st-provider-head{grid-column:1;grid-row:1/span 4}.st-provider>:nth-child(n+3){margin-top:var(--s2)}
