@@ -222,6 +222,7 @@
 /* Video cutter: one screen. Header row, then two columns that each scroll on their own. */
 .cutter[aria-labelledby]{height:calc(100vh - 28px);display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s6);overflow:hidden}
 .cutter[aria-labelledby] .cutter-head{align-items:center;flex:none;flex-wrap:nowrap}
+.cutter[aria-labelledby]>.error-banner{flex:none;margin:0}
 .cutter[aria-labelledby] .cutter-head h1{margin:0;white-space:nowrap}
 .cutter[aria-labelledby] .cutter-head-end{align-items:center;gap:var(--s2);flex:0 1 auto;min-width:0}
 .cutter[aria-labelledby] .cutter-head .cutter-project{min-width:0;flex:0 1 320px}

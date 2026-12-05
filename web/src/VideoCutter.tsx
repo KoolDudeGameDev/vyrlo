@@ -287,6 +287,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
    </div>
    <label className="cutter-project"><span className="sr-only">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {formatLength(j.metadata?.duration||0)}</option>)}</select></label>
     <button type="button" className="btn-primary cut-export" disabled={!segs.length||sending||locked||rendering||(captions.on&&capBusy)} onClick={exportCut}>{sending?<Loader2 className="spin" size={17}/>:<ScissorsLineDashed size={17}/>}{rendering?'A cut is rendering…':!segs.length?'Add a part to export':`Export ${segs.length} part${segs.length===1?'':'s'} · ${clock(total)}`}</button></div></div>
+  {/* Export, camera and cut errors: here, not in one output tab, so they show whichever tab is open. */}
+  {error&&<div className="error-banner" role="alert"><CircleAlert size={19}/><span>{error}</span><button type="button" aria-label="Dismiss error" onClick={()=>setError('')}><X size={17}/></button></div>}
   {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({stageLabel(job.stage).toLowerCase()}). You can mark parts now; exporting unlocks when it finishes.</p>}
   {proxy&&!src&&<p className="cutter-note">The light copy keeps scrubbing fast. Select the camera box to load a sharper view around the playhead.</p>}
   <div className="cutter-grid">
@@ -407,12 +409,11 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
      {upscaled&&<p className="cutter-note">This video is {sourceSide}p at most, so {quality}p is scaled up from it: a bigger file, but no extra detail.</p>}
      <label><span className="field-label">Name (optional)</span><input aria-label="Cut name" maxLength={80} value={title} placeholder={`Cut of ${job.title||'this video'}`.slice(0,80)} onChange={e=>setTitle(e.target.value)}/></label>
      {format==='shorts'&&total>60&&<p className="cutter-note">This runs over a minute. YouTube allows Shorts up to 3 minutes, but blocks any Short over 1 minute that gets a copyright claim.</p>}
-     {error&&<p className="trim-warning" role="alert"><CircleAlert size={15}/>{error}</p>}
       </div>}
      </section>
     </aside>
   </div>
-  <Drawer open={cutsOpen&&!!job.cuts?.length} width={640} title={`Your cuts · ${job.cuts?.length||0}`} onClose={()=>setCutsOpen(false)}><ul className="cut-list">{(job.cuts||[]).map(c=><li key={c.id} className={`cut-item ${c.status}`}>
+  <Drawer open={cutsOpen&&!!job.cuts?.length} width={640} title={`Your cuts · ${job.cuts?.length||0}`} onClose={()=>setCutsOpen(false)}>{error&&<p className="trim-warning" role="alert"><CircleAlert size={15}/>{error}</p>}<ul className="cut-list">{(job.cuts||[]).map(c=><li key={c.id} className={`cut-item ${c.status}`}>
    {c.status==='done'?<video controls preload="none" src={`/api/jobs/${job.id}/cuts/${c.id}?v=${encodeURIComponent(c.finishedAt||'')}`} className={c.format==='video'?'wide':'tall'}/>:<div className={`cut-thumb ${c.format==='video'?'wide':'tall'}`}>{c.status==='rendering'?<Loader2 className="spin" size={26}/>:<CircleAlert size={26}/>}</div>}
    <div className="cut-info"><strong>{c.title}</strong><small>{c.quality||1080}p · {c.format==='video'?'Landscape 16:9':'Portrait 9:16'} · {c.framing==='split'?'camera + gameplay':c.framing==='fit'?'whole picture':'fill'}{c.captions?' · captions':''}{c.texts?.length?` · ${c.texts.length} text${c.texts.length===1?'':'s'}`:''} · {c.segments.length} part{c.segments.length===1?'':'s'} · {clock(c.duration||c.length)}{c.bytes?` · ${mb(c.bytes)}`:''}</small>
     {c.status==='rendering'&&<><div className="progress-track"><i style={{width:`${Math.max(2,c.progress*100)}%`}}/></div><button type="button" className="text-button" onClick={()=>cancelCut(c)}>Cancel</button></>}
