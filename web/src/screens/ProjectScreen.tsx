@@ -8,6 +8,7 @@ import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
 import StreamSummary from '../StreamSummary';import ReadyCheck from '../ReadyCheck';import CampaignCard from '../Campaign';
 import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapButton} from '../StreamTimeline';
 import {AiChip} from '../ui/ai';import {ApplyStyle} from '../SavedStyles';
+import {confirmAction} from '../ui/Confirm';
 
 type PostTarget=Clip|{id:string;title:string;settings:Record<string,unknown>};
 type Props={focusId?:string|null;job:Job;health:Health|null;jobBusy:boolean;notice:string;queueing:boolean;batchTemplate:string;compilationTitle:string;
@@ -99,7 +100,7 @@ export default function ProjectScreen(p:Props){
       <label className="pj-keep" title={c.kept?'Kept: included in exports and downloads':'Dropped: left out of exports'}><input type="checkbox" checked={c.kept} disabled={jobBusy} onChange={()=>p.keep(c)} aria-label={`Keep clip ${i+1}`}/></label>
      </li>;})}</ol>
     <div className="pj-list-foot">
-     {job.clips.some(c=>!c.kept)&&<button type="button" className="btn-text btn-sm" disabled={jobBusy} title="Deletes every clip that is not kept" onClick={()=>{const off=job.clips.filter(c=>!c.kept);if(window.confirm(`Delete ${off.length} dropped clip${off.length===1?'':'s'} and ${off.length===1?'its video':'their videos'}? Kept clips stay.`))p.action(`/api/jobs/${job.id}/clips/delete`,{clipIds:off.map(c=>c.id)});}}><Trash2 size={14}/>Delete dropped ({job.clips.filter(c=>!c.kept).length})</button>}
+     {job.clips.some(c=>!c.kept)&&<button type="button" className="btn-text btn-sm" disabled={jobBusy} title="Deletes every clip that is not kept" onClick={async()=>{const off=job.clips.filter(c=>!c.kept);if(await confirmAction({title:`Delete ${off.length} dropped clip${off.length===1?'':'s'}?`,body:`${off.length===1?'Its video goes':'Their videos go'} too. Kept clips stay.`,action:'Delete',danger:true}))p.action(`/api/jobs/${job.id}/clips/delete`,{clipIds:off.map(c=>c.id)});}}><Trash2 size={14}/>Delete dropped ({job.clips.filter(c=>!c.kept).length})</button>}
      <button className="btn btn-sm" disabled={jobBusy||!downloads.length} onClick={()=>{window.location.href=`/api/jobs/${job.id}/download?clips=${downloads.join(',')}`;}}><Download size={14}/>Download all ({downloads.length})</button>
     </div>
    </aside>

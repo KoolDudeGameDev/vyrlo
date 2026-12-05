@@ -4,6 +4,7 @@ import {KeyRound,Check,Loader2,ExternalLink,Trash2,Cpu,RefreshCw,Coffee,ShieldCh
 import type {Health} from '../types';
 import {useAi,refreshAi,type AiProvider} from '../ui/ai';
 import UpdateCheck from '../UpdateCheck';import {speechLabel} from '../editor/controls';import {askTip} from '../TipJar';
+import {confirmAction} from '../ui/Confirm';
 
 async function call<T>(url:string,method:string,body?:unknown):Promise<T>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);return d;}
 
@@ -52,7 +53,7 @@ function Provider({p,active}:{p:AiProvider;active:boolean}){
    setBusy('test');const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setMsg({ok:t.ok,text:t.ok?`Saved. ${t.message}`:`Saved, but the test failed: ${t.message}`});}
   catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
  async function test(){setBusy('test');setMsg(null);try{const t=await call<{ok:boolean;message:string}>('/api/settings/ai/test','POST',{provider:p.id});setMsg({ok:t.ok,text:t.message});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
- async function remove(){if(!window.confirm(`Remove the ${p.name} key from Vyrlo?`))return;setBusy('remove');setMsg(null);try{await call(`/api/settings/ai/${p.id}`,'DELETE');await refreshAi();setMsg({ok:true,text:`${p.name} removed.`});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
+ async function remove(){if(!await confirmAction({title:`Remove the ${p.name} key?`,body:'Features that use it switch off until you add a key again.',action:'Remove key',danger:true}))return;setBusy('remove');setMsg(null);try{await call(`/api/settings/ai/${p.id}`,'DELETE');await refreshAi();setMsg({ok:true,text:`${p.name} removed.`});}catch(err){setMsg({ok:false,text:(err as Error).message});}finally{setBusy('');}}
  const canSave=ollama?!!(model.trim()||host.trim()||key.trim()):!!key.trim();
  return <article className={`st-provider ${p.configured?'set':''}`}>
   <div className="st-provider-head">

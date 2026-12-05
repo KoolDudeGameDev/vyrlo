@@ -1,5 +1,6 @@
 // AI availability, shared by every screen: Settings → AI saves keys, and every AI feature shows whether it can run.
 import {useSyncExternalStore} from 'react';
+import {confirmAction} from './Confirm';
 
 export type AiProvider={id:string;name:string;free:boolean;url:string;note:string;configured:boolean;source:'file'|'environment'|null;masked:string};
 export type AiStatus={providers:AiProvider[];active:string|null;model?:string|null};
@@ -21,9 +22,9 @@ export function useAi(){
 }
 
 /** Opens Settings → AI from anywhere in the app. */
-export const openAiSettings=()=>{
+export const openAiSettings=async()=>{
  // From inside the post dialog, leaving closes it: ask first so edits aren't lost silently (the clip editor page asks in navigate).
- if(document.querySelector('dialog[open].editor-dialog')&&!window.confirm('Open Settings → AI? This closes this window, and changes you haven’t saved here will be lost.'))return;
+ if(document.querySelector('dialog[open].editor-dialog')&&!await confirmAction({title:'Open Settings → AI?',body:'This closes this window, and changes you haven’t saved here will be lost.',action:'Open Settings'}))return;
  window.dispatchEvent(new CustomEvent('vyrlo:navigate',{detail:'settings'}));};
 
 /** "AI on · Gemini" or "AI off · Add a free key", placed beside the feature that needs it. */

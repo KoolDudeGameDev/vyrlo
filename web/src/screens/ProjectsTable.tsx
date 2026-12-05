@@ -5,6 +5,7 @@ import type {Job} from '../types';
 import {formatLength,stageLabel} from '../logic.mjs';
 import {CreatorAvatar,creatorName} from '../CreatorPhoto';
 import {useAi,openAiSettings} from '../ui/ai';
+import {confirmAction} from '../ui/Confirm';
 
 const SOURCE:Record<string,string>={youtube:'YouTube',twitch:'Twitch',kick:'Kick',upload:'File'};
 const working=(j:Job)=>['queued','running','exporting'].includes(j.status);
@@ -32,7 +33,7 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
     <td><span className={`ph-state ${tone}`} title={tone==='fail'?j.message:undefined}>{s}</span></td>
     <td className="r num">{new Date(j.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td>
     <td className="ph-actions">{(()=>{const why=cannotDelete(j),name=j.title||creatorName(j);return <button type="button" className="icon-btn ph-delete" aria-label={`Delete ${name}`} aria-disabled={!!why||undefined} title={why||'Delete project'}
-     onClick={e=>{e.stopPropagation();if(why)return;if(window.confirm(`Delete “${name}” with its clips and files? This can’t be undone.`))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>
+     onClick={async e=>{e.stopPropagation();if(why)return;if(await confirmAction({title:`Delete “${name}”?`,body:'Its clips and files go too. This can’t be undone.',action:'Delete project',danger:true}))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>
    </tr>;})}</tbody>
   </table>
  </section>;

@@ -12,6 +12,7 @@ import type {Job,Clip,Word,Health,Settings,UploadMetadata,Range,Effect,EffectTyp
 import {formatTime,trimError,clock,parseClock,playSegments,outputLength,normalizeCuts,inCut,autoBeats,tightLength,effectsInside,fitEffects} from '../logic.mjs';
 import {onScreen,busy,api} from '../api';
 import {Label,StylePicker,TemplateGallery,MotionControls,TypographyControls} from './controls';
+import {confirmAction} from '../ui/Confirm';
 const withZooms=(layout:StackLayout|null,zooms:[number,number][])=>layout?{...layout,zooms}:null;
 function ClockInput({label,value,onChange,onPlayhead}:{label:string;value:number;onChange:(v:number)=>void;onPlayhead:()=>void}){
  const [text,setText]=useState(clock(value));useEffect(()=>setText(clock(value)),[value]);
@@ -100,7 +101,7 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // Leaving with unsaved changes asks first (the rail checks data-unsaved on the page too).
  // "Keep it longer" lives outside the undo history (and can undo the fit it answers), so it counts on its own.
  const unsaved=canUndo||metadataEdited||long!==(clip.allowLong===true),number=String(job.clips.findIndex(c=>c.id===clip.id)+1).padStart(2,'0');
- const leave=()=>{if(unsaved&&!window.confirm('Leave the clip editor? Changes you haven’t saved will be lost.'))return;onClose();};
+ const leave=async()=>{if(unsaved&&!await confirmAction({title:'Leave the clip editor?',body:'Changes you haven’t saved will be lost.',action:'Leave',cancel:'Keep editing',danger:true}))return;onClose();};
  // The page's keys work wherever focus is: Space plays, I/O set the trim, X cuts, Z/S/F/R/P add effects, Esc goes back.
  useEffect(()=>{addEventListener('keydown',onKey);return()=>removeEventListener('keydown',onKey);});
  // Whether focus arrived by a click (a clicked checkbox keeps focus) or by the keyboard. Chrome's :focus-visible can't tell
@@ -129,7 +130,7 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // "Reset style": the project's own look (what new clips in it get), keeping this clip's trims, cuts and words.
  const projectLook={...job.options,hookText:'',contextText:onScreen(String(job.options.contextText??''),job.title)} as Partial<Settings>&EngagementSettings,projectStyle=String(job.options.style);
  const styleChanged=style!==projectStyle||[...new Set([...Object.keys(projectLook),'hookEnabled','editTemplate'])].some(k=>JSON.stringify((effects as Record<string,unknown>)[k]??null)!==JSON.stringify((projectLook as Record<string,unknown>)[k]??null));
- const resetStyle=()=>{if(window.confirm('Reset this clip’s template, captions, hook and look to the project defaults? Trims and cuts stay.'))set({settings:projectLook,style:projectStyle},'reset-style');};
+ const resetStyle=async()=>{if(await confirmAction({title:'Reset this clip’s style?',body:'Its template, captions, hook and look go back to the project defaults. Trims and cuts stay.',action:'Reset style',danger:true}))set({settings:projectLook,style:projectStyle},'reset-style');};
  const playsText=`Plays about ${plays.toFixed(0)} s`,hookSummary=effects.hookEnabled?`“${hookPreview.length>34?hookPreview.slice(0,33)+'…':hookPreview}”`:'Off';
  const blocked=saving||uploadingMusic||!!problem||!loaded;
  /** One collapsible part of Style & hook, with its current value in the summary line. */

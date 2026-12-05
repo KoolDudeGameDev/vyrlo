@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Bookmark,Check,Star,Trash2} from 'lucide-react';
 import {api} from './api';
+import {confirmAction} from './ui/Confirm';
 
 export type SavedStyle={id:string;name:string;settings:Record<string,unknown>;createdAt:string};
 type Book={styles:SavedStyle[];defaultId:string|null};
@@ -36,7 +37,7 @@ function useSaveStyle(look:Record<string,unknown>,onSaved:(id:string)=>void,onEr
 export function StyleShelf({look,onApply,onError}:{look:Record<string,unknown>;onApply:(settings:Record<string,unknown>)=>void;onError:(m:string)=>void}){
  const book=useStyles(),[id,setId]=useState(''),saving=useSaveStyle(look,setId,onError);
  const chosen=book.styles.find(s=>s.id===id);
- async function remove(){if(!chosen||!window.confirm(`Delete the style “${chosen.name}”? Clips that use it keep their look.`))return;try{await book.remove(chosen.id);setId('');}catch(err){onError((err as Error).message);}}
+ async function remove(){if(!chosen||!await confirmAction({title:`Delete the style “${chosen.name}”?`,body:'Clips that use it keep their look.',action:'Delete style',danger:true}))return;try{await book.remove(chosen.id);setId('');}catch(err){onError((err as Error).message);}}
  return <div className="style-shelf">
   <div className="style-shelf-row"><Bookmark size={15} aria-hidden="true"/><Picker label="My styles" styles={book.styles} value={id} onChange={setId}/>
    <button type="button" className="btn btn-sm" disabled={!chosen} title="Use this style's template, captions, hook display, look and sound on this clip" onClick={()=>chosen&&onApply(chosen.settings)}>Apply</button>

@@ -1,0 +1,12 @@
+/* Shared pieces of the 2026-12 redesign: dialog, confirm, drawer, menu, stepper, segmented control. Tokens only. */
+
+/* Dialog: native <dialog>, a pinned footer with Cancel on the left and one primary on the right. */
+.vy-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 64px);padding:0;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--panel);color:var(--chalk);box-shadow:var(--shadow-pop);overflow:hidden}
+.vy-dialog[open]{display:flex;flex-direction:column;animation:vy-pop var(--t) var(--ease-out)}
+.vy-dialog::backdrop{background:rgb(8 9 10 / .62)}
+.vy-dialog-body{padding:var(--s5) var(--s5) var(--s4);overflow:auto}
+.vy-dialog-body h2{margin:0;font:700 var(--fs-4)/1.35 var(--font);letter-spacing:-.01em;text-wrap:balance}
+.vy-dialog-body p{margin:var(--s2) 0 0;color:var(--chalk-2);text-wrap:pretty}
+.vy-dialog-foot{display:flex;justify-content:space-between;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--panel-2)}
+@keyframes vy-pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.vy-dialog[open]{animation:none}}
