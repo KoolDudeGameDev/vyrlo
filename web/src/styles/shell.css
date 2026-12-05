@@ -35,7 +35,7 @@
 .vy-recent .history-photo,.vy-recent .history-delete{position:absolute;top:9px;display:grid;width:26px;height:26px;place-items:center;border:0;border-radius:var(--r-sm);background:var(--panel-2);color:var(--chalk-3);opacity:0;pointer-events:none;transition:opacity var(--t-fast),background-color var(--t-fast),color var(--t-fast)}
 .vy-recent .history-delete{right:4px}.vy-recent .history-photo{right:32px}
 .vy-recent .history-row:hover .history-photo,.vy-recent .history-row:hover .history-delete,.vy-recent .history-row:focus-within .history-photo,.vy-recent .history-row:focus-within .history-delete{opacity:1;pointer-events:auto}
-.vy-recent .history-delete:disabled{color:var(--chalk-3);opacity:.45}
+.vy-recent .history-delete:disabled{color:var(--chalk-3)}
 .vy-recent .history-row:hover .history-delete:disabled{opacity:.45}
 .vy-recent .history-photo:hover,.vy-recent .history-delete:not(:disabled):hover{background:var(--panel-3);color:var(--chalk)}
 .vy-recent .history-delete:not(:disabled):hover{color:var(--take-text)}
