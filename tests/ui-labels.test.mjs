@@ -1,0 +1,19 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {formatLength,stageLabel,STAGE_NAMES} from '../web/src/logic.mjs';
+
+test('project lengths show whole seconds',()=>{
+ assert.equal(formatLength(600),'10:00');assert.equal(formatLength(10840),'3:00:40');assert.equal(formatLength(59.6),'1:00');assert.equal(formatLength(NaN),'0:00');
+});
+
+test('every pipeline stage has a plain name',()=>{
+ const ids=new Set();for(const f of fs.readdirSync('server'))if(f.endsWith('.mjs'))for(const m of fs.readFileSync(`server/${f}`,'utf8').matchAll(/\bupdate\('([a-z-]+)'|stage:'([a-z-]+)'/g))ids.add(m[1]||m[2]);
+ assert.ok(ids.has('transcribe'));
+ for(const id of ids)assert.ok(Object.hasOwn(STAGE_NAMES,id),`stage ${id} has no plain name`);
+ assert.equal(stageLabel('transcribe'),'Transcribing');
+});
+
+test('every caption style has a name in the picker',()=>{
+ const presets=Object.keys(JSON.parse(fs.readFileSync('presets/captions.json','utf8')));
+ const line=fs.readFileSync('web/src/editor/controls.tsx','utf8').split('\n').find(l=>l.startsWith('export const CAPTION_NAMES'));
+ for(const id of presets)assert.match(line,new RegExp(`(^|[{,])'?${id}'?:`),`caption style ${id} has no name`);
+});
