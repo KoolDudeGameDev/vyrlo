@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/KoolDudeGameDev/vyrlo-releases/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="#download-for-windows"><b>Download for Windows</b></a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#run-from-source">Run from source</a>
@@ -19,6 +19,29 @@
 Vyrlo turns long videos and streams into ready-to-post Shorts on your own Windows PC. Paste a YouTube, Twitch or
 Kick link (or drop a file), and it transcribes, finds the moments worth clipping, frames faces, adds captions and
 renders. It needs no account and charges no per-minute fees.
+
+## Download for Windows
+
+<p align="center">
+  <a href="https://github.com/KoolDudeGameDev/vyrlo-releases/releases/latest"><img alt="Download Vyrlo for Windows" src="https://img.shields.io/badge/Download%20Vyrlo-for%20Windows-F2C230?style=for-the-badge&logo=windows&logoColor=black" height="44"></a>
+</p>
+
+> [!TIP]
+> **No coding needed.** You download one file and double-click it. Vyrlo sets up everything else by itself.
+
+1. **Download** `Vyrlo-Setup-<version>.exe` with the button above. On the release page it is under **Assets**.
+2. **Double-click the file.** If Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**.
+   Windows asks because Vyrlo isn't code-signed yet.
+3. **Accept the terms, then click Next and Install.** You don't need an administrator password. Keep the internet on:
+   the first setup downloads 1 to 3 GB and takes a few minutes.
+4. **Open Vyrlo** from the new desktop icon. It opens in your web browser. A small Vyrlo window opens too: keep it
+   open while you work, because closing it stops Vyrlo.
+5. **Paste a video or stream link and click Find clips.** When your clips are ready, download them or post them.
+
+> [!NOTE]
+> **Your PC needs:** Windows 10 (version 1809 or later) or Windows 11, 64-bit, and about 15 GB of free space. An
+> NVIDIA graphics card with 4 GB or more makes it faster but isn't required. New versions appear in the app as
+> **Update now**; your projects stay.
 
 ## Features
 
@@ -39,25 +62,17 @@ renders. It needs no account and charges no per-minute fees.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/images/project.png" alt="A project: its clips, the player and the hook and title inspector" width="100%">
+  <img src="docs/images/video-cutter.png" alt="Video cutter: a stream with its loudness strip, suggested moments and a 9:16 preview" width="100%">
 </p>
 
-| New project | Clip editor |
+| A finished project | Clip editor |
 | --- | --- |
-| <img src="docs/images/new-project.png" alt="New project: paste a link, pick the shape, kind and template"> | <img src="docs/images/clip-editor.png" alt="Clip editor: trim, captions, hook and effects"> |
-| **Posting** | **Automation** |
-| <img src="docs/images/posting.png" alt="Posting: drafts and schedules for YouTube"> | <img src="docs/images/workflow-builder.png" alt="Workflow builder: source, editing and posting for an automation"> |
+| <img src="docs/images/project.png" alt="A project: its clips, the player and the hook and title inspector"> | <img src="docs/images/clip-editor.png" alt="Clip editor: trim, captions, hook and effects"> |
+| **New project** | **Posting** |
+| <img src="docs/images/new-project.png" alt="New project: paste a link, pick the shape, kind and template"> | <img src="docs/images/posting.png" alt="Posting: drafts and schedules for YouTube"> |
 
-## Install
-
-1. Download `Vyrlo-Setup-<version>.exe` from the
-   [latest release](https://github.com/KoolDudeGameDev/vyrlo-releases/releases/latest).
-2. Run it. The installer sets everything up by itself: the speech models, face tracking, and GPU speech when your
-   PC has a capable NVIDIA card.
-3. Open Vyrlo from the desktop shortcut. It runs in your browser, and it offers each new version with **Update now**.
-
-**Needs:** Windows 10 (version 1809 or later) or Windows 11, 64-bit. An NVIDIA GPU with 4 GB or more makes
-transcription faster, but it isn't required.
+<sub>Screenshots show Vyrlo working on a public YouTube video (SpeedUniverse, "iShowSpeed's First Time Playing GTA 6!").
+The footage belongs to its owners.</sub>
 
 ## How it works
 
