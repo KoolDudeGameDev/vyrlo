@@ -1,7 +1,7 @@
 // The clip editor: trim, captions, style, effects and metadata for one clip.
 import {AiChip,useAi,aiOffReason} from '../ui/ai';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Scissors,Plus,Check,Loader2,X,Captions,Sparkles,Minus,RotateCcw,ArrowLeft} from 'lucide-react';
+import {Scissors,Plus,Check,Loader2,X,Captions,Sparkles,Minus,RotateCcw,ArrowLeft,Crosshair} from 'lucide-react';
 import LivePreview from '../LivePreview';
 import {StackEditor,stackLayout,type Facecam,type StackLayout} from '../StackEditor';
 import {EffectsLane,EngagementControls,MusicLibrary,TitleChips,UndoBar,ShortcutsHelp,CutsAndParts,useUndo,newEffect} from '../EffectsLane';
@@ -17,7 +17,7 @@ const withZooms=(layout:StackLayout|null,zooms:[number,number][])=>layout?{...la
 function ClockInput({label,value,onChange,onPlayhead}:{label:string;value:number;onChange:(v:number)=>void;onPlayhead:()=>void}){
  const [text,setText]=useState(clock(value));useEffect(()=>setText(clock(value)),[value]);
  const commit=()=>{const t=parseClock(text);if(Number.isFinite(t))onChange(Number(t.toFixed(2)));else setText(clock(value));};const nudge=(d:number)=>onChange(Number(Math.max(0,value+d).toFixed(2)));
- return <div className="clock-field"><Label>{label}</Label><div className="clock-row"><button type="button" aria-label={`${label} half a second earlier`} onClick={()=>nudge(-.5)}><Minus size={14}/></button><input aria-label={`${label} time`} inputMode="decimal" value={text} onChange={e=>setText(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commit();}}}/><button type="button" aria-label={`${label} half a second later`} onClick={()=>nudge(.5)}><Plus size={14}/></button></div><button type="button" className="text-button" onClick={onPlayhead}>Set to playhead</button></div>;
+ return <div className="clock-field"><span className="clock-name">{label}</span><div className="clock-row"><button type="button" aria-label={`${label} half a second earlier`} title="Half a second earlier" onClick={()=>nudge(-.5)}><Minus size={14}/></button><input aria-label={`${label} time`} inputMode="decimal" value={text} onChange={e=>setText(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commit();}}}/><button type="button" aria-label={`${label} half a second later`} title="Half a second later" onClick={()=>nudge(.5)}><Plus size={14}/></button><button type="button" className="clock-here" aria-label={`Set ${label.toLowerCase()} to the playhead`} title="Set to playhead" onClick={onPlayhead}><Crosshair size={14}/></button></div></div>;
 }
 function TrimBar({start,end,clipStart,clipEnd,duration,onSeek}:{start:number;end:number;clipStart:number;clipEnd:number;duration:number;onSeek:(t:number)=>void}){
  const lo=Math.max(0,Math.min(start,clipStart)-30),hi=Math.min(duration,Math.max(end,clipEnd)+30),span=Math.max(1,hi-lo),pct=(t:number)=>`${Math.min(100,Math.max(0,(t-lo)/span*100))}%`;

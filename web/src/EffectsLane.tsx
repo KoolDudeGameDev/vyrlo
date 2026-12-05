@@ -3,6 +3,7 @@ import {ZoomIn,Vibrate,Zap,Snowflake,Rewind,Type,Volume2,Trash2,Play,Undo2,Redo2
 import type {Effect,EffectType,Range,Sound,Settings,EngagementSettings} from './types';
 import {clock,toOutput,toSource,outputLength,EFFECT_DEFAULTS,EFFECT_LIMITS,historyPush,historyUndo,historyRedo} from './logic.mjs';
 import {readPlayerPrefs} from './playerPrefs.mjs';
+import Menu from './ui/Menu';
 
 type Segment=Range&{outStart:number;part?:boolean};
 type Value=Partial<Settings>&EngagementSettings;
@@ -55,7 +56,8 @@ export function EffectsLane({video,segments,effects,beats,autoOn,selected,sounds
  function add(type:EffectType){const at=video.current?.currentTime??segments[0]?.start??0;const e=newEffect(type,toOutput(at,segments)===null?(segments[0]?.start??at):at,sounds);onChange([...effects,e]);onSelect(e.id);}
  const current=effects.find(e=>e.id===selected);
  return <section className="effects-lane" aria-label="Effects">
-  <div className="effects-toolbar"><span className="field-label">Add at playhead</span>{ORDER.map(type=>{const {label,key,hint,Icon}=EFFECT_INFO[type];return <button type="button" key={type} className={`effect-add fx-${type}`} title={`${hint}${key?` (${key})`:''}`} onClick={()=>add(type)}><Icon size={14}/>{label}</button>;})}</div>
+  <div className="effects-toolbar"><span className="field-label">Effects{effects.length>0&&<span className="num"> · {effects.length}</span>}</span>
+   <Menu className="effect-menu" up label="Add at playhead" icon={<Plus size={14}/>} title="Play to the moment, then add an effect. In the transcript, Pop word turns any word into pop text.">{ORDER.map(type=>{const {label,key,hint,Icon}=EFFECT_INFO[type];return <button type="button" key={type} className={`effect-add fx-${type}`} title={hint} onClick={()=>add(type)}><Icon size={14}/>{label}{key&&<kbd>{key}</kbd>}</button>;})}</Menu></div>
   <div ref={lane} className="effects-track" onPointerDown={e=>{if(e.target===e.currentTarget&&video.current){video.current.currentTime=fromPointer(e.clientX);onSelect(null);}}}>
    {segments.slice(1).map((s,i)=><i key={i} className={`segment-join ${s.part?'part':''}`} style={{left:pct(s.outStart)}} title={s.part?'Extra part starts':'Cut'}/>)}
    {autoOn&&beats.map((b,i)=><i key={i} className="auto-beat" style={{left:pct(b)}} title="Automatic accent"/>)}
@@ -67,7 +69,7 @@ export function EffectsLane({video,segments,effects,beats,autoOn,selected,sounds
    {head!==null&&<i className="lane-playhead" style={{left:pct(head)}}/>}
   </div>
   <div className="lane-scale"><span>0:00</span><span>{autoOn?'Faded ticks: automatic accents':'Automatic accents off'}</span><span>{clock(total)}</span></div>
-  {current?<EffectInspector effect={current} sounds={sounds} segments={segments} onChange={e=>onChange(effects.map(x=>x.id===e.id?e:x),`edit-${e.id}`)} onDelete={()=>{onChange(effects.filter(x=>x.id!==current.id));onSelect(null);}} onClose={()=>onSelect(null)}/>:<p className="lane-hint">{effects.length?`${effects.length} effect${effects.length===1?'':'s'}. Click one to edit it, or drag it along the lane.`:'Play to the moment, then add an effect. In the transcript, “Pop word” turns any word into pop text.'}</p>}
+  {current&&<EffectInspector effect={current} sounds={sounds} segments={segments} onChange={e=>onChange(effects.map(x=>x.id===e.id?e:x),`edit-${e.id}`)} onDelete={()=>{onChange(effects.filter(x=>x.id!==current.id));onSelect(null);}} onClose={()=>onSelect(null)}/>}
  </section>;
 }
 

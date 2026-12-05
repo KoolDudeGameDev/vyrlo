@@ -25,8 +25,32 @@
 .ed-error .icon-btn{margin-left:auto;width:24px;height:24px}
 .ed-body{flex:1;display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);min-height:0}
 .ed-stage{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s5);border-right:1px solid var(--line)}
-/* The 9:16 preview takes the height left after the trim controls, so they stay in view at 1366 x 768. */
-.ed .live-frame.edited.tall{width:auto;height:clamp(260px,calc(100vh - 360px),600px);max-width:100%}
+/* The 9:16 preview takes the height left after the trim and effects rows, so they stay in view at 1366 x 768. */
+.ed .live-frame.edited.tall{width:auto;height:clamp(220px,calc(100vh - 470px),640px);max-width:100%}
+.ed-stage{gap:var(--s2)}
+.ed-stage>*{flex:none}
+/* Start and End on one 40 px row: name, −, time, +, set to playhead. */
+.ed-stage .clock-fields{gap:var(--s3)}
+.ed-stage .clock-field{flex-direction:row;align-items:center;gap:6px}
+.ed-stage .clock-name{flex:none;font:600 var(--fs-1)/1 var(--font);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--chalk-3)}
+.ed-stage .clock-row{flex:1;min-width:0;gap:2px}
+.ed-stage .clock-row input{min-height:30px;padding:0 4px;font-size:var(--fs-2)}
+.ed-stage .clock-row button{width:24px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel-2);color:var(--chalk-2)}
+.ed-stage .clock-row button:hover{background:var(--panel-3);color:var(--chalk)}
+.ed-stage .trim-bar{height:22px;margin-bottom:14px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:repeating-linear-gradient(90deg,var(--panel-2) 0 8px,var(--panel-3) 8px 16px)}
+.ed-stage .exact-trim summary{font-size:var(--fs-2);font-weight:600;color:var(--chalk-3)}
+/* Effects: one Add menu, a 38 px lane, the settings of the picked effect float above it. */
+.ed-stage .effects-lane{position:relative;margin:0;padding:var(--s2) 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.ed-stage .effects-toolbar{flex-wrap:nowrap;justify-content:space-between;margin-bottom:6px}
+.effect-menu>summary{min-height:28px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--panel-2);color:var(--chalk);font:600 var(--fs-2)/1 var(--font)}
+.effect-menu>summary:hover{background:var(--panel-3)}
+.effect-menu .vy-menu-panel{min-width:220px}
+.effect-menu .effect-add{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:var(--s2);width:100%;min-height:32px;padding:0 var(--s2);border-radius:var(--r-sm);font:500 var(--fs-2)/1 var(--font);color:var(--chalk);cursor:pointer}
+.effect-menu .effect-add:hover,.effect-menu .effect-add:focus-visible{background:var(--panel-3)}
+.effect-menu kbd{margin-left:auto;padding:2px 6px;border:1px solid var(--line-strong);border-radius:4px;font:600 var(--fs-1)/1 var(--font);color:var(--chalk-3)}
+.ed-stage .effects-track{border:1px solid var(--line-strong);border-radius:var(--r-sm);background:repeating-linear-gradient(90deg,#0000 0 39px,rgb(255 255 255 / .04) 39px 40px),var(--panel-2)}
+.ed-stage .lane-scale{font-size:var(--fs-1);color:var(--chalk-3)}
+.ed-stage .effect-inspector{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:12;margin:0;max-height:60vh;overflow:auto;border:1px solid var(--line-strong);border-radius:var(--r);background:linear-gradient(var(--fx),var(--fx)) top/100% 4px no-repeat,var(--panel-2);box-shadow:var(--shadow-pop)}
 .ed-field{display:grid;gap:6px}.ed-field input{width:100%}
 .ed-stage .clock-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .ed-tools{min-height:0;display:flex;flex-direction:column}
@@ -51,7 +75,9 @@
 .ed-foot-gap{flex:1}
 .ed-status{color:var(--chalk-2)}.ed-status.warn{color:var(--roll)}.ed-status.bad{color:var(--take-text)}
 .ed-foot .fit-note{padding:2px var(--s1) 2px var(--s3)}
-@media (max-width:1100px){
+@media (min-width:1440px){.ed-body{grid-template-columns:460px minmax(0,1fr)}}
+@media (max-width:1279px){.ed-body{grid-template-columns:380px minmax(0,1fr)}.ed-head{gap:var(--s2);padding-inline:var(--s4)}.ed-stage,.ed-panel{padding-inline:var(--s4)}}
+@media (max-width:900px){
  .ed{height:auto;min-height:calc(100vh - 28px)}
  .ed-body{grid-template-columns:minmax(0,1fr)}
  .ed-stage{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
@@ -59,3 +85,7 @@
  .ed .live-frame.edited.tall{height:min(60vh,520px)}
 }
 .ed-foot .footer-ready{margin-right:0}.ed-foot .footer-ready-panel{left:auto;right:0}
+/* Transcript: words inside the clip are lit in sync-soft; green means "done" only. */
+.ed .transcript-words{background:var(--shell);border:1px solid var(--line);border-radius:var(--r)}
+.ed .word.selected{background:var(--sync-soft);color:var(--chalk)}
+.ed .word.in-part{background:rgb(122 167 255 / .16);color:var(--chalk)}
