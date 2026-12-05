@@ -14,6 +14,7 @@ import {onScreen,busy,api} from '../api';
 import {Label,StylePicker,TemplateGallery,MotionControls,TypographyControls} from './controls';
 import {confirmAction} from '../ui/Confirm';
 const withZooms=(layout:StackLayout|null,zooms:[number,number][])=>layout?{...layout,zooms}:null;
+const overlaps=(a:Range,b:Range)=>Math.min(a.end,b.end)-Math.max(a.start,b.start)>1e-6;
 function ClockInput({label,value,onChange,onPlayhead}:{label:string;value:number;onChange:(v:number)=>void;onPlayhead:()=>void}){
  const [text,setText]=useState(clock(value));useEffect(()=>setText(clock(value)),[value]);
  const commit=()=>{const t=parseClock(text);if(Number.isFinite(t))onChange(Number(t.toFixed(2)));else setText(clock(value));};const nudge=(d:number)=>onChange(Number(Math.max(0,value+d).toFixed(2)));
@@ -88,7 +89,10 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  // The play length decides (up to 90 s, or 3 minutes kept longer), not the source span: pauses are trimmed, so a Short's
  // range may run to 3 minutes of the stream. Fit to 90 s also brings the range back within 90 s.
  const trimProblem=trimError(start,end,job.metadata?.duration||0,Math.min(20,job.moments?.[String(effects.editTemplate)]?.min??20),180);
- const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over 90 s. Fit it, or keep it longer.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'');
+ const problem=trimProblem||(overShorts&&!long?`Plays about ${plays.toFixed(0)} s after pauses are trimmed, over 90 s. Fit it, or keep it longer.`:'')||(plays>180.05?`Plays about ${plays.toFixed(0)} s; keep it under 3 minutes.`:'')||(parts.some(p=>p.end-p.start<2||p.end-p.start>30)?'Each extra part must be 2–30 seconds.':'')
+  // The same overlap rules the server applies on save (server/clip-edits.mjs), shown before Save instead of after.
+  ||(parts.some(p=>overlaps(p,{start,end}))?'An extra part overlaps the clip. Move it or remove it in Transcript & cuts.':'')
+  ||(parts.some((p,i)=>parts.some((q,k)=>k>i&&overlaps(p,q)))?'Two extra parts overlap. Move one or remove it in Transcript & cuts.':'');
  const pickRange=pick&&words[pick.a]&&words[pick.b]?{start:words[pick.a].start,end:words[pick.b].end}:null,pickInside=!!pickRange&&pickRange.start>=start-.01&&pickRange.end<=end+.01,pickOutside=!!pickRange&&(pickRange.end<=start||pickRange.start>=end);
  function cutPicked(){if(!pickRange||!pickInside)return;set({cuts:normalizeCuts([...cuts,pickRange],start,end)});setPick(null);secondClick.current=false;}
  function partFromPick(){if(!pickRange||!pickOutside||parts.length>=3)return;set({parts:[...parts,{start:Number(pickRange.start.toFixed(2)),end:Number(pickRange.end.toFixed(2))}]});setPick(null);secondClick.current=false;}
