@@ -113,6 +113,7 @@ export default function Editor({job,clip,health,saving,onClose,onSave}:{job:Job;
  function onKey(e:KeyboardEvent){const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,typing=isTyping(e.target),el=e.target instanceof Element?e.target:null,keyboardFocus=!!el&&!pointerFocus.current;
   // Only keys pressed in the editor (or with nothing focused): the rail beside it has buttons and confirms of its own.
   if(el&&el!==document.body&&!el.closest('.ed'))return;
+  if(e.key==='Escape'&&e.defaultPrevented)return;// a menu (ui/Menu) just closed on this Esc
   // Esc closes the open section keyboard focus is in first; the next Esc goes back. After a mouse click it goes back at once.
   if(e.key==='Escape'&&!typing&&!document.querySelector('dialog[open]')){e.preventDefault();const open=keyboardFocus?el?.closest('details[open]'):null;if(open instanceof HTMLDetailsElement){open.open=false;open.querySelector('summary')?.focus();return;}leave();return;}
   if(mod&&!typing&&(k==='z'||k==='y')){e.preventDefault();if(k==='y'||e.shiftKey)redo();else undo();return;}
