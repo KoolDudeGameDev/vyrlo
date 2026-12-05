@@ -419,8 +419,6 @@ to{opacity:0}
 }
 
 /* Automation: the template card sits clear of its description. */
-.automation-edit .automation-mock{margin:0 0 var(--s3);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.automation-edit .automation-mock+small{margin-top:0}
 /* Support Vyrlo: a panel dialog; header row (coffee, title, close), two QR cards on panel-2, a quiet credit line. */
 .tip-dialog{width:min(820px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:var(--s4) var(--s5) var(--s5);border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--panel);color:var(--chalk);box-shadow:var(--shadow-pop);text-align:center}
 .tip-dialog::backdrop{background:rgb(8 9 10 / .62)}

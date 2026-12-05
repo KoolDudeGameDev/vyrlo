@@ -60,16 +60,15 @@ export function TikTokConnection(){
   finally{setBusy('');}
  }
  return <>
-  <section className="youtube-connection">
-   <div><h2>TikTok account</h2><p>{connection?.connected?`Connected to ${connection.displayName}`:'Send portrait calendar videos to TikTok Inbox for review.'}</p>
-    {error&&!setupOpen&&<p role="alert" className="trim-warning">{error}</p>}
+  <div className="au-conn-cell"><span className={`au-dot ${connection?.connected?'on':connection?.configured?'half':'off'}`} aria-hidden="true"/><div className="au-conn-text"><strong>TikTok</strong><span>{!connection?'Loading…':connection.connected?`Connected · ${connection.displayName}`:connection.configured?'Set up · not connected':'Not set up · sends portrait videos to your TikTok Inbox'}</span>
+    {error&&!setupOpen&&<p role="alert" className="trim-warning">{error}</p>}</div>
+   <div className="au-conn-actions">
+    <button type="button" className="btn btn-sm" disabled={!connection||(!!busy&&busy!=='save')} aria-haspopup="dialog" onClick={()=>{setError('');setSetupOpen(true);dialog.current?.showModal();}}><Settings2 size={14}/>{connection?.configured?'Setup':'Set up TikTok'}</button>
+    {connection?.connected?<button type="button" className="btn btn-sm" disabled={!!busy} onClick={disconnect}>Disconnect</button>:
+     <button type="button" className="btn btn-sm" aria-disabled={!connection?.configured||!!busy||undefined} title={connection&&!connection.configured?'Finish TikTok setup first':undefined} onClick={()=>{if(connection?.configured&&!busy)void connect();}}>Connect TikTok<ExternalLink size={13}/></button>}
    </div>
-   <div className="connection-actions">
-    <button type="button" className="secondary" disabled={!connection||(!!busy&&busy!=='save')} aria-haspopup="dialog" onClick={()=>{setError('');setSetupOpen(true);dialog.current?.showModal();}}><Settings2 size={15}/>TikTok setup</button>
-    {connection?.connected?<button type="button" className="secondary" disabled={!!busy} onClick={disconnect}>Disconnect TikTok</button>:
-     <button type="button" className="primary" disabled={!connection?.configured||!!busy} onClick={connect}>Connect TikTok<ExternalLink size={15}/></button>}
-   </div>
-  </section>
+  </div>
+
   <dialog ref={dialog} className="youtube-setup-dialog tiktok-setup-dialog" aria-labelledby="tiktok-setup-title" onCancel={e=>{if(busy)e.preventDefault();}} onClose={()=>{setClientKey('');setClientSecret('');setError('');setSetupOpen(false);}}>
    <h2 id="tiktok-setup-title"><Settings2 size={20}/>Set up TikTok access</h2>
    <ol>
