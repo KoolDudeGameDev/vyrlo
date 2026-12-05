@@ -74,7 +74,7 @@ The project does not bundle non-commercial model weights, MusicGen, downloaded Y
 
 Additional bundled fonts for edit templates: **Anton** (Copyright 2020 The Anton Project Authors) and **Barlow Condensed Bold** (Copyright 2017 The Barlow Project Authors), both SIL Open Font License 1.1. Downloaded from the official [Anton](https://github.com/google/fonts/tree/main/ofl/anton) and [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) Google Fonts directories. Full OFL notices accompany server and browser copies. No vendor template projects, third-party videos or branding were copied; template demos use original graphics and synthetic audio.
 
-Interface font: **Archivo** variable (Copyright 2020 The Archivo Project Authors), SIL Open Font License 1.1, from the official [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/archivo). The OFL notice is `web/public/fonts/Archivo-OFL.txt`.
+Interface font: **Plus Jakarta Sans** variable (Copyright 2020 The Plus Jakarta Sans Project Authors), SIL Open Font License 1.1, from the official [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/plusjakartasans) (SHA-256 89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8). The OFL notice is `web/public/fonts/PlusJakartaSans-OFL.txt`.
 
 Interface fonts for the comic theme: **Bangers** (Copyright 2010 The Bangers Project Authors) and **Comic Neue** Regular/Bold (Copyright 2014 The Comic Neue Project Authors), both SIL Open Font License 1.1, downloaded from the official [Bangers](https://github.com/google/fonts/tree/main/ofl/bangers) and [Comic Neue](https://github.com/google/fonts/tree/main/ofl/comicneue) Google Fonts directories. Their OFL notices are in `web/public/fonts/`.
 

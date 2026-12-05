@@ -82,7 +82,7 @@
 .pj-transport{flex:none;align-self:stretch;display:flex;align-items:center;gap:var(--s2);height:40px;padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r);background:var(--shell)}
 .pj-transport>*:not(input){flex:none}
 .pj-transport input[type=range]{flex:1;min-width:40px;height:4px}
-.pj-transport .tc{font-size:var(--fs-1);font-weight:600;color:var(--chalk-3);font-stretch:85%}
+.pj-transport .tc{font-size:var(--fs-1);font-weight:600;color:var(--chalk-3)}
 .pj-transport .pj-playhead{color:var(--sync);min-width:6.5ch;text-align:right}
 .pj-pending{display:grid;justify-items:center;gap:var(--s2);max-width:320px;text-align:center;color:var(--chalk-2)}
 .pj-pending small{color:var(--chalk-3)}.pj-pending.failed svg{color:var(--take)}

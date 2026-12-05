@@ -461,7 +461,7 @@ to{opacity:0}
 .tip-dialog .tip-lead{margin:0 0 var(--s4);text-align:left;font:400 var(--fs-3)/1.5 var(--font);color:var(--chalk-2)}
 .tip-dialog .tip-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4);margin:0 0 var(--s4)}
 .tip-cards .tip-card{width:auto;margin:0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel-2);box-shadow:none;display:grid;justify-items:center;align-content:start;gap:var(--s3)}
-.tip-card-name{display:inline-flex;align-items:center;gap:var(--s2);font:800 19px/1 var(--font);font-stretch:112%;letter-spacing:-.02em;color:var(--chalk);-webkit-text-stroke:0;text-shadow:none;transform:none}
+.tip-card-name{display:inline-flex;align-items:center;gap:var(--s2);font:800 19px/1 var(--font);letter-spacing:-.02em;color:var(--chalk);-webkit-text-stroke:0;text-shadow:none;transform:none}
 .tip-card-name svg{width:24px;height:24px;flex:none}
 .tip-card-qr{max-width:100%;padding:8px;border:0;border-radius:var(--r);background:#fff;box-shadow:none}
 .tip-card-qr img{border-radius:0}

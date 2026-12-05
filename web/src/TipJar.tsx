@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Coffee,X,ExternalLink} from 'lucide-react';
 import qr from './assets/tip-qr-code.png';import kofiQr from './assets/tip-kofi-qr.png';
+import Logo from './ui/Logo';
 
 // "Buy me a coffee": the author's InstaPay (GCash) QR and Ko-fi. It opens from the coffee button in the rail and, at most
 // once a day, after an export succeeds. It never blocks the work itself.
@@ -15,12 +16,10 @@ export function TipButton({compact=false}:{compact?:boolean}){
  return <button type="button" className={`tip-button ${compact?'compact':''}`} onClick={askTip}><Coffee size={compact?15:17}/>{compact?'Tip me':'Buy me a coffee'}</button>;
 }
 
-/** The Vyrlo mark, as in the rail and favicon.svg: a V with a cut, on the sync tile. */
-const Mark=()=><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#F2C230"/><path d="M13 14h10.5L32 39.5 40.5 14H51L37.5 51h-11z" fill="#17191C"/><path d="M11 42.5 53 31" stroke="#F2C230" strokeWidth="4"/></svg>;
 
 function TipCard({qr,size,alt,tag,note,badge=false,link}:{qr:string;size:number;alt:string;tag:string;note:string;badge?:boolean;link?:React.ReactNode}){
  return <figure className="tip-card">
-  <figcaption className="tip-card-name" translate="no"><Mark/>Vyrlo</figcaption>
+  <figcaption className="tip-card-name" translate="no"><Logo/>Vyrlo</figcaption>
   <div className="tip-card-qr"><img src={qr} alt={alt} width={size} height={size} style={{width:size}}/>{badge&&<span className="tip-qr-badge" aria-hidden="true"><Coffee size={26}/></span>}</div>
   <span className="tip-tag">{tag}</span><small className="tip-note">{note}</small>{link}
  </figure>;

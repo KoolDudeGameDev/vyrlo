@@ -1,5 +1,5 @@
 /* Vyrlo: Slate & Leader. One look for the whole app; every colour, size and curve comes from here. */
-@font-face{font-family:Archivo;src:url(/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans';src:url(/fonts/PlusJakartaSans.ttf) format('truetype');font-weight:200 800;font-display:swap}
 
 :root{
  color-scheme:dark;
@@ -28,7 +28,7 @@
  --focus:#F2C230;
 
  /* Type. */
- --font:Archivo,'Segoe UI',system-ui,sans-serif;
+ --font:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;
  --fs-1:11px;  /* small-caps labels, status line */
  --fs-2:12.5px;/* meta, chips */
  --fs-3:13.5px;/* body, controls */
