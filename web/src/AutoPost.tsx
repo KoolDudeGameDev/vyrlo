@@ -3,11 +3,11 @@ import {useEffect,useState} from 'react';import {Zap} from 'lucide-react';
 type Settings={enabled:boolean;postNow:number;times:string[];maxScheduled:number;titleStyle:'hook'|'standard';madeForKids:boolean;skipWarnings:boolean;connected?:boolean};
 
 /** Auto-post: when a project finishes editing, post its best clips right away and schedule the rest. */
-export default function AutoPost(){
+export default function AutoPost({onChange}:{onChange?:(on:boolean)=>void}){
  const [s,setS]=useState<Settings|null>(null),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
- useEffect(()=>{fetch('/api/autopost').then(r=>r.json()).then(setS).catch(()=>setMsg('Could not load auto-post settings'));},[]);
+ useEffect(()=>{fetch('/api/autopost').then(r=>r.json()).then((d:Settings)=>{setS(d);onChange?.(!!d.enabled);}).catch(()=>setMsg('Could not load auto-post settings'));},[]);
  if(!s)return <div className="posting-form"><h2><Zap size={18}/>Auto-post</h2><p className="muted">{msg||'Loading…'}</p></div>;
- async function save(next:Settings){setBusy(true);setMsg('');try{const r=await fetch('/api/autopost',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});const d=await r.json();if(!r.ok&&r.status!==409)throw new Error(d.error||'Could not save');setS({...next,...d});setMsg(d.error||'Saved');}catch(e){setMsg((e as Error).message);}finally{setBusy(false);}}
+ async function save(next:Settings){setBusy(true);setMsg('');try{const r=await fetch('/api/autopost',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});const d=await r.json();if(!r.ok&&r.status!==409)throw new Error(d.error||'Could not save');setS({...next,...d});onChange?.(!!{...next,...d}.enabled);setMsg(d.error||'Saved');}catch(e){setMsg((e as Error).message);}finally{setBusy(false);}}
  const set=(patch:Partial<Settings>)=>save({...s,...patch});
  return <div className="posting-form auto-post"><h2><Zap size={18}/>Auto-post</h2>
   <p className="muted">When a project finishes editing, its best clips go to YouTube on their own. Clip channels that post within hours of the stream get the views.</p>

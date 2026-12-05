@@ -47,3 +47,15 @@
 .vy-drawer-foot{flex:none;display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--panel-2)}
 @keyframes vy-slide{from{transform:translateX(40px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.vy-drawer[open]{animation:none}}
+
+/* Menu triggers that look like buttons: .as-btn (neutral), .as-btn.as-primary (the view's one primary), .as-icon (icon only). */
+.vy-menu.as-btn>summary{min-height:34px;padding:0 var(--s4);border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel-2);color:var(--chalk);font:600 var(--fs-3)/1 var(--font);box-shadow:var(--shadow-button);white-space:nowrap}
+.vy-menu.as-btn>summary:hover,.vy-menu.as-btn[open]>summary{background:var(--panel-3);border-color:var(--chalk-3)}
+.vy-menu.as-btn.sm>summary{min-height:28px;padding:0 var(--s3);font-size:var(--fs-2)}
+.vy-menu.as-btn.as-primary>summary{background:var(--sync);color:var(--sync-ink);border:0;box-shadow:var(--shadow-primary);transition:transform .15s,background-color .15s}
+.vy-menu.as-btn.as-primary>summary:hover{background:var(--sync-hover);transform:translateY(-2px)}
+.vy-menu.as-btn.as-primary>summary:active{transform:translateY(0);box-shadow:var(--shadow-primary-press);transition-duration:0s}
+.vy-menu.as-btn.as-primary>summary svg{color:var(--sync-ink)}
+.vy-menu.as-icon>summary{width:30px;height:30px;justify-content:center;border-radius:var(--r-sm);color:var(--chalk-2)}
+.vy-menu.as-icon>summary:hover,.vy-menu.as-icon[open]>summary{background:var(--panel-3);color:var(--chalk)}
+@media (prefers-reduced-motion:reduce){.vy-menu.as-btn.as-primary>summary:hover{transform:none}}
