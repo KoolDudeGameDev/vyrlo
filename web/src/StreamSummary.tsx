@@ -19,7 +19,7 @@ export default function StreamSummary({job,busy,onBuild,onPost}:{job:Job;busy:bo
     <button type="button" role="radio" aria-checked={format==='shorts'} className={format==='shorts'?'chosen':''} onClick={()=>pick('shorts')}><Smartphone size={20}/><strong>Shorts</strong><small>9:16 vertical · quick recap</small></button>
    </div>
    <label><span className="field-label">Length</span><select aria-label="Summary length" value={length} onChange={e=>setLength(Number(e.target.value))}>{LENGTHS[format].map(([s,l])=><option key={s} value={s}>{l}</option>)}</select></label>
-   <button className="primary" disabled={busy} onClick={()=>onBuild(format,length)}><Sparkles size={16}/>{summary?'Rebuild summary':'Build summary'}</button>
+   <button className="btn" disabled={busy} onClick={()=>onBuild(format,length)}><Sparkles size={16}/>{summary?'Rebuild summary':'Build summary'}</button>
   </div>
   {summary&&<div className={`summary-result ${summary.format}`}>
    <video src={src!} controls preload="metadata" poster={`/api/jobs/${job.id}/summary?type=jpg&v=${encodeURIComponent(summary.createdAt)}`}/>
