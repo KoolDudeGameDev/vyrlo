@@ -2,14 +2,14 @@
 import {useState} from 'react';
 import {Sparkles,X,Trash2} from 'lucide-react';
 import type {Job} from '../types';
-import {formatTime} from '../logic.mjs';
+import {formatLength,stageLabel} from '../logic.mjs';
 import {CreatorAvatar,creatorName} from '../CreatorPhoto';
 import {useAi,openAiSettings} from '../ui/ai';
 
 const SOURCE:Record<string,string>={youtube:'YouTube',twitch:'Twitch',kick:'Kick',upload:'File'};
 const working=(j:Job)=>['queued','running','exporting'].includes(j.status);
 function state(j:Job):[string,string]{
- if(j.status==='queued')return ['Queued','muted'];if(working(j))return [`${j.stage} · ${Math.round(j.progress*100)}%`,'roll'];
+ if(j.status==='queued')return ['Queued','muted'];if(working(j))return [`${stageLabel(j.stage)} · ${Math.round(j.progress*100)}%`,'roll'];
  if(j.status==='failed')return ['Needs attention','fail'];if(j.status==='cancelled'||j.status==='interrupted')return ['Stopped','warn'];
  return ['Done','ok'];
 }
@@ -27,9 +27,9 @@ export default function ProjectsTable({jobs,photoVersion,onOpen,onNew,onDelete}:
     <td><button type="button" className="ph-open" onClick={e=>{e.stopPropagation();onOpen(j);}}><CreatorAvatar job={j} version={photoVersion[j.id]||0} status={working(j)?'processing':j.status==='failed'?'failed':''}/><span translate="no">{creatorName(j)}</span></button></td>
     <td className="ph-title" title={j.title||undefined}>{j.title||'Preparing…'}</td>
     <td>{SOURCE[j.source.type]||'File'}</td>
-    <td className="r num">{j.metadata?formatTime(j.metadata.duration):'—'}</td>
+    <td className="r num">{j.metadata?formatLength(j.metadata.duration):'—'}</td>
     <td className="r num">{j.clips.length||'—'}</td>
-    <td><span className={`ph-state ${tone}`}>{s}</span></td>
+    <td><span className={`ph-state ${tone}`} title={tone==='fail'?j.message:undefined}>{s}</span></td>
     <td className="r num">{new Date(j.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td>
     <td className="ph-actions">{(()=>{const why=cannotDelete(j),name=j.title||creatorName(j);return <button type="button" className="icon-btn ph-delete" aria-label={`Delete ${name}`} aria-disabled={!!why||undefined} title={why||'Delete project'}
      onClick={e=>{e.stopPropagation();if(why)return;if(window.confirm(`Delete “${name}” with its clips and files? This can’t be undone.`))onDelete(j);}}><Trash2 size={15}/></button>;})()}</td>

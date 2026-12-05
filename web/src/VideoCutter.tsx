@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,Upload,CalendarPlus,LayoutPanelTop,Maximize,Columns2,Save} from 'lucide-react';
-import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';import VolumeControl,{applyPlayerPrefs,muteToggle,setPlayerPrefs,usePlayerPrefs} from './ui/VolumeControl';import {SPEEDS} from './playerPrefs.mjs';
+import type {Job,Cut} from './types';import {clock,parseClock,formatLength,stageLabel} from './logic.mjs';import VolumeControl,{applyPlayerPrefs,muteToggle,setPlayerPrefs,usePlayerPrefs} from './ui/VolumeControl';import {SPEEDS} from './playerPrefs.mjs';
 import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
 import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} from './cutCaptions.mjs';
@@ -71,7 +71,7 @@ export default function VideoCutter({jobs,jobId,onPick,onChanged,onNewProject,on
   <h2>{waiting?'Your video is still importing':failed?(importing.status==='failed'?'This video didn’t import':'This import was stopped'):'This project’s video can’t be cut'}</h2>
   <p>{waiting?`${importing.message||'Getting the video ready'}. The cutter opens it by itself as soon as the video is downloaded, while the clips are still being found.`:failed?importing.message||'Retry it from the project page.':'Its source video isn’t on this computer any more. Pick another project.'}</p>
   {waiting&&<span className="cutter-import-bar" aria-hidden="true"><i style={{width:`${Math.round(Math.min(1,Math.max(.03,(importing.progress||0)/.15))*100)}%`}}/></span>}
-  {usable.length>0&&<label className="cutter-project"><span className="field-label">{waiting?'Or cut a ready project now':'Cut another project'}</span><select aria-label="Project to cut" value="" onChange={e=>{if(e.target.value)onPick(e.target.value);}}><option value="">Choose a project…</option>{usable.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {clock(j.metadata?.duration||0)}</option>)}</select></label>}
+  {usable.length>0&&<label className="cutter-project"><span className="field-label">{waiting?'Or cut a ready project now':'Cut another project'}</span><select aria-label="Project to cut" value="" onChange={e=>{if(e.target.value)onPick(e.target.value);}}><option value="">Choose a project…</option>{usable.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {formatLength(j.metadata?.duration||0)}</option>)}</select></label>}
  </div></section>;}
  if(!usable.length)return <section className="cutter"><div className="cutter-empty"><Film size={42}/><h2>Nothing to cut yet</h2><p>Start a project with a video link or a file first. Once the video is imported, cut any parts of it here.</p><button className="primary" onClick={onNewProject}><Plus size={17}/>New project</button></div></section>;
  if(!job)return <section className="cutter"><p className="muted"><Loader2 className="spin" size={16}/> Opening the project…</p></section>;
@@ -282,8 +282,8 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
     {saveState.state==='failed'&&<small role="alert">Not saved: {saveState.error}</small>}
     {saveState.state==='unopened'&&<small role="alert">The saved draft didn’t open: {saveState.error}</small>}
    </div>
-   <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {clock(j.metadata?.duration||0)}</option>)}</select></label></div></div>
-  {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({job.stage}). You can mark parts now; exporting unlocks when it finishes.</p>}
+   <label className="cutter-project"><span className="field-label">Project</span><select aria-label="Project to cut" value={job.id} onChange={e=>onPick(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.title||'Untitled video'} · {formatLength(j.metadata?.duration||0)}</option>)}</select></label></div></div>
+  {locked&&<p className="cutter-warning" role="status"><Loader2 className="spin" size={16}/>This project is still processing ({stageLabel(job.stage).toLowerCase()}). You can mark parts now; exporting unlocks when it finishes.</p>}
   {proxy&&!src&&<p className="cutter-note">The light copy keeps scrubbing fast. Select the camera box to load a sharper view around the playhead.</p>}
   <div className="cutter-grid">
    <div className="cutter-left">

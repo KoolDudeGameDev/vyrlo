@@ -149,3 +149,8 @@ export function effectsInside(effects,start,end,parts=[]){
 export function fitEffects(current,sent,returned,start,end,parts=[]){const was=new Set(sent.map(e=>e.id)),kept=new Set(returned.map(e=>e.id));return effectsInside(current.filter(e=>!was.has(e.id)||kept.has(e.id)),start,end,parts);}
 /** A description cut to its first sentence (a full stop inside "1.5x" doesn't end it). @param {string} text */
 export function firstSentence(text){return String(text).match(/^.*?[.!?](?=\s|$)/)?.[0]||text;}
+/** A video's length in whole seconds: "10:00", "3:00:40". Clip and cut timecodes keep their tenths (formatTime). */
+export function formatLength(t){if(!Number.isFinite(t)||t<0)t=0;t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`;}
+export const STAGE_NAMES={queued:'Queued',import:'Downloading',probe:'Reading video details',audio:'Preparing audio',transcribe:'Transcribing',select:'Finding moments',titles:'Writing titles',render:'Editing clips',export:'Exporting',complete:'Done',error:'Failed',cancelled:'Stopped'};
+/** The plain name of a pipeline stage ("transcribe" → "Transcribing"); raw ids are never shown. */
+export function stageLabel(stage){return STAGE_NAMES[stage]||(stage?stage[0].toUpperCase()+stage.slice(1).replace(/-/g,' '):'Working');}

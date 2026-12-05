@@ -3,7 +3,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Film,Check,Loader2,X,Download,Pencil,RotateCcw,CircleAlert,Upload,Sparkles,CalendarPlus,ListOrdered,Trash2,ScissorsLineDashed,Copy,Scissors,Play,Pause,Volume2,VolumeX,Maximize} from 'lucide-react';
 import type {Job,Clip,Health} from '../types';
-import {formatTime,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logic.mjs';
+import {formatTime,formatLength,clock,readyClips,downloadableIds,CATEGORY_INFO} from '../logic.mjs';
 import {exportUrl} from '../api';import {creatorName} from '../CreatorPhoto';
 import StreamSummary from '../StreamSummary';import ReadyCheck from '../ReadyCheck';import CampaignCard from '../Campaign';
 import {ClipAgain,MoreStatus} from '../ClipAgain';import StreamTimeline,{SwapButton} from '../StreamTimeline';
@@ -69,7 +69,7 @@ export default function ProjectScreen(p:Props){
   <header className="pj-head">
    <div className="pj-title">
     <h1 translate="no">{creatorName(job)} · {job.title||'Preparing your video'}</h1>
-    <p className="pj-facts">{source?`${source} ${job.source.kind==='clip'?'clip':'import'}`:'Local video'}{job.remote?.live&&` · live, first ${formatTime(job.remote.duration)}`}{job.metadata&&` · ${formatTime(job.metadata.duration)}`}{job.source.section&&` · section ${formatTime(job.source.section.start)}–${formatTime(job.source.section.end)}`} · {job.options.rawClip?'Raw clips · no transcription':job.transcriptSummary?`${job.transcriptSummary.wordCount.toLocaleString()} words · ${job.transcriptSummary.language.toUpperCase()}`:'Stays on this computer'}{job.clips.length>0&&` · ${job.clips.length} ${job.clips.length===1?'clip':'clips'}`}{!!job.people?.length&&` · ${job.people.join(', ')}`}</p>
+    <p className="pj-facts">{source?`${source} ${job.source.kind==='clip'?'clip':'import'}`:'Local video'}{job.remote?.live&&` · live, first ${formatTime(job.remote.duration)}`}{job.metadata&&` · ${formatLength(job.metadata.duration)}`}{job.source.section&&` · section ${formatTime(job.source.section.start)}–${formatTime(job.source.section.end)}`} · {job.options.rawClip?'Raw clips · no transcription':job.transcriptSummary?`${job.transcriptSummary.wordCount.toLocaleString()} words · ${job.transcriptSummary.language.toUpperCase()}`:'Stays on this computer'}{job.clips.length>0&&` · ${job.clips.length} ${job.clips.length===1?'clip':'clips'}`}{!!job.people?.length&&` · ${job.people.join(', ')}`}</p>
    </div>
    <ol className="pj-stations" aria-label="Progress">{STATIONS.map((s,i)=><li key={s} aria-current={i===current?'step':undefined} className={i<current?'done':''}>{i<current&&<Check size={12} strokeWidth={3}/>}{s}</li>)}</ol>
    <button className="btn" disabled={!job.sourceUrl||!job.metadata} title="Cut any parts of this video into one MP4" onClick={p.onCut}><ScissorsLineDashed size={15}/>Cut video</button>
