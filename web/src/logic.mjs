@@ -155,8 +155,10 @@ export const STAGE_NAMES={queued:'Queued',import:'Downloading',probe:'Reading vi
 /** The plain name of a pipeline stage ("transcribe" → "Transcribing"); raw ids are never shown. */
 export function stageLabel(stage){return STAGE_NAMES[stage]||(stage?stage[0].toUpperCase()+stage.slice(1).replace(/-/g,' '):'Working');}
 /** A failed project's short reason ("Download failed"). A failed job's stage is "error", so the step comes from where its
- * progress stopped: server/pipeline.mjs reads the video (import, probe) below .17, audio from .17, transcribe at .2, select at .555, render at .6. */
-export function failedStep({progress}){
- if(typeof progress!=='number')return 'Failed';
- return progress<.17?'Download failed':progress<.2?'Audio failed':progress<.555?'Transcription failed':progress<.6?'Finding clips failed':'Editing failed';
+ * progress stopped: server/pipeline.mjs reads the video (import, probe) below .17, audio from .17, transcribe at .2, select
+ * at .555, titles at .57 and render from .6. Summary and compilation exports (server/queue.mjs) report their own 0..1
+ * progress on a project that already has clips, so those low values say only "Failed" (the full message is on hover). */
+export function failedStep({progress,clips,source}){
+ if(typeof progress!=='number'||(clips?.length&&progress<.57))return 'Failed';
+ return progress<.17?(source?.type==='upload'?'Import failed':'Download failed'):progress<.2?'Audio failed':progress<.555?'Transcription failed':progress<.57?'Finding clips failed':'Editing failed';
 }

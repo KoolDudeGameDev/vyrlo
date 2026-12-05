@@ -25,4 +25,10 @@ test('a failed project names the step that failed, from where its progress stopp
  assert.equal(failedStep({progress:.56}),'Finding clips failed');
  assert.equal(failedStep({progress:.8}),'Editing failed');
  assert.equal(failedStep({}),'Failed');
+ // Titles come after the clips are found; an uploaded file is opened, not downloaded.
+ assert.equal(failedStep({progress:.57}),'Editing failed');
+ assert.equal(failedStep({progress:.05,source:{type:'upload'}}),'Import failed');
+ // A summary or compilation export reports its own 0..1 progress on a project that already has clips.
+ assert.equal(failedStep({progress:.1,clips:[{}]}),'Failed');
+ assert.equal(failedStep({progress:.8,clips:[{}]}),'Editing failed');
 });
