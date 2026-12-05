@@ -12,6 +12,27 @@ __pycache__/
 client_secret*.json
 youtube-client*.json
 oauth-client*.json
+# Never commit keys, certificates or logins, even by accident. The app keeps its own (YouTube and TikTok tokens,
+# AI keys) under .cache/ and .env, both ignored above.
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+tokens.json
+cookies*.txt
+*.cookies
+# Videos and audio dropped in the folder to test with (assets/ keeps the app's own sounds)
+/*.mp4
+/*.mkv
+/*.mov
+/*.webm
+/*.m4a
+/*.mp3
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
 .playwright-mcp/
 .impeccable/
 
