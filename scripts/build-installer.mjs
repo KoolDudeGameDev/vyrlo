@@ -14,18 +14,22 @@ const sha256=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
 
 async function fetchPinned(name,pin){
  const file=path.join(DOWNLOADS,path.basename(new URL(pin.url).pathname));
- const good=()=>fs.existsSync(file)&&(pin.sha256?sha256(file)===pin.sha256:signedBy(file,pin.signer));
+ let why='';
+ const good=()=>fs.existsSync(file)&&(pin.sha256?sha256(file)===pin.sha256:(why=signature(file),why.startsWith('Valid|')&&why.includes(`O=${pin.signer}`)));
  if(!good()){
   console.log(`  downloading ${name}…`);fs.mkdirSync(DOWNLOADS,{recursive:true});
   const r=await fetch(pin.url);if(!r.ok)throw new Error(`${name}: download failed (${r.status})`);
   fs.writeFileSync(file,Buffer.from(await r.arrayBuffer()));
-  if(!good())throw new Error(`${name}: the download does not match its pinned checksum or signature. Not shipping it.`);
+  if(!good())throw new Error(`${name}: the download does not match its pinned checksum or signature. Not shipping it.${why?`\n  Signature check said: ${why}`:''}`);
  }
  return file;
 }
-function signedBy(file,signer){
- const r=spawnSync('powershell',['-NoProfile','-Command',`$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g,"''")}';"$($s.Status)|$($s.SignerCertificate.Subject)"`],{encoding:'utf8',windowsHide:true});
- const [status,subject]=String(r.stdout).trim().split('|');return status==='Valid'&&subject.includes(`O=${signer}`);
+// "Status|Subject" of the file's Authenticode signature, or PowerShell's error. Windows PowerShell gets no inherited
+// PSModulePath: launched from PowerShell 7 (CI's shell) it would load 7's modules and fail to find the cmdlet.
+function signature(file){
+ const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>k.toLowerCase()!=='psmodulepath'));
+ const r=spawnSync('powershell',['-NoProfile','-Command',`$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g,"''")}';"$($s.Status)|$($s.SignerCertificate.Subject)"`],{encoding:'utf8',windowsHide:true,env});
+ return `${String(r.stdout).trim()} ${String(r.stderr).trim()}`.trim();
 }
 function unpack(name,file,keep){
  const out=path.join(STAGE,'runtime');
