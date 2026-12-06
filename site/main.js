@@ -183,13 +183,6 @@ const scenes={
  secs.forEach(s=>s&&spy.observe(s));
 })();
 
-// Demo video: set data-youtube on #demo to a video id and the section appears, loading YouTube only on play.
-(()=>{
- const sec=$('#demo'),id=sec.dataset.youtube;if(!/^[\w-]{11}$/.test(id))return;
- sec.hidden=false;const btn=$('[data-yt-play]',sec);btn.style.backgroundImage=`url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
- btn.addEventListener('click',()=>{const f=document.createElement('iframe');f.className='yt-frame';f.title='Vyrlo demo video';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;btn.replaceWith(f);});
-})();
-
 // The latest release: its installer, version and size, straight from GitHub. The links already point at v1.1.0.
 fetch('https://api.github.com/repos/KoolDudeGameDev/vyrlo/releases/latest').then(r=>r.ok?r.json():null).then(rel=>{
  const exe=rel&&rel.assets.find(a=>/^Vyrlo-Setup-.*\.exe$/.test(a.name)&&a.browser_download_url.startsWith('https://github.com/KoolDudeGameDev/vyrlo/releases/download/'));if(!exe)return;
