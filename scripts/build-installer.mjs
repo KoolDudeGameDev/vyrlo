@@ -6,8 +6,8 @@ import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'n
 import {ROOT,VERSION,localEnv} from '../server/config.mjs';
 
 const STAGE=path.join(ROOT,'dist','stage'),DOWNLOADS=path.join(ROOT,'.cache','release'),env=localEnv();
-// Not shipped: tests, the installer sources and CI.
-const SKIP=/^(tests|installer|\.github)\/|^\.gitignore$/;
+// Not shipped: tests, the installer sources, the website and CI.
+const SKIP=/^(tests|installer|site|\.github)\/|^\.gitignore$/;
 const step=text=>console.log(`\n==> ${text}`);
 function run(cmd,args,opts={}){const r=spawnSync(cmd,args,{cwd:ROOT,env,stdio:'inherit',shell:cmd==='npm',...opts});if(r.error||r.status!==0)throw new Error(`${cmd} ${args.join(' ')} failed`);}
 const sha256=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -15,7 +15,9 @@ const sha256=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).dig
 async function fetchPinned(name,pin){
  const file=path.join(DOWNLOADS,path.basename(new URL(pin.url).pathname));
  let why='';
- const good=()=>fs.existsSync(file)&&(pin.sha256?sha256(file)===pin.sha256:(why=signature(file),why.startsWith('Valid|')&&why.includes(`O=${pin.signer}`)));
+ const signed=()=>{const s=signature(file);why=[s.stdout,s.detail].filter(Boolean).join(' ');const [status,subject='']=s.stdout.split('|');
+  return status==='Valid'&&subject.split(/,\s*/).includes(`O=${pin.signer}`);};
+ const good=()=>fs.existsSync(file)&&(pin.sha256?sha256(file)===pin.sha256:signed());
  if(!good()){
   console.log(`  downloading ${name}…`);fs.mkdirSync(DOWNLOADS,{recursive:true});
   const r=await fetch(pin.url);if(!r.ok)throw new Error(`${name}: download failed (${r.status})`);
@@ -24,12 +26,13 @@ async function fetchPinned(name,pin){
  }
  return file;
 }
-// "Status|Subject" of the file's Authenticode signature, or PowerShell's error. Windows PowerShell gets no inherited
-// PSModulePath: launched from PowerShell 7 (CI's shell) it would load 7's modules and fail to find the cmdlet.
+// stdout is "Status|Subject" of the file's Authenticode signature; detail is PowerShell's error, if any. Windows
+// PowerShell gets no inherited PSModulePath: launched from PowerShell 7 (CI's shell) it would load 7's modules and fail
+// to find the cmdlet. The signer must be an exact O= attribute of the subject, not a substring of it.
 function signature(file){
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>k.toLowerCase()!=='psmodulepath'));
  const r=spawnSync('powershell',['-NoProfile','-Command',`$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g,"''")}';"$($s.Status)|$($s.SignerCertificate.Subject)"`],{encoding:'utf8',windowsHide:true,env});
- return `${String(r.stdout).trim()} ${String(r.stderr).trim()}`.trim();
+ return {stdout:String(r.stdout??'').trim(),detail:[String(r.stderr??'').trim(),r.error?.message].filter(Boolean).join(' ')};
 }
 function unpack(name,file,keep){
  const out=path.join(STAGE,'runtime');
