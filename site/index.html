@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vyrlo: long streams in, ready-to-post Shorts out</title>
+<meta name="description" content="The free clipping tool that runs on your own PC. Paste a YouTube, Twitch or Kick link and Vyrlo finds the best moments, frames faces, adds captions and renders ready-to-post Shorts. Made for Whop and Content Rewards campaigns.">
+<meta name="theme-color" content="#17191C">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/PlusJakartaSans.ttf" as="font" type="font/ttf" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vyrlo">
+<meta property="og:title" content="Vyrlo: long streams in, ready-to-post Shorts out">
+<meta property="og:description" content="The free clipping tool that runs on your own PC. Paste a stream link, get captioned 9:16 clips of the best moments. Made for Whop and Content Rewards campaigns.">
+<meta property="og:url" content="https://kooldudegamedev.github.io/vyrlo/">
+<meta property="og:image" content="https://kooldudegamedev.github.io/vyrlo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vyrlo: a long stream on a timeline, its best moments turned into 9:16 Shorts">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+  <symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M16 14v2.2l1.6 1"/><path d="M16 2v3"/><path d="M21 7.338V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2.338"/><path d="M3 9h5.859"/><path d="M8 2v3"/><circle cx="16" cy="16" r="6"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-captions" viewBox="0 0 24 24"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+
+  <!-- Platform marks: Simple Icons (CC0-1.0), simpleicons.org -->
+  <symbol id="b-youtube" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+  <symbol id="b-tiktok" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+  <symbol id="b-instagram" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+  <symbol id="b-twitch" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></symbol>
+  <symbol id="b-kick" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z"/></symbol>
+  <!-- Campaign platforms: the marks from whop.com and contentrewards.com, to show where clippers use Vyrlo. -->
+  <symbol id="b-whop" viewBox="0 0 40 26"><path fill="#FA4616" stroke="none" d="M6.29654 0.0205078C3.70387 0.0205078 1.92397 1.15863 0.565903 2.45194C0.565903 2.45194 0.0206171 2.96927 0.0309055 2.98996L5.71011 8.70125L11.3893 2.98996C10.309 1.50006 8.28221 0.0205078 6.29654 0.0205078Z"/><path fill="#FA4616" stroke="none" d="M20.3194 0.0205078C17.7267 0.0205078 15.9468 1.16897 14.5888 2.45194C14.5888 2.45194 14.0949 2.95892 14.0641 2.98996L7.04736 10.0463L12.7163 15.7472L25.4019 2.98996C24.3216 1.50006 22.2948 0.0205078 20.3194 0.0205078Z"/><path fill="#FA4616" stroke="none" d="M34.3738 0.0205078C31.7811 0.0205078 30.0012 1.16897 28.6431 2.45194C28.6431 2.45194 28.1287 2.95893 28.1081 2.98997L14.0645 17.1026L15.546 18.5925C17.8403 20.8998 21.6059 20.8998 23.9105 18.5925L39.4357 2.98997C38.3657 1.50006 36.3594 0.0205078 34.3738 0.0205078Z"/></symbol>
+  <symbol id="b-cr" viewBox="0 0 250 289"><path fill="currentColor" stroke="none" d="M124.66 0l16.44 36.93 40.21 4.22-30.05 27.05 8.41 39.54-35.01-20.21-35.01 20.21 8.41-39.54-30.05-27.05 40.21-4.22zM124.66 289l8.45-18.98 20.67-2.17-15.44-13.9 4.32-20.32-18 10.39-17.99-10.39 4.33 20.32-15.44 13.9 20.66 2.17 8.45 18.98zM48.01 72.43l6.31 29.68 28.86 9.38-26.28 15.17v30.35L34.36 136.7 5.5 146.08l12.34-27.72L0 93.81l30.18 3.17zM56.9 204.89l23.54 13.58-25.85 8.39-5.64 26.58-15.97-21.98-27.02 2.84 15.96-21.98-11.05-24.83 25.84 8.4 20.19-18.18zM201.3 72.43l-6.31 29.68-28.86 9.38 26.28 15.17v30.35l22.55-20.31 28.86 9.38-12.35-27.72 17.84-24.55-30.17 3.17zM192.42 177.72v27.17l-23.53 13.58 25.84 8.39 5.65 26.58 15.97-21.98 27.03 2.84-15.97-21.98 11.06-24.83-25.85 8.4-20.19-18.18z"/></symbol>
+  <!-- Drawn 9:16 scenes for the demo clips (the app draws its template cards the same way). -->
+  <symbol id="s-game" viewBox="0 0 90 160">
+   <rect width="90" height="160" fill="#22324f"/>
+   <rect width="90" height="58" fill="#2a2433"/>
+   <circle cx="70" cy="16" r="10" fill="none" stroke="#f3e7c9" stroke-opacity=".35" stroke-width="3"/>
+   <rect x="6" y="38" width="20" height="3" rx="1" fill="#3b3346"/><rect x="62" y="34" width="22" height="3" rx="1" fill="#3b3346"/>
+   <path d="M27 58c0-12 8-19 18-19s18 7 18 19z" fill="#6c4ad1"/>
+   <circle cx="45" cy="28" r="10" fill="#c98f6b"/><path d="M35 26c0-8 5-12 10-12s10 4 10 12c-3-4-6-5-10-5s-7 1-10 5z" fill="#2b1d17"/>
+   <path d="M33 29a12 12 0 0 1 24 0" fill="none" stroke="#111" stroke-width="2.4"/><rect x="31" y="27" width="4" height="7" rx="2" fill="#111"/><rect x="55" y="27" width="4" height="7" rx="2" fill="#111"/>
+   <rect y="57" width="90" height="2" fill="#000"/>
+   <path d="M0 108 18 88l14 12 16-20 20 18 22-14v76H0z" fill="#2f5d6b"/>
+   <path d="M0 122 22 110l20 8 22-12 26 10v54H0z" fill="#355d3b"/>
+   <rect y="134" width="90" height="26" fill="#2c4a2c"/>
+   <circle cx="45" cy="104" r="6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.2"/><path d="M45 95v4M45 109v4M36 104h4M50 104h4" stroke="#fff" stroke-opacity=".8" stroke-width="1.2"/>
+   <rect x="6" y="150" width="30" height="4" rx="2" fill="#000" fill-opacity=".5"/><rect x="6" y="150" width="9" height="4" rx="2" fill="#E5533D"/>
+   <rect x="68" y="64" width="16" height="16" rx="2" fill="#000" fill-opacity=".45" stroke="#fff" stroke-opacity=".3"/>
+  </symbol>
+  <symbol id="s-chat" viewBox="0 0 90 160">
+   <rect width="90" height="160" fill="#3a2c27"/>
+   <circle cx="20" cy="30" r="26" fill="#f2c230" fill-opacity=".12"/>
+   <rect x="52" y="22" width="34" height="3" fill="#5a443a"/><rect x="56" y="12" width="6" height="10" fill="#7FCB9A" fill-opacity=".7"/><rect x="64" y="14" width="5" height="8" fill="#E0A040" fill-opacity=".8"/><rect x="72" y="10" width="8" height="12" fill="#b9b6ae" fill-opacity=".5"/>
+   <rect x="52" y="48" width="34" height="3" fill="#5a443a"/><rect x="58" y="38" width="10" height="10" rx="5" fill="#8a7590"/>
+   <path d="M14 160c0-34 13-52 31-52s31 18 31 52z" fill="#2f6f62"/>
+   <circle cx="45" cy="84" r="17" fill="#8d5a3b"/><path d="M28 82c0-14 8-21 17-21s17 7 17 21c-2-8-8-12-17-12s-15 4-17 12z" fill="#1b1411"/>
+   <path d="M78 98 64 112" stroke="#111" stroke-width="3"/><rect x="58" y="108" width="9" height="15" rx="4.5" fill="#222"/>
+  </symbol>
+  <symbol id="s-pod" viewBox="0 0 90 160">
+   <rect width="90" height="160" fill="#1d2833"/>
+   <rect x="31" y="50" width="28" height="9" rx="2" fill="#E5533D" fill-opacity=".85"/><text x="45" y="57" text-anchor="middle" font-size="6" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" fill="#fff">ON AIR</text>
+   <path d="M-4 160c0-30 8-46 22-46s22 16 22 46z" fill="#b5835a" fill-opacity=".0"/>
+   <path d="M-6 160c0-28 9-44 24-44s24 16 24 44z" fill="#454A50"/><circle cx="18" cy="96" r="13" fill="#e0b49a"/><path d="M5 94c0-10 6-15 13-15s13 5 13 15c-3-5-7-7-13-7s-10 2-13 7z" fill="#6b4532"/>
+   <path d="M48 160c0-28 9-44 24-44s24 16 24 44z" fill="#7a3a5c"/><circle cx="72" cy="96" r="13" fill="#6b4532"/><path d="M59 92c0-9 6-14 13-14s13 5 13 14c-4-3-8-4-13-4s-9 1-13 4z" fill="#111"/>
+   <rect y="134" width="90" height="26" fill="#121a21"/>
+   <rect x="30" y="108" width="7" height="13" rx="3.5" fill="#222"/><path d="M33.5 121v13" stroke="#333" stroke-width="2"/>
+   <rect x="53" y="108" width="7" height="13" rx="3.5" fill="#222"/><path d="M56.5 121v13" stroke="#333" stroke-width="2"/>
+  </symbol>
+  <symbol id="s-cook" viewBox="0 0 90 160">
+   <rect width="90" height="160" fill="#42362b"/>
+   <path d="M0 0h90v70H0z" fill="#4c3f33"/><path d="M0 22h90M0 46h90M22 0v70M45 0v70M68 0v70" stroke="#5a4b3d" stroke-width="1"/>
+   <path d="M18 120c0-30 12-46 27-46s27 16 27 46z" fill="#ECE9E1" fill-opacity=".9"/>
+   <circle cx="45" cy="62" r="14" fill="#b5835a"/><path d="M31 58c0-10 6-15 14-15s14 5 14 15c-3-4-8-6-14-6s-11 2-14 6z" fill="#2b1d17"/>
+   <rect y="118" width="90" height="42" fill="#2a221b"/><rect y="116" width="90" height="4" fill="#6a5644"/>
+   <ellipse cx="45" cy="116" rx="22" ry="6" fill="#1a1a1a"/><path d="M67 115h18" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>
+   <path class="steam" d="M36 106c-3-6 3-9 0-15M45 104c-3-6 3-9 0-15M54 106c-3-6 3-9 0-15" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="s-irl" viewBox="0 0 90 160">
+   <rect width="90" height="160" fill="#141826"/>
+   <rect x="0" y="20" width="30" height="100" fill="#1f2436"/><rect x="34" y="6" width="26" height="114" fill="#23293d"/><rect x="64" y="28" width="26" height="92" fill="#1c2133"/>
+   <g fill="#F2C230" fill-opacity=".55"><rect x="5" y="30" width="5" height="5"/><rect x="18" y="44" width="5" height="5"/><rect x="40" y="18" width="5" height="5"/><rect x="50" y="34" width="5" height="5"/><rect x="70" y="40" width="5" height="5"/><rect x="80" y="56" width="5" height="5"/><rect x="40" y="58" width="5" height="5"/></g>
+   <rect x="38" y="76" width="20" height="8" rx="2" fill="none" stroke="#ff4fd8" stroke-width="1.6"/><rect x="66" y="84" width="16" height="6" rx="2" fill="none" stroke="#3fe0ff" stroke-width="1.4"/>
+   <rect y="120" width="90" height="40" fill="#0e1018"/>
+   <path d="M20 160c0-30 11-46 25-46s25 16 25 46z" fill="#E0A040"/><circle cx="45" cy="100" r="14" fill="#c98f6b"/><path d="M31 97c0-10 6-15 14-15s14 5 14 15c-4-5-8-6-14-6s-10 1-14 6z" fill="#3a2a20"/>
+   <rect x="58" y="112" width="12" height="20" rx="2.5" fill="#111" stroke="#454A50"/>
+  </symbol>
+ </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" data-nav>
+ <div class="nav-in">
+  <a class="brand" href="#top" aria-label="Vyrlo home">
+   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="lm"><rect width="64" height="64" fill="#fff"/><path d="M11 15.5 27 39 40.5 22" fill="none" stroke="#000" stroke-width="6.5"/></mask></defs><path d="M17 11.4 52.6 30.6c1.4.8 1.4 2.8 0 3.6L17 53.6c-1.3.7-2.8-.2-2.8-1.7V13.1c0-1.5 1.5-2.4 2.8-1.7z" fill="#F2C230" mask="url(#lm)"/></svg>
+   <span>Vyrlo</span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+   <a href="#how">How it works</a>
+   <a href="#local">Free &amp; local</a>
+   <a href="#install">Install</a>
+   <a href="#requirements">Requirements</a>
+   <a href="#faq">FAQ</a>
+  </nav>
+  <a class="icon-link" href="https://github.com/KoolDudeGameDev/vyrlo" aria-label="Vyrlo on GitHub"><svg class="ic"><use href="#i-github"/></svg></a>
+  <a class="btn btn-nav" href="https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.1.0/Vyrlo-Setup-1.1.0.exe" data-download><svg class="ic"><use href="#i-download"/></svg>Download</a>
+ </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+ <div class="hero-copy">
+  <h1>Long streams in.<br><span class="sync">Ready-to-post Shorts</span> out.</h1>
+  <div class="hero-row">
+  <div class="hero-act">
+  <p class="lede"><b>The free clipping tool that runs on your own PC.</b> Paste a YouTube, Twitch or Kick link, or drop a file, and Vyrlo finds the moments worth clipping, frames the face, adds captions and renders them.</p>
+  <div class="cta-row">
+   <a class="btn btn-primary btn-lg" href="https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.1.0/Vyrlo-Setup-1.1.0.exe" data-download data-hero-cta><svg class="ic"><use href="#i-download"/></svg>Download for Windows</a>
+   <a class="btn btn-lg" href="#how"><svg class="ic"><use href="#i-play"/></svg>See how it works</a>
+  </div>
+  <p class="cta-meta"><span class="free">Free</span><span data-version>v1.1.0</span><span data-size>183 MB</span><span>Windows 10 and 11</span></p>
+  </div>
+  <ul class="why">
+   <li><svg class="ic"><use href="#i-monitor"/></svg><div><b>Runs on your PC</b><span>Your videos stay on your computer.</span></div></li>
+   <li><svg class="ic"><use href="#i-shield"/></svg><div><b>Free, no credits</b><span>Clip as many streams as you want.</span></div></li>
+   <li><svg class="ic"><use href="#i-film"/></svg><div><b>Made for Whop and Content Rewards</b><span>Hooks, captions and posting for paid clipping campaigns.</span></div></li>
+  </ul>
+  </div>
+ </div>
+
+ <div class="stage" aria-label="Demo: a long stream on a timeline, with five moments turned into Shorts">
+  <div class="stream" aria-hidden="true">
+   <div class="stream-head">
+    <span class="label">Whole stream</span>
+    <span class="stream-title">Friday variety stream <span class="dim">· demo</span></span>
+    <span class="label found"><span class="found-n" data-found>0</span> of 5 moments found</span>
+   </div>
+   <div class="wave" data-wave>
+    <span class="playhead"><span class="ph-time num" data-ph>0:00:00</span></span>
+   </div>
+   <div class="ticks num"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span><span>2:30</span><span>2:48</span></div>
+  </div>
+  <ol class="clips" data-clips aria-label="Clips Vyrlo made from the demo stream"></ol>
+ </div>
+ <div class="works">
+  <div><span class="label">Clips from</span><p><span class="pf-item"><svg class="ic pf-yt" aria-hidden="true"><use href="#b-youtube"/></svg>YouTube</span><span class="pf-item"><svg class="ic pf-tw" aria-hidden="true"><use href="#b-twitch"/></svg>Twitch</span><span class="pf-item"><svg class="ic pf-kick" aria-hidden="true"><use href="#b-kick"/></svg>Kick</span></p></div>
+  <div><span class="label">Made for</span><p><span class="pf-item"><svg class="ic pf-yt" aria-hidden="true"><use href="#b-youtube"/></svg>YouTube Shorts</span><span class="pf-item"><svg class="ic pf-tt" aria-hidden="true"><use href="#b-tiktok"/></svg>TikTok</span><span class="pf-item"><svg class="ic pf-ig" aria-hidden="true"><use href="#b-instagram"/></svg>Instagram Reels</span></p></div>
+  <div><span class="label">Earn on</span><p><span class="pf-item"><svg class="ic pf-whop" aria-hidden="true"><use href="#b-whop"/></svg>Whop</span><span class="pf-item"><svg class="ic pf-cr" aria-hidden="true"><use href="#b-cr"/></svg>Content Rewards</span></p></div>
+ </div>
+</section>
+
+<section class="how" id="how" aria-labelledby="how-h">
+ <div class="how-intro">
+  <h2 id="how-h">From link to posted, in one place.</h2>
+  <p>Scroll through a project. The demo below works like the app, with a made-up stream.</p>
+ </div>
+ <div class="how-grid">
+  <div class="frame-wrap">
+   <div class="frame" data-frame data-step="1">
+    <div class="frame-bar" aria-hidden="true">
+     <span class="dots"><i></i><i></i><i></i></span>
+     <span class="addr">localhost:5173</span>
+    </div>
+    <div class="frame-head">
+     <span class="fh-title">Friday variety stream</span>
+     <div class="stepper" aria-hidden="true"><span data-s="1">Link</span><i></i><span data-s="2">Clips</span><i></i><span data-s="3">Fix</span><i></i><span data-s="5">Post</span></div>
+    </div>
+    <div class="scenes">
+     <!-- 1 Link -->
+     <div class="scene sc-link" data-scene="1">
+      <h3 class="sc-h">New project</h3>
+      <div class="field-row">
+       <span class="input" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg><span class="typed" data-typed="https://www.twitch.tv/videos/friday-variety"></span><span class="caret"></span></span>
+       <span class="btn btn-primary btn-sm fake" aria-hidden="true">Find clips</span>
+      </div>
+      <div class="sources" aria-hidden="true">
+       <span class="chip on"><svg class="ic pf-yt"><use href="#b-youtube"/></svg>YouTube</span><span class="chip"><svg class="ic pf-tw"><use href="#b-twitch"/></svg>Twitch</span><span class="chip"><svg class="ic pf-kick"><use href="#b-kick"/></svg>Kick</span><span class="chip">Live stream</span><span class="chip"><svg class="ic"><use href="#i-upload"/></svg>Video file</span>
+      </div>
+      <div class="opts" aria-hidden="true">
+       <div><span class="label">Shape</span><span class="seg"><b>9:16</b><span>16:9</span></span></div>
+       <div><span class="label">Kind</span><span class="seg"><b>Best moments</b><span>Countdown</span></span></div>
+       <div><span class="label">Captions &amp; hook</span><span class="seg"><b>On</b><span>Off</span></span></div>
+      </div>
+     </div>
+     <!-- 2 Clips -->
+     <div class="scene sc-clips" data-scene="2">
+      <div class="work" aria-hidden="true">
+       <div class="work-line"><svg class="ic spin"><use href="#i-loader"/></svg><span>Transcribing on your PC</span><span class="num" data-trans>0:00 / 2:48:10</span></div>
+       <div class="bar"><b data-transbar></b></div>
+      </div>
+      <ul class="transcript" aria-hidden="true">
+       <li><span class="num">1:12:04</span>okay okay chat, last game, I swear</li>
+       <li class="hit"><span class="num">1:12:31</span>NO WAY he hit that, are you serious</li>
+       <li><span class="num">1:13:02</span>wait, someone's at the door</li>
+       <li class="hit"><span class="num">1:58:47</span>the pan was NOT ready for that</li>
+      </ul>
+      <ol class="rows" data-rows aria-label="Clips found"></ol>
+     </div>
+     <!-- 3 Templates -->
+     <div class="scene sc-tpl" data-scene="3">
+      <div class="tpl-preview" aria-hidden="true"><div class="clip-art big" data-tpl-preview></div></div>
+      <div class="tpl-side">
+       <h3 class="sc-h">Template</h3>
+       <div class="tpl-grid" role="radiogroup" aria-label="Edit templates" data-tpl-grid></div>
+      </div>
+     </div>
+     <!-- 4 Captions -->
+     <div class="scene sc-cap" data-scene="4">
+      <div class="tpl-preview" aria-hidden="true"><div class="clip-art big" data-cap-preview></div></div>
+      <div class="tpl-side">
+       <h3 class="sc-h">Captions</h3>
+       <div class="cap-styles" role="radiogroup" aria-label="Caption styles" data-cap-styles></div>
+       <div class="words" aria-hidden="true" data-words></div>
+       <p class="fine">Timed to the word from the transcript.</p>
+      </div>
+     </div>
+     <!-- 5 Post -->
+     <div class="scene sc-post" data-scene="5">
+      <div class="conn" aria-hidden="true">
+       <div class="conn-row"><svg class="ic pf pf-yt"><use href="#b-youtube"/></svg><b>YouTube</b><span class="state" data-conn>Connect</span></div>
+       <div class="conn-row"><svg class="ic pf pf-tt"><use href="#b-tiktok"/></svg><b>TikTok</b><span class="state" data-conn>Connect</span></div>
+      </div>
+      <div class="flow" aria-hidden="true">
+       <div class="flow-name"><svg class="ic"><use href="#i-radio"/></svg><b>When the YouTube stream goes live</b><span class="chip on">On</span></div>
+       <p class="flow-sum">Clip the stream as it records with <b>Cam Split</b>, then post <b>3 a day</b> to YouTube.</p>
+      </div>
+      <ol class="posts" aria-hidden="true" data-posts>
+       <li><span class="th"><svg><use href="#s-game"/></svg></span><span class="pt"><svg class="ic pf-yt" aria-hidden="true"><use href="#b-youtube"/></svg>He bet chat he could do it blind</span><span class="pw num">Today 6:00 PM</span><span class="ps" data-ps>Scheduled</span></li>
+       <li><span class="th"><svg><use href="#s-cook"/></svg></span><span class="pt"><svg class="ic pf-yt" aria-hidden="true"><use href="#b-youtube"/></svg>The pan was not ready</span><span class="pw num">Today 9:00 PM</span><span class="ps" data-ps>Scheduled</span></li>
+       <li><span class="th"><svg><use href="#s-irl"/></svg></span><span class="pt"><svg class="ic pf-yt" aria-hidden="true"><use href="#b-youtube"/></svg>A stranger joined the stream</span><span class="pw num">Sat 12:00 PM</span><span class="ps" data-ps>Scheduled</span></li>
+      </ol>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <div class="steps">
+   <article class="step" data-step-text="1">
+    <span class="step-ic"><svg class="ic"><use href="#i-link"/></svg></span>
+    <h3>Paste a link or drop a file</h3>
+    <p>YouTube, Twitch and Kick links, live streams included, or a video file up to 4 GB. Pick the shape and press Find clips. That's the only decision you have to make.</p>
+   </article>
+   <article class="step" data-step-text="2">
+    <span class="step-ic"><svg class="ic"><use href="#i-sparkles"/></svg></span>
+    <h3>It clips the best parts for you</h3>
+    <p>Vyrlo transcribes the whole stream on your PC, then picks the moments with a real setup and payoff. Each one comes back framed on the face, captioned and rendered, ready to download.</p>
+   </article>
+   <article class="step" data-step-text="3">
+    <span class="step-ic"><svg class="ic"><use href="#i-film"/></svg></span>
+    <h3>Pick a template</h3>
+    <p>18 edit templates, from Cam Split (facecam on top, gameplay below, found automatically) to Meme Reveal and Letterbox Raw. Try one in the demo. Like a look? Save it as your own style.</p>
+   </article>
+   <article class="step" data-step-text="4">
+    <span class="step-ic"><svg class="ic"><use href="#i-captions"/></svg></span>
+    <h3>Captions, done automatically</h3>
+    <p>Animated captions land on the exact word, with an on-screen hook up top. Switch the style in the demo. Fix any word in the editor, trim on words, or translate the captions.</p>
+   </article>
+   <article class="step" data-step-text="5">
+    <span class="step-ic"><svg class="ic"><use href="#i-send"/></svg></span>
+    <h3>Connect your accounts. Let it post.</h3>
+    <p>Upload and schedule to YouTube from Vyrlo's posting calendar, or send clips to your TikTok inbox to finish there. Or set up an automation: give it a YouTube live link and it waits for the stream, clips it as it records, and posts to YouTube on your schedule.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="local" id="local" aria-labelledby="local-h">
+ <div class="local-copy">
+  <h2 id="local-h">Everything stays on your PC.<br><span class="sync">That's why it's free.</span></h2>
+  <p>There's no cloud doing the work, so there's nothing to charge you for. Vyrlo downloads the video, transcribes it, picks the moments, frames faces and renders, all on your own computer. Your videos leave it only when you post them. (Turn on AI with your own key and the transcript text goes to that AI service; see <a href="https://github.com/KoolDudeGameDev/vyrlo/blob/main/PRIVACY.md">Privacy</a>.)</p>
+  <ul class="ruled">
+   <li><svg class="ic"><use href="#i-user-x"/></svg><div><b>No account</b><span>Install it and start. No sign-up, no email.</span></div></li>
+   <li><svg class="ic"><use href="#i-shield"/></svg><div><b>No subscription</b><span>Clip as many streams as your PC can handle.</span></div></li>
+   <li><svg class="ic"><use href="#i-sparkles"/></svg><div><b>AI is optional</b><span>AI titles and hooks use your own free Gemini or Groq key. Everything else works without one.</span></div></li>
+  </ul>
+ </div>
+ <div class="pc" aria-label="The pipeline that runs on your PC" data-pc>
+  <div class="pc-head"><svg class="ic"><use href="#i-monitor"/></svg><span>Your PC</span><span class="pc-dot">Runs here</span></div>
+  <ol class="pipe">
+   <li><span class="pi"><svg class="ic"><use href="#i-download"/></svg></span><b>Download</b><span>the stream or video</span></li>
+   <li><span class="pi"><svg class="ic"><use href="#i-audio"/></svg></span><b>Transcribe</b><span>speech to text, word by word</span></li>
+   <li><span class="pi"><svg class="ic"><use href="#i-sparkles"/></svg></span><b>Pick moments</b><span>setup and payoff</span></li>
+   <li><span class="pi"><svg class="ic"><use href="#i-monitor"/></svg></span><b>Frame faces</b><span>keeps the speaker in shot</span></li>
+   <li><span class="pi"><svg class="ic"><use href="#i-captions"/></svg></span><b>Caption &amp; render</b><span>ready-to-post MP4s</span></li>
+  </ol>
+  <div class="pc-out"><svg class="ic"><use href="#i-send"/></svg>Your videos leave your PC only when you post</div>
+ </div>
+</section>
+
+<section class="demo-video" id="demo" data-youtube="" hidden aria-labelledby="demo-h">
+ <h2 id="demo-h">Watch a full run</h2>
+ <button class="yt" type="button" data-yt-play><span class="yt-play"><svg class="ic"><use href="#i-play"/></svg></span><span>Play the demo video</span></button>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-h">
+ <div class="install-copy">
+  <h2 id="install-h">One file. One click. Done.</h2>
+  <p>No coding and no setup guides. The installer brings everything Vyrlo needs and sets it up by itself.</p>
+  <ol class="install-steps">
+   <li><b>Download</b> <span>Vyrlo-Setup.exe from this page.</span></li>
+   <li><b>Double-click it.</b> <span>If Windows says <q>Windows protected your PC</q>, click <em>More info</em>, then <em>Run anyway</em>. Vyrlo isn't code-signed yet.</span></li>
+   <li><b>Click Install,</b> <span>then open Vyrlo from the desktop icon. It runs in your browser.</span></li>
+  </ol>
+  <p class="fine">Keep the internet on: the first setup downloads 1 to 3 GB and takes a few minutes. New versions show up in the app as <b>Update now</b>, and your projects stay.</p>
+ </div>
+ <div class="setup" aria-hidden="true" data-setup>
+  <div class="setup-bar"><svg class="logo" viewBox="0 0 64 64"><path d="M17 11.4 52.6 30.6c1.4.8 1.4 2.8 0 3.6L17 53.6c-1.3.7-2.8-.2-2.8-1.7V13.1c0-1.5 1.5-2.4 2.8-1.7z" fill="#F2C230" mask="url(#lm)"/></svg><span>Vyrlo Setup</span></div>
+  <div class="setup-body">
+   <b>Setting up Vyrlo</b>
+   <span class="fine">This takes a few minutes the first time. Keep the internet on.</span>
+   <div class="setup-step"><span data-setup-label>Checking the Microsoft Visual C++ Runtime…</span><span class="num" data-setup-n>Step 1 of 5</span></div>
+   <div class="bar"><b data-setup-bar></b></div>
+   <ul class="setup-done" data-setup-done></ul>
+  </div>
+  <div class="setup-foot"><label class="cb"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span>Start Vyrlo now</label><span class="btn btn-sm" data-setup-finish>Finish</span></div>
+ </div>
+</section>
+
+<section class="reqs" id="requirements" aria-labelledby="req-h">
+ <h2 id="req-h">What your PC needs</h2>
+ <table class="req-table">
+  <colgroup><col class="c-ic"><col class="c-what"><col class="c-need"><col class="c-note"></colgroup>
+  <tbody>
+   <tr><td><svg class="ic"><use href="#i-monitor"/></svg></td><th scope="row">System</th><td>Windows 10 (version 1809 or later) or Windows 11, 64-bit</td><td><span class="chip on"><svg class="ic"><use href="#i-check"/></svg>Required</span></td></tr>
+   <tr><td><svg class="ic"><use href="#i-drive"/></svg></td><th scope="row">Free space</th><td>About 15 GB</td><td><span class="chip on"><svg class="ic"><use href="#i-check"/></svg>Required</span></td></tr>
+   <tr><td><svg class="ic"><use href="#i-wifi"/></svg></td><th scope="row">Internet</th><td>For the first setup (1 to 3 GB) and for downloading streams</td><td><span class="chip on"><svg class="ic"><use href="#i-check"/></svg>Required</span></td></tr>
+   <tr><td><svg class="ic"><use href="#i-cpu"/></svg></td><th scope="row">Graphics card</th><td>NVIDIA with 4 GB or more makes transcribing faster. Without one, Vyrlo uses your processor.</td><td><span class="chip">Optional</span></td></tr>
+   <tr><td><svg class="ic"><use href="#i-user-x"/></svg></td><th scope="row">Account</th><td>None. No sign-up, no subscription.</td><td><span class="chip">Not needed</span></td></tr>
+  </tbody>
+ </table>
+ <p class="fine">Mac and Linux aren't supported yet.</p>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faq-h">
+ <h2 id="faq-h">Questions clippers ask</h2>
+ <div class="faq-list">
+  <details><summary>Is Vyrlo really free?</summary><p>Yes. It runs on your own computer, so there are no servers to pay for: no account, no subscription and no charge per minute of video. If you want AI titles and hooks, you paste in your own key, and Gemini and Groq both have free ones.</p></details>
+  <details><summary>Will it work for Whop and Content Rewards campaigns?</summary><p>That's what it's made for. It cuts 9:16 Shorts with captions and on-screen hooks, tells you how long each clip plays and offers to fit a long one to 90 seconds, posts to YouTube and sends clips to TikTok. Post the clip, then submit its link to the campaign as usual. You still check each campaign's own rules before you submit.</p></details>
+  <details><summary>Can I post to Instagram Reels?</summary><p>Yes, by hand. Click <b>Download MP4</b> (or <b>Download all</b>) and upload the clips to Reels from your phone or computer. Vyrlo posts by itself to YouTube only, and sends clips to your TikTok inbox.</p></details>
+  <details><summary>Which videos can I clip?</summary><p>YouTube, Twitch and Kick links (videos, VODs and live streams), or a video file from your PC up to 4 GB. Only clip content you have the rights or the campaign's permission to use.</p></details>
+  <details><summary>Do I need a powerful PC?</summary><p>No. Any 64-bit Windows 10 or 11 PC with about 15 GB free works. An NVIDIA graphics card with 4 GB or more makes transcribing faster; without one, Vyrlo uses the processor and takes longer.</p></details>
+  <details><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>Windows shows that for apps that aren't code-signed yet. Click <em>More info</em>, then <em>Run anyway</em>. New releases are built from this public repo by GitHub Actions; you can see every release on <a href="https://github.com/KoolDudeGameDev/vyrlo/releases">GitHub</a>.</p></details>
+  <details><summary>Does it upload my videos anywhere?</summary><p>No. Downloading, transcribing, editing and rendering all happen on your PC. A clip only leaves when you post it to YouTube or TikTok yourself, or turn on an automation that posts for you. If you add an AI key, the transcript text goes to that AI service to write titles and hooks.</p></details>
+  <details><summary>How do I update?</summary><p>Vyrlo tells you when a new version is out. Click <b>Update now</b> in the app; your projects, clips and settings stay.</p></details>
+ </div>
+</section>
+
+<section class="final" aria-labelledby="final-h">
+ <div class="final-wave" aria-hidden="true" data-final-wave></div>
+ <h2 id="final-h">Your next stream is already<br>full of Shorts.</h2>
+ <a class="btn btn-primary btn-lg" href="https://github.com/KoolDudeGameDev/vyrlo/releases/download/v1.1.0/Vyrlo-Setup-1.1.0.exe" data-download><svg class="ic"><use href="#i-download"/></svg>Download for Windows</a>
+ <p class="cta-meta"><span class="free">Free</span><span data-version>v1.1.0</span><span data-size>183 MB</span><span>Windows 10 and 11</span></p>
+</section>
+</main>
+
+<footer class="foot">
+ <span>© 2026 KoolDudeDev. Vyrlo is free to use; see the <a href="https://github.com/KoolDudeGameDev/vyrlo/blob/main/LICENSE">licence</a>.</span>
+ <nav aria-label="Footer">
+  <a href="https://github.com/KoolDudeGameDev/vyrlo">GitHub</a>
+  <a href="https://github.com/KoolDudeGameDev/vyrlo/releases">All releases</a>
+  <a href="https://github.com/KoolDudeGameDev/vyrlo/blob/main/PRIVACY.md">Privacy</a>
+ </nav>
+</footer>
+</body>
+</html>
