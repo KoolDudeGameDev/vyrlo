@@ -127,7 +127,7 @@ finds it.
 ## License
 
 Copyright (c) 2026 KoolDudeDev. All rights reserved; use is covered by the terms in [LICENSE](LICENSE). Some code and
-components are used under their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Privacy:
+components are used under their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Privacy:
 [PRIVACY.md](PRIVACY.md).
 
 If Vyrlo saves you time, you can [buy me a coffee](https://ko-fi.com/kooldudedev).
